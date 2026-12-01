@@ -1,0 +1,108 @@
+// Issue #442: --down on Windows (Git Bash) stopped nothing because `ps -o` failed and the empty answer meant "not ours".
+// Part 1 decides pid ownership with injected sources; part 2 runs a real up and --down and asserts the ports are free
+// (this file is also run by the windows-latest CI job).
+import { execFile } from 'node:child_process'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import net from 'node:net'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
+// @ts-expect-error plain .mjs helper without types
+import { cmdlineOf, isOurs } from '../lib/dev-env-pids.mjs'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '../..')
+const SCRIPT = path.join(ROOT, 'scripts/dev-env.mjs')
+const FIXTURE_DOCS = path.join(HERE, 'fixtures/protocol-docs')
+const STATE = '/tmp/state-x'
+
+const noProcfs = { readProc: () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }) }, procfsPresent: () => false }
+const failingPs = () => { throw Object.assign(new Error('ps: unknown option -- o'), { status: 1 }) }
+
+describe('pid ownership', () => {
+  it('a failing ps is unknown (null), not "no such process"', () => {
+    expect(cmdlineOf(42, { ...noProcfs, ps: failingPs })).toBeNull()
+  })
+
+  it('a missing ps is unknown', () => {
+    const ps = () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }) }
+    expect(cmdlineOf(42, { ...noProcfs, ps })).toBeNull()
+  })
+
+  it('an empty ps answer is unknown', () => {
+    expect(cmdlineOf(42, { ...noProcfs, ps: () => '\n' })).toBeNull()
+  })
+
+  it('a live pid whose command line cannot be read is ours', () => {
+    expect(isOurs(42, STATE, { ...noProcfs, ps: failingPs, alive: () => true })).toBe(true)
+  })
+
+  it('a dead pid is not ours', () => {
+    expect(isOurs(42, STATE, { ...noProcfs, ps: failingPs, alive: () => false })).toBe(false)
+  })
+
+  it('a readable command line decides', () => {
+    const io = (cmd: string) => ({ ...noProcfs, ps: () => cmd, alive: () => true })
+    expect(isOurs(42, STATE, io(`node player.js --xml-out ${STATE}/replay.xml`))).toBe(true)
+    expect(isOurs(42, STATE, io('sleep 300'))).toBe(false)
+  })
+
+  it('procfs: a vanished pid is not ours', () => {
+    const io = {
+      readProc: () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }) },
+      procfsPresent: () => true, ps: failingPs, alive: () => true,
+    }
+    expect(isOurs(42, STATE, io)).toBe(false)
+  })
+})
+
+const tmpDirs: string[] = []
+const stateDirs: string[] = []
+const tmp = (p: string) => { const d = mkdtempSync(path.join(tmpdir(), p)); tmpDirs.push(d); return d }
+const env = () => { const e = { ...process.env }; delete e.C123_PROTOCOL_DOCS; return e }
+function run(args: string[]): Promise<{ code: number; stderr: string }> {
+  return new Promise((resolve) => {
+    execFile(process.execPath, [SCRIPT, ...args], { cwd: ROOT, env: env(), timeout: 90_000 }, (err, _o, stderr) => {
+      resolve({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stderr })
+    })
+  })
+}
+const portOpen = (port: number) => new Promise<boolean>((resolve) => {
+  const s = net.connect({ port, host: '127.0.0.1' })
+  s.once('connect', () => { s.destroy(); resolve(true) })
+  s.once('error', () => resolve(false))
+})
+const alive = (pid: number) => {
+  try { // a zombie still answers signal 0
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    if (stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) === 'Z') return false
+  } catch { /* no procfs */ }
+  try { process.kill(pid, 0); return true } catch (e: any) { return e.code === 'EPERM' }
+}
+
+afterEach(async () => {
+  for (const s of stateDirs.splice(0)) await run(['--down', '--state-dir', s])
+  for (const d of tmpDirs.splice(0)) rmSync(d, { recursive: true, force: true })
+})
+
+describe('dev-env up and --down (real processes)', () => {
+  it('--down stops what up started, frees the ports and removes state.json', async () => {
+    const docs = path.join(tmp('devenv-down-docs-'), 'docs')
+    cpSync(FIXTURE_DOCS, docs, { recursive: true })
+    const state = path.join(tmp('devenv-down-state-'), 'state')
+    stateDirs.push(state)
+    const u = await run(['--recording', 'rec-1', '--protocol-docs', docs, '--state-dir', state])
+    expect(u.code, u.stderr).toBe(0)
+    const st = JSON.parse(readFileSync(path.join(state, 'state.json'), 'utf8'))
+    const ports = [st.player.tcpPort, st.player.controlPort, st.server.port]
+    for (const p of ports) expect(await portOpen(p)).toBe(true)
+
+    const d = await run(['--down', '--state-dir', state])
+    expect(d.code, d.stderr).toBe(0)
+    expect(alive(st.player.pid)).toBe(false)
+    expect(alive(st.server.pid)).toBe(false)
+    for (const p of ports) expect(await portOpen(p)).toBe(false)
+    expect(existsSync(path.join(state, 'state.json'))).toBe(false)
+  }, 90_000)
+})

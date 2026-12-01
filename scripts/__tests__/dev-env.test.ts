@@ -350,11 +350,12 @@ describe('dev-env', () => {
       // temp repo whose parent holds no c123-protocol-docs sibling
       const parent = tmp('devenv-norepo-')
       const repo = path.join(parent, 'repo')
-      mkdirSync(path.join(repo, 'scripts'), { recursive: true })
+      mkdirSync(path.join(repo, 'scripts', 'lib'), { recursive: true })
       mkdirSync(path.join(repo, 'node_modules'), { recursive: true })
       writeFileSync(path.join(repo, 'node_modules', '.package-lock.json'), '{}') // no npm ci
       execFileSync('git', ['init', '-q'], { cwd: repo })
       cpSync(SCRIPT, path.join(repo, 'scripts', 'dev-env.mjs'))
+      cpSync(path.join(ROOT, 'scripts/lib/dev-env-pids.mjs'), path.join(repo, 'scripts', 'lib', 'dev-env-pids.mjs'))
       const state = path.join(parent, 'state')
       const r = await run(
         ['--recording', 'rec-1', '--state-dir', state],

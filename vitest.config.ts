@@ -6,6 +6,8 @@ import { defineConfig } from 'vitest/config';
 // tools run one file at a time. One `npm run test -- --run` still runs everything.
 const TOOLS = [
   'scripts/__tests__/dev-env.test.ts',
+  // pid ownership of --down and a real up/--down that also runs on Windows (issue #442)
+  'scripts/__tests__/dev-env-down.test.ts',
   'packages/c123-contract/__tests__/pack.test.ts',
   // child vitest processes: the real conformance suite and the ratchet fixture (issue #200)
   'src/__tests__/conformance/suite-runs.test.ts',
