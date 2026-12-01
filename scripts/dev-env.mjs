@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isOurs, realIo } from './lib/dev-env-pids.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HEALTH_TIMEOUT_MS = 60_000 // both services bind within seconds; a hung child must not outlast the 2-minute acceptance
@@ -45,41 +46,7 @@ function parseArgs(argv) {
   return o
 }
 
-const isAlive = (pid) => {
-  try {
-    process.kill(pid, 0)
-  } catch (e) {
-    return e.code === 'EPERM'
-  }
-  // A zombie (exited, not yet reaped) still answers signal 0; treat it as gone.
-  try {
-    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8')
-    if (stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) === 'Z') return false
-  } catch { /* no procfs */ }
-  return true
-}
-
-/** Command line of a pid: /proc first, then ps. null when neither source exists. */
-function cmdlineOf(pid) {
-  try {
-    return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ')
-  } catch (e) {
-    if (fs.existsSync('/proc/self')) return e.code === 'ENOENT' ? '' : null // procfs present, pid gone
-  }
-  try {
-    return execFileSync('ps', ['-o', 'args=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-  } catch (e) {
-    return e.code === 'ENOENT' ? null : '' // ps missing: unknown; ps failed: no such pid
-  }
-}
-
-/** A pid read from disk is this env's process only if it is alive and its command line holds the state dir. */
-function isOurs(pid, stateDir) {
-  if (!Number.isInteger(pid) || !isAlive(pid)) return false
-  const cmd = cmdlineOf(pid)
-  if (cmd === null) return true // no way to tell (e.g. Windows without ps): trust the pid
-  return cmd.includes(stateDir)
-}
+const isAlive = realIo.alive
 
 async function killPid(pid) {
   if (!isAlive(pid)) return true
