@@ -74,6 +74,8 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for troubleshooting, service manage
 
 ## Installation (from source, for developers)
 
+The design-system package comes from GitHub Packages, so the token needs `read:packages`: run `gh auth refresh -s read:packages`, then `export NODE_AUTH_TOKEN=$(gh auth token)` before installing.
+
 ```bash
 npm install
 npm run build
