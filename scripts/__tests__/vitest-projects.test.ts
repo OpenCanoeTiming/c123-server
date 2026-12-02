@@ -4,8 +4,8 @@
  *
  *   - The stub data-gate files under scripts/__tests__/fixtures/gates are collected only when env C123_GATES_STUBS=1 (gates.test.ts
  *     sets it for its children); a normal run never collects them, so CI shows no skipped stub.
- *   - The tests of the legacy directories src/sources, src/ws and src/xml form the project `legacy`, retried up to 2 times when env CI
- *     is set and never otherwise. No test of the new code (src/core, src/ingest, src/onsite, src/store, src/adapters, packages) is in it.
+ *   - The tests of the kept legacy directory src/sources (the legacy server itself was deleted by #466) form the project `legacy`,
+ *     retried up to 2 times when env CI is set and never otherwise. No test of the new code (src/core, src/ingest, src/onsite, src/store, src/adapters, packages) is in it.
  */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -38,7 +38,7 @@ function retries(extra: Record<string, string>): Record<string, unknown> {
   return JSON.parse(r.stdout) as Record<string, unknown>
 }
 const STUBS = /^scripts\/__tests__\/fixtures\/gates\//
-const LEGACY = /^src\/(sources|ws|xml)\//
+const LEGACY = /^src\/sources\//
 const NEW_CODE = /^(src\/(core|ingest|onsite|store|adapters)\/|packages\/)/
 
 describe('vitest projects (#324, #325)', () => {
@@ -55,7 +55,7 @@ describe('vitest projects (#324, #325)', () => {
     expect(new Set(stubs.map((x) => x.project))).toEqual(new Set(['tools']))
   }, T)
 
-  it('the legacy directories, and only they, are the project legacy; no test of the new code is in it', () => {
+  it('the kept legacy directory src/sources, and only it, are the project legacy; no test of the new code is in it', () => {
     const rows = list()
     const legacy = rows.filter((x) => LEGACY.test(x.file))
     expect(legacy.length).toBeGreaterThan(0)
