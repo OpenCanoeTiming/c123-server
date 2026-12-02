@@ -168,6 +168,28 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
   };
 }
 
+/**
+ * The exit of the supervisor: closes the tray first, synchronously, so Quit removes the icon as the legacy shutdown did
+ * (a `then` after `process.exit` never runs). A tray not opened yet, or a failing close, never prevents the exit.
+ */
+export function exitClosingTray(
+  tray: Promise<{ close(): void } | undefined>,
+  exit: (code: number) => void,
+): (code: number) => void {
+  let opened: { close(): void } | undefined;
+  void tray.then((t) => {
+    opened = t;
+  });
+  return (code) => {
+    try {
+      opened?.close();
+    } catch {
+      // the tray is best effort; the exit is not
+    }
+    exit(code);
+  };
+}
+
 const self = fileURLToPath(import.meta.url);
 /** The on-site entry beside this file: `src/onsite/main.ts` under tsx, `dist/onsite/main.js` when built. */
 const DEFAULT_ENTRY = fileURLToPath(new URL(`../onsite/main${extname(self)}`, import.meta.url));
@@ -213,10 +235,7 @@ export function runSupervisor(
       }
     },
     log: line,
-    exit: (code) => {
-      void tray.then((t) => t?.close());
-      (o.exit ?? ((c) => process.exit(c)))(code);
-    },
+    exit: exitClosingTray(tray, o.exit ?? ((c) => process.exit(c))),
     onUp: (restarted) => void tray.then((t) => t?.up(restarted)),
     onDown: () => void tray.then((t) => t?.down()),
   });
