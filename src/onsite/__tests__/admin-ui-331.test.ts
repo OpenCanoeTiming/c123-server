@@ -190,7 +190,7 @@ describe('the page is served by the on-site process', () => {
     for (const gone of ['/api/status', '/api/event\'', '/api/live/', '/api/xml/mismatch', '/api/update-check']) {
       expect(src, gone).not.toContain(gone);
     }
-    // #455, R-30: of /api/config/* only the default-assets routes are served so far
-    for (const m of src.matchAll(/\/api\/config\/[\w/-]*/g)) expect(m[0], m[0]).toMatch(/^\/api\/config\/assets(\/|$)/);
+    // #455, #458, R-30: of /api/config/* the default-assets routes and the XML source route are served
+    for (const m of src.matchAll(/\/api\/config\/[\w/-]*/g)) expect(m[0], m[0]).toMatch(/^\/api\/config\/(assets(\/|$)|xml$)/);
   });
 });
