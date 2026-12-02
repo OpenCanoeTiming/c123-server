@@ -39,9 +39,10 @@ const TOOLS = [
 // The stub data-gate files of gates.test.ts run only as children of it, which set C123_GATES_STUBS=1; a normal run never collects
 // them (one of them always skips) (issue #324).
 const STUBS = ['scripts/__tests__/fixtures/gates/**'];
-// Tests of the legacy code (deleted by the rebuild) that flake on timing under CI load: retried up to 2 times under CI only. Tests
-// of the new code are never retried (issue #325).
-const LEGACY = ['src/sources/**/*.test.ts', 'src/ws/**/*.test.ts', 'src/xml/**/*.test.ts'];
+// Tests of the legacy modules the on-site process keeps (src/sources: TCP source, UDP discovery) that flake on timing under CI
+// load: retried up to 2 times under CI only. The rest of the legacy server and its tests were deleted (issue #466). Tests of the
+// new code are never retried (issue #325).
+const LEGACY = ['src/sources/**/*.test.ts'];
 const EXCLUDE = ['dist/**', 'node_modules/**'];
 
 export default defineConfig({

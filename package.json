@@ -3,7 +3,6 @@
   "version": "0.12.2",
   "description": "C123 to Scoreboard bridge - smart middleware for canoe slalom timing",
   "type": "module",
-  "main": "dist/index.js",
   "bin": {
     "c123-server": "./dist/cli.js"
   },
@@ -34,7 +33,6 @@
     "packages/*"
   ],
   "dependencies": {
-    "chokidar": "^5.0.0",
     "express": "^5.2.1",
     "fast-xml-parser": "^5.11.1",
     "ws": "^8.21.3"

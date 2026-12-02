@@ -26,17 +26,19 @@ C123 Server — smart middleware layer between Canoe123 and web clients for cano
 
 ```
 src/
-├── cli.ts, index.ts, server.ts  # Entry points, orchestration
-├── sources/    # TCP, UDP discovery, XML file watch
-├── protocol/   # TCP message parsing
-├── xml/        # XML snapshot change/mismatch detection
-├── state/      # EventState (legacy aggregation)
-├── service/    # Scoring (writes), XML data
-├── ws/ unified/ # WebSocket + single-port HTTP server
-├── checks/     # Penalty-check persistence (legacy fingerprint store)
-├── live/       # Push to c123-live-mini
-├── admin/ admin-ui/ tray/ config/ utils/
+├── cli.ts       # Production entry (`npm start`, bin, installer): starts the supervisor
+├── supervisor/  # Supervisor: on-site child process, restart, tray wiring, CLI args, data dir
+├── onsite/      # On-site process: HTTP + WS on one port, REST, sources, settings, admin routes
+├── ingest/      # TCP and XML parsers (upstream → ingest elements)
+├── core/        # Domain layer: merge, Standing, writes, presentation
+├── store/       # Durable checks and flags
+├── adapters/    # Real adapters of the injected seams (clock, fs)
+├── sources/     # TCP source, UDP discovery (kept from the legacy tree)
+├── admin-ui/ tray/ types/ utils/
+└── __tests__/   # Conformance suite
 ```
+
+The legacy server (`src/server.ts`, `unified/`, `ws/`, `live/` and the rest) was deleted by #466; it lives on tag `legacy-2026`.
 
 The target structure is `docs/arch/ARCHITECTURE.md` §3; the contract package `@opencanoetiming/c123-contract` lives in `packages/c123-contract/` (npm workspace; hand-written `index.d.ts`, schemas copied from `docs/arch/schemas/` on `prepack`; types only, devDependency of the server).
 
@@ -52,8 +54,9 @@ The target structure is `docs/arch/ARCHITECTURE.md` §3; the contract package `@
 | Path | Protocol | Purpose |
 |------|----------|---------|
 | `/` | HTTP | Admin dashboard (SPA) |
-| `/ws` | WebSocket | Real-time data for scoreboards |
-| `/api/*` | HTTP | REST API (status, config, XML data, checks) |
+| `/ws` | WebSocket | Push of CONTRACTS §7 |
+| `/ws/client` | WebSocket | Client registration (assets, configuration) |
+| `/api/*` | HTTP | REST API of CONTRACTS §7, admin routes, `/api/logs` |
 
 Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 
@@ -69,8 +72,6 @@ Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 | **Recordings for testing** | `../c123-protocol-docs/recordings/` |
 | **Replay tools** | `../c123-protocol-docs/tools/` |
 | **Design system** | `../timing-design-system/` |
-| **REST API docs (legacy wire, until CONTRACTS §7)** | `./docs/REST-API.md` |
-| **WebSocket protocol (legacy wire, until CONTRACTS §7)** | `./docs/C123-PROTOCOL.md` |
 
 ---
 
@@ -90,8 +91,11 @@ Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 # Install
 npm install
 
-# Start server (connects to C123 or replay)
+# Start the supervisor and the on-site process (connects to C123 or replay); `npm start -- --help` lists the flags
 npm start -- --host localhost
+
+# The on-site process alone, without supervisor and tray
+npm run onsite -- --data-dir <dir> --tcp-host 127.0.0.1
 
 # Run tests
 npm test
@@ -146,14 +150,14 @@ What the server owns is `docs/arch/ARCHITECTURE.md` §3 (row c123-server): the d
 
 ## Persistent Settings
 
-Application saves user settings to file to survive restart:
+The on-site process keeps its settings and durable state in its data dir (`src/onsite/settings.ts`; default from `src/supervisor/data-dir.ts`):
 
 | Platform | Path |
 |----------|------|
-| Windows | `%APPDATA%\c123-server\settings.json` |
-| Linux/macOS | `~/.c123-server/settings.json` |
+| Windows | `%APPDATA%\c123-server\onsite\` |
+| Linux/macOS | `~/.c123-server/onsite/` |
 
-**Principle:** Every manual setting (XML path, autodetect on/off) is automatically saved. Use `AppSettingsManager` from `src/config/AppSettings.ts`.
+**Principle:** Every manual setting made in the admin page (XML source, clients, assets) is saved there. The legacy `settings.json` beside it is not read.
 
 ---
 
@@ -259,8 +263,6 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
 | `chore(deps):` / `chore(deps-dev):` (dependabot) | **none** | hidden |
 
 **0.x series note:** Project is configured with `bump-minor-pre-major: true`. While in 0.x, `feat!:` bumps **minor** instead of major so breaking changes don't accidentally promote to 1.0.0. See "Graduating to 1.0.0" below.
-
-**Note on `VERSION = '2.0.0'` in `UnifiedServer.ts`:** that constant is the **wire-protocol version** advertised via `/api/status` and `/api/info`. It is independent of the npm package version (`APP_VERSION` from `src/utils/appVersion.ts`, which reads `package.json`). Bump the wire-protocol constant only when clients need to renegotiate. The future `@opencanoetiming/c123-contract` package is versioned with this wire-protocol version (ARCHITECTURE §3).
 
 ### Rules for agents preparing PRs
 
