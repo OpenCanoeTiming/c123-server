@@ -908,7 +908,11 @@ write, the `WriteRequest` is pushed alone (§4 rule 4). The client shows the wri
 distinctly, from the `WriteRequest`. **A lost echo counts as a failed write** (maintainer answer
 A6): a write that stays `pending` is never shown as settled, is never cleared by the client on its
 own, and is resolved with the user: re-submitted, or checked against Canoe123 by hand. No duration
-triggers this; the client shows how long the write has been pending, from `submittedAt`.
+triggers this; the client shows how long the write has been pending, measured as §2.6 measures age:
+from its own receipt of the `pending` `WriteRequest` (the push, or the hydration that first
+delivered it), on its injected clock. `submittedAt` is displayed as a timestamp, not subtracted from
+the client's clock. After a reload the age restarts from the hydration, which can understate it but
+never overstates it.
 
 **`confirmed` describes the echo, not permanence.** A later change by a judge, an operator, or
 upstream's own closure of the run is an ordinary later observation, visible on the field, and the
