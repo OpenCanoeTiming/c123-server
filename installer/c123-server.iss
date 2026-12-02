@@ -208,17 +208,33 @@ begin
   Result := ResultCode;
 end;
 
-// Kill any running C123 Server process launched via launcher.vbs.
-// Uses PowerShell Get-CimInstance to target only our specific process,
-// not all node.exe instances. Avoids deprecated wmic.exe (removed in
-// Windows 11 24H2).
-procedure KillRunningServer;
+// End a running server before files are copied: the supervisor first (else it
+// restarts its child), then the on-site child it spawned. A legacy server's
+// tray process also runs cli.js from this directory and ends in the first
+// pass. Only processes whose executable is this install's runtime\node.exe
+// are matched, never other node.exe instances (nor Setup itself, whose
+// command line mentions the directory). Get-CimInstance, not the wmic.exe
+// removed in Windows 11 24H2.
+procedure KillFromInstall(CommandLineLike: string);
 var
   ResultCode: Integer;
+  Node: string;
 begin
+  Node := ExpandConstant('{app}\runtime\node.exe');
+  StringChangeEx(Node, '''', '''''', True);
   Exec('powershell.exe',
-    '-NoProfile -NonInteractive -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like ''*cli.js*'' -and $_.CommandLine -like ''*c123*'' } | Invoke-CimMethod -MethodName Terminate | Out-Null"',
+    '-NoProfile -NonInteractive -Command "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq ''' + Node +
+    ''' -and $_.CommandLine -like ''' + CommandLineLike +
+    ''' } | Invoke-CimMethod -MethodName Terminate | Out-Null"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure KillRunningServer;
+begin
+  KillFromInstall('*cli.js*');
+  KillFromInstall('*');
+  // Terminate returns before the files are released.
+  Sleep(1000);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -229,7 +245,7 @@ begin
   Result := '';
   NeedsRestart := False;
 
-  // Kill any running user-session server (from a previous tray-app install)
+  // End a running server: the supervisor, then its child (or a legacy tray process)
   KillRunningServer;
 
   // Legacy migration: remove old Windows service if present
