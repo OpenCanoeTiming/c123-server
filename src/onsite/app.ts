@@ -67,6 +67,8 @@ export const errorBody = (code: string, message: string, details?: unknown): J =
 
 export function createApp(api: OnsiteApi): express.Express {
   const app = express();
+  // #454: the two routes that carry images take bodies up to 50 MB, as the legacy server did; every other route 1 MB
+  app.put(['/api/config/assets', '/api/clients/:ip/config'], express.json({ limit: '50mb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use((_req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
