@@ -6,6 +6,9 @@
  * A record is keyed by the `clientId` the client connects with, else by its IP (`::1` and `::ffff:a.b.c.d` count as IPv4). A config PUT that
  * names a new `clientId` moves the record to that key and the connected sessions with it. Records are one file in the data dir, written
  * atomically (temp file, rename) when a record changes; ClientState stays in memory.
+ *
+ * #454, R-30: default assets (logo, partner logo, footer banner) live in the same file, under `defaultAssets` (a file without it has none), and are
+ * served by `/api/config/assets*` in the legacy shapes. They reach a client only inside ConfigPush: the client's own value wins, else the default.
  */
 import { Router, type Request, type Response } from 'express';
 import type { IncomingMessage } from 'node:http';
@@ -16,6 +19,8 @@ import type { ChecksFs } from '../store/checks.js';
 type J = Record<string, unknown>;
 type AssetKey = 'logoUrl' | 'partnerLogoUrl' | 'footerImageUrl';
 const ASSET_KEYS: readonly AssetKey[] = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
+const isAssetValue = (v: unknown): v is string =>
+  typeof v === 'string' && (v.startsWith('http://') || v.startsWith('https://') || v.startsWith('data:image/'));
 /** The record: every field the scoreboard knows, plus the server-managed `label`, `lastSeen` and the `clientId` it adopts. */
 interface Record_ extends J {
   type?: 'vertical' | 'ledwall';
@@ -85,6 +90,7 @@ export async function openClients(opts: {
   const tmp = `${target}.tmp`;
   await fs.mkdir(dir);
   const records = new Map<string, Record_>();
+  let defaults: Partial<Record<AssetKey, string>> = {};
   let text: string | undefined;
   try {
     text = await fs.readFile(target);
@@ -93,7 +99,7 @@ export async function openClients(opts: {
   }
   if (text !== undefined) {
     try {
-      const raw = JSON.parse(text) as { version?: unknown; clients?: unknown };
+      const raw = JSON.parse(text) as { version?: unknown; clients?: unknown; defaultAssets?: unknown };
       if (
         raw === null ||
         typeof raw !== 'object' ||
@@ -103,6 +109,9 @@ export async function openClients(opts: {
       )
         throw new Error('not a version 1 clients file');
       for (const [k, v] of Object.entries(raw.clients)) records.set(k, v as Record_);
+      const d = raw.defaultAssets as Record<string, unknown> | null | undefined;
+      if (typeof d === 'object' && d !== null)
+        for (const k of ASSET_KEYS) if (typeof d[k] === 'string') defaults[k] = d[k] as string;
     } catch (e) {
       // not parseable or not the right shape: set aside and start empty; the operator sets the clients up again
       await opts.setAside(target, e instanceof Error ? e.message : String(e));
@@ -113,7 +122,9 @@ export async function openClients(opts: {
   /** One write at a time, each of the whole current state. */
   const persist = (): Promise<void> => {
     const run = tail.then(async () => {
-      await fs.writeFile(tmp, JSON.stringify({ version: 1, clients: Object.fromEntries(records) }));
+      const file: J = { version: 1, clients: Object.fromEntries(records) };
+      if (Object.keys(defaults).length > 0) file['defaultAssets'] = defaults;
+      await fs.writeFile(tmp, JSON.stringify(file));
       await fs.rename(tmp, target);
     });
     tail = run.catch(() => undefined);
@@ -128,11 +139,16 @@ export async function openClients(opts: {
 
   const configOf = (rec: Record_ | undefined, clearedAssets?: readonly AssetKey[]): J => {
     const out: J = {};
-    if (rec === undefined) return out;
-    for (const k of PUSHED)
-      if (rec[k] != null)
-        out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : k === 'custom' ? { ...rec.custom } : rec[k];
-    const assets: Record<string, string | null> = { ...(rec.assets as Record<string, string>) };
+    if (rec !== undefined)
+      for (const k of PUSHED)
+        if (rec[k] != null)
+          out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : k === 'custom' ? { ...rec.custom } : rec[k];
+    // the client's own value wins, else the default
+    const assets: Record<string, string | null> = {};
+    for (const k of ASSET_KEYS) {
+      const v = rec?.assets?.[k] || defaults[k];
+      if (v) assets[k] = v;
+    }
     for (const k of clearedAssets ?? []) if (!assets[k]) assets[k] = null;
     if (Object.keys(assets).length > 0) out['assets'] = assets;
     return out;
@@ -251,6 +267,68 @@ export async function openClients(opts: {
     log('clients file write failed', e);
     res.status(500).json({ error: 'could not store the client configuration' });
   };
+
+  // ---- #454, R-30: default assets, in the legacy shapes
+  const assetsBody = (): J => ({
+    logoUrl: defaults.logoUrl ?? null,
+    partnerLogoUrl: defaults.partnerLogoUrl ?? null,
+    footerImageUrl: defaults.footerImageUrl ?? null,
+  });
+  /** Stores the new defaults; on success pushes every connected client its effective configuration, a cleared key as null. */
+  const setDefaults = async (
+    res: Response,
+    next: Partial<Record<AssetKey, string>>,
+    cleared: readonly AssetKey[],
+  ): Promise<void> => {
+    const previous = defaults;
+    defaults = next;
+    try {
+      await persist();
+    } catch (e) {
+      defaults = previous;
+      log('clients file write failed', e);
+      res.status(500).json({ error: 'could not store the default assets' });
+      return;
+    }
+    for (const s of sessions) if (s.ws.readyState === s.ws.OPEN) push(s, cleared.length > 0 ? cleared : undefined);
+    res.json({ success: true, assets: assetsBody() });
+  };
+
+  router.get('/config/assets', (_req, res) => {
+    res.json({ assets: assetsBody() });
+  });
+
+  router.put('/config/assets', async (req, res) => {
+    const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, unknown>;
+    for (const k of ASSET_KEYS) {
+      const v = body[k];
+      if (v !== undefined && v !== null && !isAssetValue(v)) {
+        res.status(400).json({ error: `${k} must be a URL (http/https), a data URI (data:image/...) or null` });
+        return;
+      }
+    }
+    const next = { ...defaults };
+    const cleared: AssetKey[] = [];
+    for (const k of ASSET_KEYS) {
+      const v = body[k];
+      if (v === null) {
+        delete next[k];
+        cleared.push(k);
+      } else if (typeof v === 'string') next[k] = v;
+    }
+    await setDefaults(res, next, cleared);
+  });
+
+  router.delete('/config/assets/:key', async (req, res) => {
+    const key = String(req.params['key']) as AssetKey;
+    if (!ASSET_KEYS.includes(key)) {
+      res.status(400).json({ error: `Invalid asset key: ${key}. Must be one of: ${ASSET_KEYS.join(', ')}` });
+      return;
+    }
+    const next = { ...defaults };
+    delete next[key];
+    await setDefaults(res, next, [key]);
+  });
 
   router.get('/clients', (_req, res) => {
     const keys = new Set<string>([...records.keys(), ...[...sessions].map((s) => s.key)]);
