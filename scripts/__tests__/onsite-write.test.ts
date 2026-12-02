@@ -1,13 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #212 row 12 (tier 4, tools project; TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an Attempt that
- * has left the on-course set gives 202 and `write.updated{pending}` on `/ws`, and the correction command reaches the player's TCP side byte-exact.
+ * #212 row 12, #446 (tier 4, tools project; TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an
+ * Attempt that has left the on-course set gives 202 and `write.updated{pending}` on `/ws`, the correction command reaches the player's TCP side byte-exact, and the
+ * player's write echo (c123-protocol-docs#19) resolves it: `write.updated{confirmed}` and the Attempt's gate holding the written value. With the echo switched off
+ * (`POST /echo {"mode":"off"}`) a second write stays `pending` and no later message resolves it (CONTRACTS §2.9: no state is reached by the passage of time alone).
  *
- * READ FIRST (reported, not stubbed): player.js does NOT expose inbound bytes. Its TCP receiver is `socket.on('data', () => {})` (tools/player.js, "Accept incoming data
- * (commands from c123-server) but ignore"), `/status` carries no inbound counter, and UDP:27334 is "not emulated by player". The real player is therefore used unchanged,
- * and the bytes are observed by a transparent recording proxy placed on the TCP path between the process and the player (it forwards every byte both ways and keeps what the
- * process sent). That proves what leaves the process on its socket to the player; it cannot prove what the player's receiver did with them. A realistic echo waits for
- * c123-protocol-docs#19 and is not part of this issue.
+ * The player reports how many commands it received (`/status.writes`), not their bytes. The bytes are therefore observed by a transparent recording proxy placed on the
+ * TCP path between the process and the player (it forwards every byte both ways and keeps what the process sent).
  *
  * The excerpt is nkz-19so C1M_BR1_19 bib 7 (a recorded run 10:46:59, finish 10:48:37, closure 20 s later) cut with tools/extract-excerpt.js; the process runs on the
  * player's clock exactly as in onsite-process.test.ts (--clock-rate, --clock-origin, --clock-wait-stdin, player --start-paused).
@@ -86,7 +85,7 @@ async function recordingProxy(target: number): Promise<{ port: number; toPlayer:
 }
 
 describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITECTURE §3.4)', () => {
-  it('a penalty write on an Attempt that has left the on-course set: 202 and write.updated pending on /ws; the correction command reaches the player\'s TCP side byte-exact, naming the instance upstream states', async () => {
+  it('a penalty write on an Attempt that has left the on-course set: 202 and write.updated pending on /ws, the correction command byte-exact on the player\'s TCP side; the echo confirms it, and with the echo off a write stays pending', async () => {
     const dir = path.join(tmp(), 'excerpt');
     const cut = spawnSync(process.execPath, [EXTRACT, REC, '--output', dir, '--from', String(globalMs(FROM)), '--to', String(globalMs(TO)), '--label', 'onsite-write'], { encoding: 'utf8', timeout: 120_000 });
     expect(cut.status, cut.stderr).toBe(0);
@@ -126,25 +125,52 @@ describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITE
     const instance = (await getJson('/api/sources')).tcp.upstreamInstance as string;
     expect(['main', 'backup']).toContain(instance);
 
+    const gatePenalty = (a: any, gate: number): number | null | undefined => a?.gates?.value?.find((g: any) => g.number === gate)?.penalty;
+    expect(gatePenalty(attempt, 1), 'precondition: the recorded gate 1 is not the value written').not.toBe(2);
+    expect(gatePenalty(attempt, 2), 'precondition: the recorded gate 2 is not the value written').not.toBe(50);
+
     const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
     const messages: any[] = [];
     ws.on('message', (d) => { messages.push(JSON.parse(d.toString())); });
     await new Promise<void>((r, j) => { ws.once('open', () => { r(); }); ws.once('error', j); });
     await sleep(300);
-    const before = proxy.toPlayer();
-    const res = await fetch(`${base}/api/attempts/${PHASE}/${BIB}/penalty`, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': 'it-1' }, body: JSON.stringify({ gate: 1, value: 2 }) });
-    const text = await res.text();
-    expect(res.status, `POST penalty: ${text.slice(0, 200)}`).toBe(202);
-    const body: any = JSON.parse(text);
-    expect(body).toMatchObject({ status: 'pending', target: { phaseId: PHASE, bib: BIB, field: 'gate-penalty' }, requestedValue: { gate: 1, value: 2 } });
-    for (let i = 0; i < 60 && !messages.some((m) => m.type === 'write.updated'); i++) await sleep(100);
-    ws.close();
-    expect(messages.find((m) => m.type === 'write.updated')?.write).toMatchObject({ writeId: body.writeId, status: 'pending' });
-    for (let i = 0; i < 60 && proxy.toPlayer() === before; i++) await sleep(100);
-    const sentBytes = proxy.toPlayer().slice(before.length);
     const system = instance === 'main' ? 'Main' : 'Backup';
-    expect(sentBytes, 'the compact PenaltyCorrection, | terminated, addressed to the instance upstream states').toMatch(
-      new RegExp(`^<Canoe123 System="${system}"><PenaltyCorrection RaceId="${PHASE}" Bib="${BIB}" Gate="1" Value="2" ?/></Canoe123>\\|$`));
+    const updates = (writeId: string): any[] => messages.filter((m) => m.type === 'write.updated' && m.write?.writeId === writeId).map((m) => m.write);
+    const write = async (key: string, gate: number, value: number): Promise<any> => {
+      const before = proxy.toPlayer();
+      const res = await fetch(`${base}/api/attempts/${PHASE}/${BIB}/penalty`, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify({ gate, value }) });
+      const text = await res.text();
+      expect(res.status, `POST penalty: ${text.slice(0, 200)}`).toBe(202);
+      const body: any = JSON.parse(text);
+      expect(body).toMatchObject({ status: 'pending', target: { phaseId: PHASE, bib: BIB, field: 'gate-penalty' }, requestedValue: { gate, value } });
+      for (let i = 0; i < 60 && updates(body.writeId).length === 0; i++) await sleep(100);
+      expect(updates(body.writeId)[0], 'the first write.updated of the write').toMatchObject({ writeId: body.writeId, status: 'pending' });
+      for (let i = 0; i < 60 && proxy.toPlayer() === before; i++) await sleep(100);
+      expect(proxy.toPlayer().slice(before.length), 'the compact PenaltyCorrection, | terminated, addressed to the instance upstream states').toMatch(
+        new RegExp(`^<Canoe123 System="${system}"><PenaltyCorrection RaceId="${PHASE}" Bib="${BIB}" Gate="${gate}" Value="${value}" ?/></Canoe123>\\|$`));
+      return body;
+    };
+
+    // echo on (the player's default): the echo confirms the write
+    expect((await status())?.writes, 'the player emulates the write echo, on by default').toMatchObject({ echo: 'on', commands: 0 });
+    const first = await write('it-1', 1, 2);
+    for (let i = 0; i < 100 && !updates(first.writeId).some((w) => w.status !== 'pending'); i++) await sleep(100);
+    expect((await status())?.writes, 'the player applied the command').toMatchObject({ commands: 1, applied: 1, ignored: 0 });
+    expect(updates(first.writeId).find((w) => w.status !== 'pending'), 'the echo resolves the write').toMatchObject({ writeId: first.writeId, status: 'confirmed' });
+    expect((await getJson(`/api/writes/${first.writeId}`))).toMatchObject({ status: 'confirmed' });
+    const confirmed = (await getJson(`/api/phases/${PHASE}/attempts`)).attempts.find((a: any) => a.attemptId === `${PHASE}:${BIB}`);
+    expect(gatePenalty(confirmed, 1), 'the Attempt\'s gate holds the written value').toBe(2);
+
+    // echo off: the command is received and ignored; the write stays pending
+    await fetch(`http://127.0.0.1:${controlPort}/echo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'off' }) });
+    expect((await status())?.writes).toMatchObject({ echo: 'off' });
+    const second = await write('it-2', 2, 50);
+    for (let i = 0; i < 100 && (await status())?.writes?.commands !== 2; i++) await sleep(100);
+    expect((await status())?.writes, 'the player received the command and ignored it').toMatchObject({ commands: 2, applied: 1, ignored: 1 });
+    await sleep(12_000); // more than two snapshot polls (--xml-poll-seconds 5)
+    ws.close();
+    expect(updates(second.writeId).map((w) => w.status), 'no message resolves the write').toEqual(['pending']);
+    expect((await getJson(`/api/writes/${second.writeId}`))).toMatchObject({ status: 'pending' });
     proc.kill('SIGTERM');
     player.kill('SIGKILL');
   }, 900_000);
