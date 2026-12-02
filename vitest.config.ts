@@ -31,6 +31,8 @@ const TOOLS = [
   'scripts/__tests__/gates.test.ts',
   // the supervisor with real on-site child processes: restart, stop, second instance, crash line (issue #461)
   'src/supervisor/__tests__/supervisor.real.test.ts',
+  // the detector of Canoe123's user configuration on real files, run on the Windows job (issue #457)
+  'src/onsite/__tests__/canoe123-config.real.test.ts',
 ];
 // The stub data-gate files of gates.test.ts run only as children of it, which set C123_GATES_STUBS=1; a normal run never collects
 // them (one of them always skips) (issue #324).

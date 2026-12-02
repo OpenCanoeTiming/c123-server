@@ -1,34 +1,74 @@
 /**
- * WindowsConfigDetector - Detects Canoe123 XML configuration on Windows
- *
- * Canoe123 stores its configuration in:
- * %LOCALAPPDATA%\SIWIDATA\Canoe123.exe_Url_<guid>\<version>\user.config
- *
- * The configuration contains:
- * - CurrentEventFile: path to the live XML file
- * - AutoCopyFolder: path to offline copy folder (preferred)
- *
- * We prefer AutoCopyFolder + filename because it's the offline copy
- * that doesn't get locked by Canoe123.
+ * The detector of Canoe123's own user configuration (#457, moved from src/config with the types it needs): on Windows Canoe123 keeps it in
+ * %LOCALAPPDATA%\SIWIDATA\Canoe123.exe_Url_<id>\<version>\user.config, with
+ * - CurrentEventFile: the event file Canoe123 has open (the `auto-main` XML mode);
+ * - AutoCopyFolder: where it keeps its automatic copy of that file (the `auto-offline` mode, recommended: Canoe123 does not hold it locked).
+ * The on-site process repeats the detection itself (`xml-source.ts`); the legacy server imports it from here until #466 deletes it.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { EventEmitter } from 'events';
-import { AvailableXmlPaths, Canoe123Config, XmlPathDetectionResult, XmlSourceMode } from './types.js';
 
-export interface WindowsConfigDetectorEvents {
-  detected: (result: XmlPathDetectionResult) => void;
-  changed: (result: XmlPathDetectionResult) => void;
-  error: (error: Error) => void;
+/**
+ * XML source mode for selecting which XML file to use
+ * - 'auto-main': Use main event file (CurrentEventFile from C123 config)
+ * - 'auto-offline': Use offline copy (AutoCopyFolder + filename) - preferred
+ * - 'manual': User-specified path
+ */
+export type XmlSourceMode = 'auto-main' | 'auto-offline' | 'manual';
+
+/**
+ * Parsed Canoe123 user configuration
+ */
+export interface Canoe123Config {
+  /** Path to the current event XML file */
+  currentEventFile: string | null;
+  /** Path to the auto-copy folder (offline copy) */
+  autoCopyFolder: string | null;
+  /** Full path to the user.config file */
+  configPath: string;
+  /** Canoe123 version from folder name */
+  version: string | null;
 }
 
-export class WindowsConfigDetector extends EventEmitter {
-  private checkInterval: NodeJS.Timeout | null = null;
-  private lastDetectedPath: string | null = null;
+/**
+ * Available XML paths detected from Canoe123 configuration
+ */
+export interface AvailableXmlPaths {
+  /** Main event file path (CurrentEventFile) */
+  main: {
+    path: string | null;
+    exists: boolean;
+  };
+  /** Offline copy path (AutoCopyFolder + filename) */
+  offline: {
+    path: string | null;
+    exists: boolean;
+  };
+}
 
-  constructor() {
-    super();
+/**
+ * Result of XML path detection
+ */
+export interface XmlPathDetectionResult {
+  /** Detected XML file path (or null if not found) */
+  path: string | null;
+  /** Source of the path: 'autocopy' (preferred) or 'current' */
+  source: 'autocopy' | 'current' | null;
+  /** Whether the file exists and is accessible */
+  exists: boolean;
+  /** Error message if detection failed */
+  error?: string;
+  /** The Canoe123 config used for detection */
+  canoe123Config?: Canoe123Config;
+}
+
+export class WindowsConfigDetector {
+  private readonly localAppData: string | undefined;
+
+  /** `localAppData`: where SIWIDATA is looked for; default `%LOCALAPPDATA%` (a test gives its own). */
+  constructor(o: { localAppData?: string } = {}) {
+    this.localAppData = o.localAppData ?? process.env.LOCALAPPDATA;
   }
 
   /**
@@ -39,7 +79,7 @@ export class WindowsConfigDetector extends EventEmitter {
       return null;
     }
 
-    const localAppData = process.env.LOCALAPPDATA;
+    const localAppData = this.localAppData;
     if (!localAppData) {
       return null;
     }
@@ -127,16 +167,14 @@ export class WindowsConfigDetector extends EventEmitter {
 
       // Parse CurrentEventFile
       const currentEventMatch = content.match(
-        /<setting\s+name="CurrentEventFile"[^>]*>[\s\S]*?<value>([^<]*)<\/value>/
+        /<setting\s+name="CurrentEventFile"[^>]*>[\s\S]*?<value>([^<]*)<\/value>/,
       );
       if (currentEventMatch) {
         result.currentEventFile = currentEventMatch[1].trim() || null;
       }
 
       // Parse AutoCopyFolder
-      const autoCopyMatch = content.match(
-        /<setting\s+name="AutoCopyFolder"[^>]*>[\s\S]*?<value>([^<]*)<\/value>/
-      );
+      const autoCopyMatch = content.match(/<setting\s+name="AutoCopyFolder"[^>]*>[\s\S]*?<value>([^<]*)<\/value>/);
       if (autoCopyMatch) {
         result.autoCopyFolder = autoCopyMatch[1].trim() || null;
       }
@@ -226,42 +264,6 @@ export class WindowsConfigDetector extends EventEmitter {
       result.error = 'CurrentEventFile does not exist';
     }
     return result;
-  }
-
-  /**
-   * Start periodic checking for configuration changes
-   */
-  startMonitoring(intervalMs: number = 30000): void {
-    this.stopMonitoring();
-
-    // Initial detection
-    const initialResult = this.detect();
-    this.lastDetectedPath = initialResult.path;
-    this.emit('detected', initialResult);
-
-    // Periodic check
-    this.checkInterval = setInterval(() => {
-      try {
-        const result = this.detect();
-
-        if (result.path !== this.lastDetectedPath) {
-          this.lastDetectedPath = result.path;
-          this.emit('changed', result);
-        }
-      } catch (error) {
-        this.emit('error', error as Error);
-      }
-    }, intervalMs);
-  }
-
-  /**
-   * Stop periodic monitoring
-   */
-  stopMonitoring(): void {
-    if (this.checkInterval) {
-      clearInterval(this.checkInterval);
-      this.checkInterval = null;
-    }
   }
 
   /**

@@ -34,6 +34,9 @@ import { unit } from './units.js';
 import { arm, startReader, startTcp } from './sources.js';
 import { createRest, doCreateFlag, doDeleteCheck, doPutCheck, doResolveFlag } from './rest.js';
 import { startHttp } from './http.js';
+import { WindowsConfigDetector, type AvailableXmlPaths } from './canoe123-config.js';
+import { openSettings } from './settings.js';
+import { createXmlSource } from './xml-source.js';
 
 export { DEFAULT_PORT, HEARTBEAT_SECONDS } from './context.js';
 
@@ -51,7 +54,7 @@ export interface OnsiteDiscovery extends EventEmitter {
 export type AdminLogEntry =
   | {
       kind: 'store-set-aside';
-      store: 'checks' | 'writes' | 'seq' | 'event' | 'clients';
+      store: 'checks' | 'writes' | 'seq' | 'event' | 'clients' | 'settings';
       eventId?: string;
       file: string;
       setAsideAs: string;
@@ -79,7 +82,15 @@ export interface OnsiteOptions {
    * without `eventId` no event at all (the tests' default). `main.ts` always sets it.
    */
   persistEvent?: boolean;
+  /**
+   * The XML snapshot file for this run (`--xml`): it wins over the saved setting and is never saved. Absent: the file comes from `settings.json`
+   * in the data dir (#457), and the operator changes it through `/api/config/xml`.
+   */
   xml?: { path: string; pollSeconds?: number };
+  /** #457: Canoe123's own configuration can be read, so the auto XML modes exist and are the default. `main.ts` sets it on Windows; default off. */
+  windows?: boolean;
+  /** #457: Canoe123's configuration as read now (default: the real detector, `canoe123-config.ts`). Called only when `windows` is on. */
+  xmlDetect?: () => AvailableXmlPaths;
   tcp?: { source: Source } | { host?: string; port?: number; create?: (host: string, port: number) => Source };
   discovery?: OnsiteDiscovery | null;
   zone?: string;
@@ -135,9 +146,31 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     },
   });
 
+  // ------------------------------------------------------------------------------------------------ the XML source (#457)
+  const windows = opts.windows === true;
+  const settings = await openSettings({
+    fs,
+    dir: dataDir,
+    windows,
+    setAside: async (file, reason) => {
+      const setAsideAs = await b.setAsideName(file);
+      await fs.rename(file, setAsideAs);
+      b.report('settings', file, setAsideAs, reason);
+    },
+  });
+  const xmlSource = createXmlSource({
+    settings,
+    windows,
+    detect: opts.xmlDetect ?? ((): AvailableXmlPaths => new WindowsConfigDetector().getAvailablePaths()),
+    ...(opts.xml !== undefined ? { override: opts.xml.path } : {}),
+    clock,
+    toFile: b.toFile,
+  });
+  const xmlPath = (): string | undefined => xmlSource.path();
+
   // ------------------------------------------------------------------------------------------------ event, core, checks store
   const event: CurrentEvent | undefined = await bootEvent(b);
-  const core = newCore(opts);
+  const core = newCore(opts, xmlPath);
   const tracker = newTracker(opts);
   const store = event === undefined ? undefined : await storeFor(b, event.eventId);
   const wstore = event === undefined ? undefined : await writesFor(b, event.eventId);
@@ -162,11 +195,12 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     upstreamInstance: null,
     timingClockOffsetSeconds: null,
     xmlStatus: {
-      state: opts.xml === undefined ? 'not-configured' : 'reconnecting',
+      state: xmlSource.path() === undefined ? 'not-configured' : 'reconnecting',
       lastRewriteDetectedAt: null,
       tornReads: 0,
       abandonedReads: 0,
     },
+    xmlSource,
     sourcesSent: '',
     reader: undefined as unknown as OnsiteContext['reader'], // set by startReader below, before anything reads it
     beat: undefined,
@@ -182,6 +216,9 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
   };
   startTcp(cx, onUnit);
   startReader(cx, onUnit);
+  xmlSource.start((path) => {
+    cx.reader.setPath(path);
+  });
   arm(cx);
 
   // ------------------------------------------------------------------------------------------------ HTTP and /ws
@@ -210,7 +247,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       cx.store = next;
       cx.wstore = await writesFor(cx, eventId);
       cx.adopted.clear();
-      cx.core = newCore(opts);
+      cx.core = newCore(opts, xmlPath);
       cx.tracker = newTracker(opts);
       cx.classesSent.clear();
       cx.liveAttempts = new Set();
@@ -226,6 +263,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
   // ------------------------------------------------------------------------------------------------ the handle
   const haltSources = (): void => {
     clock.clearTimeout(cx.beat);
+    xmlSource.stop();
     cx.reader.stop();
     cx.tcp?.stop();
     opts.discovery?.stop();
