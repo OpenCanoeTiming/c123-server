@@ -76,3 +76,4 @@ jobs:
           src/ingest/__tests__/xml-reader.real.test.ts
           src/store/__tests__/checks.real.test.ts
           src/onsite/__tests__/main-clock.real.test.ts
+          scripts/__tests__/dev-env-down.test.ts
