@@ -158,6 +158,8 @@ try {
   EndStep
 
   Write-Host 'SMOKE TEST PASSED'
+  # a native command above (netsh) leaves its exit code behind; pwsh would hand it to the job
+  $global:LASTEXITCODE = 0
 }
 finally {
   Stop-Install
