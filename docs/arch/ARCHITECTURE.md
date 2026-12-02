@@ -94,8 +94,11 @@ line):
   `programmeOrder`; the on-course set, whose Attempts name their Phases; and each Standing's `asOf`.
   The choice is the client's. The recommended default: for the on-course view, the Phase of the
   first Attempt in the on-course set; for results, the Standing that changed most recently; when
-  several Phases run at once, cycle or split as the layout allows. Penalty-check's selector follows
-  the same default and lets the judge override it.
+  several Phases run at once, cycle or split as the layout allows. A rendering client may keep the
+  Phase it last chose from the on-course set while that set is empty, and hand over when an Attempt
+  goes on course; a client with no such memory (reloaded, or opened in the gap) uses the default
+  above (`RULINGS.md` R-28). Penalty-check's selector follows the same default and lets the judge
+  override it.
 
 **Two things every rendering client must show, not may.** Layout is the client's; these are not:
 - **`provisional`** and **`underReview`** are shown, distinctly from each other and from a settled
