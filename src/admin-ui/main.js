@@ -152,7 +152,22 @@ export function renderDiagnostics(list) {
 
 // ---- clients (/api/clients*, same shapes as the legacy server) -------------------------------------------------------
 
-export function clientConfigRequest(key, form) {
+/** The dialog's asset changes, key by key: a new image { dataUri, width, height }, { clear: true } or { useDefault: true }. */
+export function clientAssetChange(changes, key, change) {
+  return { ...changes, [key]: change };
+}
+
+/** The text under a zone: what Save will do with this asset. */
+export function clientAssetText(change) {
+  if (change && change.dataUri) {
+    const size = dataUriSizeText(change.dataUri, change.width, change.height);
+    return { text: `${size.text} - will be saved with config`, warning: size.warning };
+  }
+  if (change && change.clear) return { text: 'Cleared - will use global default', warning: false };
+  return { text: 'Using global default', warning: false };
+}
+
+export function clientConfigRequest(key, form, assetChanges) {
   const config = {};
   if (form.type) config.type = form.type;
   if (form.displayRows) config.displayRows = parseInt(form.displayRows, 10);
@@ -160,6 +175,9 @@ export function clientConfigRequest(key, form) {
   if (form.clientId.trim()) config.clientId = form.clientId.trim();
   config.scrollToFinished = form.scrollToFinished;
   config.browseAfterHighlight = form.browseAfterHighlight;
+  // Only the changed keys; a new image is its data URI, Clear and Use default are null (the server keeps no per-client null, #454).
+  const changed = Object.entries(assetChanges || {});
+  if (changed.length > 0) config.assets = Object.fromEntries(changed.map(([k, c]) => [k, c.dataUri ? c.dataUri : null]));
   return { method: 'PUT', path: `/api/clients/${encodeURIComponent(key)}/config`, body: config };
 }
 
@@ -369,6 +387,51 @@ function startPage() {
 
   // clients
   const dialog = $('clientModal');
+  let assetChanges = {};
+  // The zones of the dialog: an existing override shows its preview; Clear and Use default both end in the default (no preview).
+  const showClientAsset = (key, dataUri, change) => {
+    const img = $(`modal-${key}-preview`);
+    if (dataUri) { img.src = dataUri; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.removeAttribute('src'); }
+    $(`modal-${key}-placeholder`).classList.toggle('hidden', Boolean(dataUri));
+    $(`modal-${key}-zone`).classList.toggle('has-file', Boolean(dataUri));
+    const text = clientAssetText(change || (dataUri ? { dataUri, width: img.naturalWidth || null, height: img.naturalHeight || null } : undefined));
+    $(`modal-${key}-info`).textContent = change || !dataUri ? text.text : '';
+    $(`modal-${key}-info`).classList.toggle('text-warning', text.warning);
+  };
+  async function chooseClientAsset(key, file) {
+    const refused = imageTypeError(file.type);
+    if (refused) { clientError(refused); return; }
+    try {
+      const { dataUri, size } = await prepareAssetFile(key, file);
+      const change = { dataUri, width: size.width, height: size.height };
+      assetChanges = clientAssetChange(assetChanges, key, change);
+      showClientAsset(key, dataUri, change);
+      clientError('');
+    } catch (e) { clientError(`Failed to prepare the image: ${e.message}`); }
+  }
+  for (const key of ASSET_KEYS) {
+    const zone = $(`modal-${key}-zone`);
+    const file = $(`modal-${key}-file`);
+    zone.addEventListener('click', () => file.click());
+    zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+    file.addEventListener('click', (e) => e.stopPropagation());
+    file.addEventListener('change', () => { if (file.files && file.files[0]) chooseClientAsset(key, file.files[0]); file.value = ''; });
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) chooseClientAsset(key, e.dataTransfer.files[0]);
+    });
+  }
+  $('modalAssets').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const key = button.dataset.key;
+    const change = button.dataset.action === 'client-asset-clear' ? { clear: true } : { useDefault: true };
+    assetChanges = clientAssetChange(assetChanges, key, change);
+    showClientAsset(key, null, change);
+  });
   const clientError = (msg) => { $('modalError').textContent = msg; $('modalError').classList.toggle('hidden', !msg); };
   $('clientsGrid').addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action]');
@@ -390,6 +453,8 @@ function startPage() {
     $('modalScrollToFinished').checked = cfg.scrollToFinished !== false;
     $('modalBrowseAfterHighlight').checked = cfg.browseAfterHighlight === true;
     clientError('');
+    assetChanges = {};
+    for (const k of ASSET_KEYS) showClientAsset(k, cfg.assets && cfg.assets[k]);
     dialog.showModal();
   });
   $('refreshAll').addEventListener('click', () => call({ method: 'POST', path: '/api/broadcast/refresh', body: { reason: 'Admin triggered refresh' } }));
@@ -404,8 +469,10 @@ function startPage() {
         const r = await call({ method: 'PUT', path: `/api/clients/${encodeURIComponent(editing)}/label`, body: { label } });
         if (r.status !== 200) { clientError(r.body && r.body.error ? r.body.error : `Error ${r.status}`); return; }
       }
-      const r = await call(clientConfigRequest(editing, form));
+      const r = await call(clientConfigRequest(editing, form, assetChanges));
       if (r.status !== 200) { clientError(r.body && r.body.error ? r.body.error : `Error ${r.status}`); return; }
+      toast(`<div class="alert alert-success">Config saved and pushed to ${escapeHtml(r.body && r.body.pushedToSessions !== undefined ? r.body.pushedToSessions : 0)} session(s)</div>`, $('clientsResult'));
+      $('clientsResult').classList.remove('hidden');
       dialog.close();
       loadClients();
     } catch (e) { clientError(`Failed: ${e.message}`); }
@@ -465,22 +532,27 @@ function startPage() {
       }
     } catch { /* the cards stay as they were */ }
   }
+  /** Type check, scale-down and re-encoding shared by the default assets and the client overrides. */
+  async function prepareAssetFile(key, file) {
+    const format = outputFormat(file.type);
+    let dataUri = await readAsDataUri(file);
+    let size = { width: null, height: null };
+    if (!format.keep) {
+      const img = await loadImage(dataUri);
+      size = targetSize(key, img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = size.width;
+      canvas.height = size.height;
+      canvas.getContext('2d').drawImage(img, 0, 0, size.width, size.height);
+      dataUri = canvas.toDataURL(format.type, format.quality);
+    }
+    return { dataUri, size };
+  }
   async function processAssetFile(key, file) {
     const refused = imageTypeError(file.type);
     if (refused) { assetResultBox({ ok: false, message: refused }); return; }
     try {
-      const format = outputFormat(file.type);
-      let dataUri = await readAsDataUri(file);
-      let size = { width: null, height: null };
-      if (!format.keep) {
-        const img = await loadImage(dataUri);
-        size = targetSize(key, img.naturalWidth, img.naturalHeight);
-        const canvas = document.createElement('canvas');
-        canvas.width = size.width;
-        canvas.height = size.height;
-        canvas.getContext('2d').drawImage(img, 0, 0, size.width, size.height);
-        dataUri = canvas.toDataURL(format.type, format.quality);
-      }
+      const { dataUri, size } = await prepareAssetFile(key, file);
       const { status, body } = await call(assetSaveRequest(key, dataUri));
       const res = assetResult('save', key, status, body, size);
       assetResultBox(res);
