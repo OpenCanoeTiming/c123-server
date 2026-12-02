@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { boot, disposeAll, fakeOnsiteFs, DATA_DIR, XML_PATH, get, post } from './onsite-harness.js';
+import { boot, disposeAll, fakeOnsiteFs, feedXml, DATA_DIR, XML_PATH, get, post } from './onsite-harness.js';
 import { ODP } from './datasets.js';
 import * as ui from '../../admin-ui/main.js';
 
@@ -125,13 +125,15 @@ describe('the page against a running on-site process', () => {
 
   it('the manual request the page builds is accepted, /api/config/xml and /api/sources report the new file', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day, xml: undefined, fs: fakeOnsiteFs({ [`${DATA_DIR}/settings.json`]: JSON.stringify({ version: 1, xml: { mode: 'manual', path: XML_PATH } }) }) });
+    await env.clock.advance(5_000);
+    expect((await get(env, '/api/sources')).body.xml.state, 'precondition: the saved file is missing').toBe('reconnecting');
     const req = ui.xmlManualRequest(' /data/second.xml ');
     const r = await post(env, '/api/config/xml', req.body);
     expect(r.status).toBe(200);
     const g = (await get(env, '/api/config/xml')).body;
     expect(ui.xmlView(g).current).toBe('Current path: /data/second.xml (manual)');
-    await env.clock.advance(5_000);
-    expect((await get(env, '/api/sources')).body.xml.state, 'the new, missing file is the one being read').toBe('reconnecting');
+    await feedXml(env, ODP.units().find((u) => u.kind === 'xml')!.rec, '/data/second.xml');
+    expect((await get(env, '/api/sources')).body.xml.state, 'the new, existing file is the one being read').toBe('connected');
   });
 
   it('off Windows the process refuses the auto request the view does not offer', async () => {
