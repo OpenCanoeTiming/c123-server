@@ -402,6 +402,9 @@ across days (Scenario E, `ARCHITECTURE.md`).
 - **The event title** is the name the operator entered, at boot or in the "start a new event"
   action; the snapshot's title never displaces it. Where the operator entered none (an empty or
   whitespace-only name counts as none), it is the snapshot's own title and follows it as it changes.
+  The operator may also change the name of the current event later, in the admin UI: the entered
+  name is the title, and an empty name hands the title back to the snapshot's own. The change
+  reaches clients as `event.changed` with the same `eventId` (§7.2, `RULINGS.md` R-25).
 - **`details`** is the snapshot's `Events` table: `SubTitle`, `Location` as `venue`, `Facility`, and
   the date parts of `StartDate` and `EndDate`; `not-yet` until the snapshot states it. The date part
   is the `YYYY-MM-DD` as written before the time part, with no zone conversion (the file writes a
