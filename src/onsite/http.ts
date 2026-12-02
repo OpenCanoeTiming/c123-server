@@ -17,6 +17,7 @@ export async function startHttp(
   cx: OnsiteContext,
   rest: RestHandlers,
   startNewEvent: (e: { eventId?: string; name: string }) => Promise<void>,
+  renameEvent: (name: unknown) => Promise<CurrentEvent | undefined>,
 ): Promise<() => void> {
   const { opts, fs, dataDir, clock } = cx;
   const api: OnsiteApi = {
@@ -46,6 +47,7 @@ export async function startHttp(
       await startNewEvent(e);
       return onsiteEvent(cx.event as CurrentEvent);
     },
+    renameEvent,
   };
   const clientReg = await openClients({
     fs,

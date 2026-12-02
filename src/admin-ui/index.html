@@ -22,9 +22,22 @@
       <div class="card-header"><h2 class="card-title" id="eventTitle">Event</h2></div>
       <div class="card-body flex flex-col gap-4">
         <dl class="kv">
-          <dt>Name</dt><dd id="eventName">-</dd>
+          <dt>Name</dt>
+          <dd class="flex flex-wrap items-center gap-2">
+            <span id="eventName">-</span>
+            <span class="text-muted text-sm" id="eventNameSource"></span>
+            <button class="btn btn-sm" id="eventNameEdit" type="button">Edit</button>
+          </dd>
           <dt>Event id</dt><dd class="mono" id="eventId"></dd>
         </dl>
+        <form class="config-form hidden" id="eventNameForm">
+          <label for="eventNameInput" class="sr-only">Event name</label>
+          <input type="text" id="eventNameInput" class="input" placeholder="Event name" autocomplete="off">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" class="btn" id="eventNameFromXml">Use the name from XML</button>
+          <button type="button" class="btn" id="eventNameCancel">Cancel</button>
+        </form>
+        <div id="eventNameResult" aria-live="polite"></div>
         <form class="config-form" id="newEventForm">
           <label for="newEventName" class="sr-only">Name of the new event</label>
           <input type="text" id="newEventName" class="input" placeholder="Name of the new event" autocomplete="off">
