@@ -528,11 +528,6 @@ function startPage() {
       zone.classList.remove('drag-over');
       if (e.dataTransfer.files && e.dataTransfer.files[0]) processAssetFile(key, e.dataTransfer.files[0]);
     });
-    zone.addEventListener('paste', (e) => {
-      const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) => i.type.startsWith('image/'));
-      const blob = item && item.getAsFile();
-      if (blob) { e.preventDefault(); processAssetFile(key, blob); }
-    });
     $(`${key}Preview`).addEventListener('click', (e) => {
       e.stopPropagation();
       $('assetLightboxTitle').textContent = assetLabel(key);
@@ -540,6 +535,14 @@ function startPage() {
       $('assetLightbox').showModal();
     });
   }
+  // Paste goes to the document, not to the focused zone (a non-editable element), so route it by focus, as the legacy page did.
+  document.addEventListener('paste', (e) => {
+    const key = ASSET_KEYS.find((k) => document.activeElement === $(`${k}Zone`));
+    if (!key) return;
+    const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) => i.type.startsWith('image/'));
+    const blob = item && item.getAsFile();
+    if (blob) { e.preventDefault(); processAssetFile(key, blob); }
+  });
   $('assetsGrid').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
