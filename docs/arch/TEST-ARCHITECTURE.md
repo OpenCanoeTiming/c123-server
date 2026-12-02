@@ -748,11 +748,16 @@ the process runs on the player's clock, rate and origin given at start; the comp
 stamps and `source` on `run`, nothing else; its step log is a tier-4 artefact, gate 2 run on it
 with `--recording` at 1× only.
 
-**The write echo.** `player.js` does not emulate the write-side channel a `PenaltyCorrection`
-travels on (c123-protocol-docs#19). Penalty-check's tier-4 smoke therefore covers request →
-`WriteRequest{pending}` → push, and stops there; the echo half is tier 1's (`operator-write-*`
-vectors). A realistic upstream echo at tier 4 waits for the player to emulate the channel, and
-`c123-penalty-check#52` is met by the two tiers together, minus that.
+**The write echo.** `player.js` emulates upstream's echo of a `PenaltyCorrection`
+(c123-protocol-docs#19): it answers the command on TCP at once with one `Results` of the race
+carrying the corrected row, and without a command its output is the recorded stream. Its Control
+API switches the echo (`POST /echo`, `on` by default, `off` or `mismatch`) and counts the commands
+it received in `/status.writes`, not their bytes. Tier 4 (`onsite-write.test.ts`) therefore covers
+the whole round trip: request → `WriteRequest{pending}` → push → the command, byte-exact on the
+player's TCP side (seen through a recording proxy) → the echo → `write.updated{confirmed}`, with the
+Attempt's gate holding the written value; and with the echo off, a write that stays `pending` with
+no later message resolving it. A mismatched echo and the echo's other cases stay tier 1's
+(`operator-write-*` vectors). `c123-penalty-check#52` is met by the two tiers together.
 
 ### 3.5 Outside the tiers: durable workflow state (#168) and tenant isolation
 
@@ -1055,6 +1060,7 @@ fails names the component at fault.
   bugs block nothing.
 - `scripts/replay-direct.ts`, the gate-2 checker, the gate-3 comparator and `npm run gates` (§3.2);
   the tier-1 adapter (§3.1); the store tests (§3.5); the on-site process against the player (§3.4).
+- Write-echo emulation in `player.js` (c123-protocol-docs#19): tier 4's write round trip (§3.4).
 - `extract-excerpt.js`, for excerpts (`manifest.json`, `excerpt.json`, `data.jsonl`), and
   `recordings-cli.js`, for recordings.
 
@@ -1078,7 +1084,6 @@ same way.
 - Capture and admission tooling (c123-protocol-docs#15; the human half of gate 3, c123-server#336),
   the fixture catalogue with two-axis versioning in `recordings-cli.js` (c123-protocol-docs#16) and
   synthetic fixtures (c123-protocol-docs#20): parked, "Hardening (after Jarní slalom)".
-- Write-echo emulation in `player.js` (c123-protocol-docs#19).
 - `extract-excerpt.js` writing an absolute start time instead of an epoch offset, and keeping the
   free-text label out of the checksum (c123-protocol-docs#18).
 - The gates in CI (c123-server#324).

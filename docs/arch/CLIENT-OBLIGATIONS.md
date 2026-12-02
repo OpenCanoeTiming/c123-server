@@ -203,7 +203,7 @@ are the lines below.
 - [ ] Resolve nothing by elapsed time; show how long a write has been pending, from `submittedAt` (CONTRACTS §2.9, §7.3; ADR-010).
 - [ ] Treat a write that stays `pending` as failed and resolve it with the user: re-submit, or check Canoe123 by hand (CONTRACTS §2.9; ARCHITECTURE §6.B).
 - [ ] Expect a pending write against a replaced run generation to resolve to `superseded` (CONTRACTS §2.9; ADR-013).
-- [ ] Cover request, pending `WriteRequest` and push in the tier-4 smoke test, and stop there; the echo half belongs to tier 1 (TEST-ARCHITECTURE §3.4).
+- [ ] Cover the write round trip in the tier-4 smoke test: request, pending `WriteRequest`, push, and the player's echo resolving it `confirmed`; a mismatched echo and the echo's other cases belong to tier 1 (TEST-ARCHITECTURE §3.4).
 
 **Gate checks and flags**
 - [ ] Hydrate checks and flags from `GET /api/phases/{phaseId}/checks`, which returns every run generation and `asOfSeq` (CONTRACTS §7.1).
