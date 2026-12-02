@@ -73,6 +73,19 @@ jobs:
         run: iscc installer/c123-server.iss
         shell: cmd
 
+      - name: Smoke-test the installer
+        shell: pwsh
+        run: ./installer/smoke-test.ps1 -LogDir "$env:RUNNER_TEMP\smoke-logs"
+
+      - name: Upload smoke-test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-smoke-logs
+          path: ${{ runner.temp }}\smoke-logs
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Read package version
         id: version
         shell: pwsh
