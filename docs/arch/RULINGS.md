@@ -76,6 +76,12 @@ A row is cited by its id, R-n.
 | R-25 | 2026-11-14 | `event.changed` is sent with the same `eventId` when the presented Event's `details` or `name` change. A client holding that `eventId` replaces the Event whole, with no re-hydration. | CONTRACTS §7.2 |
 | R-26 | 2026-11-21 | Client configuration and remote control (ConfigPush, ClientState, ForceRefresh, `clientId`, per-IP records, `/api/clients`) keep today's message shapes. The on-site process serves them on their own WebSocket path `/ws/client` on the same port; `/ws` carries only the contract's §7 messages. A record is keyed by the client's `clientId`, else by its IP, the IPv6 loopback and IPv4-mapped forms counted as IPv4. Setting a new `clientId` moves the record to it. All of it stays outside the contract. | ARCHITECTURE §8; CLIENT-OBLIGATIONS c123-scoreboard; c123-server#328 |
 
+## Display
+
+| id | date | ruling | where it is applied |
+|---|---|---|---|
+| R-28 | 2026-12-01 | With nobody on course, a board keeps the results of the race just finished until the first athlete of the next race is on course. A rendering client may remember the Phase it last chose from the on-course set and keep showing it while that set is empty; it hands over when an Attempt goes on course. A client without that memory (reloaded, or opened in the gap) uses the default, the most recently changed Standing, until the next start, so two boards may differ for that stretch. Nothing in the contract changes. | ARCHITECTURE §2; CLIENT-OBLIGATIONS Common; c123-scoreboard#192 |
+
 ## Tests
 
 | id | date | ruling | where it is applied |
