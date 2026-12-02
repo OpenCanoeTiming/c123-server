@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { createSupervisor, type SupervisedChild } from '../supervisor.js';
+import { createSupervisor, exitClosingTray, type SupervisedChild } from '../supervisor.js';
 import { createTrayDriver, openTray, POLL_MS, type FetchLike } from '../tray.js';
 
 function fakeClock() {
@@ -358,5 +358,31 @@ describe('supervisor hooks for the tray (#462)', () => {
     r.kids[0]!.emit('exit', 0, null);
     await stopped;
     expect(ev).toEqual([]);
+  });
+});
+
+describe('exitClosingTray (#462 review of PR #478: Quit removes the tray icon, as the legacy shutdown did)', () => {
+  it('closes the opened tray before the process exits, synchronously', async () => {
+    const ev: string[] = [];
+    const exit = exitClosingTray(Promise.resolve({ close: () => ev.push('close') }), (c) => ev.push(`exit ${c}`));
+    await flush();
+    exit(0);
+    expect(ev).toEqual(['close', 'exit 0']);
+  });
+
+  it('exits without a tray (--no-tray, or not opened yet), and a throwing close does not prevent the exit', async () => {
+    const ev: string[] = [];
+    exitClosingTray(Promise.resolve(undefined), (c) => ev.push(`exit ${c}`))(1);
+    const throwing = exitClosingTray(
+      Promise.resolve({
+        close: () => {
+          throw new Error('tray gone');
+        },
+      }),
+      (c) => ev.push(`exit ${c}`),
+    );
+    await flush();
+    throwing(0);
+    expect(ev).toEqual(['exit 1', 'exit 0']);
   });
 });
