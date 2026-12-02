@@ -8,7 +8,7 @@
  *
  * Without `--event-id` the process reopens the event persisted in `<data-dir>/event.json`, or mints and persists one (#330).
  * It writes `onsite.log` in the data dir (#395) and prints `log <path>`, then `listening <port>` once HTTP accepts connections. SIGTERM and SIGINT stop it gracefully (the step log gets its `end` line) and
- * exit 0. Without `--tcp-host` the TCP host comes from Canoe123's UDP broadcast, unless `--no-discovery`.
+ * exit 0, and so does a `{ type: 'stop' }` IPC message from the supervisor (#461). Without `--tcp-host` the TCP host comes from Canoe123's UDP broadcast, unless `--no-discovery`.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { createRealChecksFs, createRealClock, createRealXmlFs, createScaledClock } from '../adapters/real-io.js';
@@ -97,6 +97,16 @@ if (scaled !== undefined && waitStdin) {
 const clock = scaled ?? createRealClock();
 const logFile = createLogFile({ dir: dataDir as string, clock });
 process.stdout.write(`log ${logFile.path}\n`);
+// #461: a crash leaves its text in onsite.log, not only on stderr, before the process exits 1 (the supervisor restarts it).
+const crash =
+  (what: string) =>
+  (e: unknown): void => {
+    logFile.write(`${what}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    console.error(e);
+    process.exit(1);
+  };
+process.on('uncaughtException', crash('uncaught exception'));
+process.on('unhandledRejection', crash('unhandled rejection'));
 const opts: OnsiteOptions = {
   port: num('--port') ?? DEFAULT_PORT,
   clock,
@@ -136,7 +146,10 @@ const handle = await startOnsite(opts).catch((e: unknown) => {
   throw e;
 });
 process.stdout.write(`listening ${handle.port}\n`);
+let stopping = false;
 const stop = (): void => {
+  if (stopping) return;
+  stopping = true;
   void handle.stop().then(
     () => {
       process.exit(0);
@@ -149,3 +162,7 @@ const stop = (): void => {
 };
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
+// #461: the supervisor's stop request, over IPC because Windows has no SIGTERM.
+process.on('message', (m: unknown) => {
+  if (typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'stop') stop();
+});
