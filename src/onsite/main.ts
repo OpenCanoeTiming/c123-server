@@ -166,3 +166,5 @@ process.on('SIGINT', stop);
 process.on('message', (m: unknown) => {
   if (typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'stop') stop();
 });
+// #462: a supervisor killed hard leaves no orphan holding the port.
+process.on('disconnect', stop);

@@ -9,6 +9,8 @@
  * - A stop request (SIGINT or SIGTERM, or `stop()`) sends the child `{ type: 'stop' }` over IPC (Windows has no SIGTERM), waits 10 s for
  *   it to exit, then kills it. The supervisor exits 0 when the child exited 0, else 1.
  * - Before the first child, `http://localhost:<port>/api/discover` is asked; an answer means a server is running: exit 1.
+ * - The tray and notifications (tray.ts, #462) are driven from the child's up and down; `--no-tray` starts neither. Quit before the first
+ *   `listening` is not held back: the stop request is lost until the child registers its listener, so it ends on the 10 s kill.
  * - `supervisor.log` in the data dir, rotated like `onsite.log`: start, child exits, restarts and their delays, the child's last stderr lines.
  */
 import { spawn } from 'node:child_process';
@@ -20,6 +22,7 @@ import { createRealClock } from '../adapters/real-io.js';
 import type { Clock } from '../ingest/index.js';
 import { createLogFile } from '../onsite/log-file.js';
 import { childArgs } from './data-dir.js';
+import { openTray } from './tray.js';
 
 export const RESTART_DELAYS_MS = [1000, 2000, 5000, 10_000, 30_000];
 export const STABLE_MS = 60_000;
@@ -45,6 +48,10 @@ export interface SupervisorOptions {
   probe: (port: number) => Promise<boolean>;
   log: (line: string) => void;
   exit: (code: number) => void;
+  /** #462: the child printed `listening`; `restarted` when an earlier child exited unasked. A throwing hook is logged and ignored. */
+  onUp?: (restarted: boolean) => void;
+  /** #462: the child exited unasked and will be restarted. */
+  onDown?: () => void;
 }
 
 export interface Supervisor {
@@ -63,6 +70,14 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
   let killTimer: unknown;
   let stopping: Promise<void> | undefined;
   let stopped = (): void => {};
+  let crashed = false;
+  const hook = (what: string, f: (() => void) | undefined): void => {
+    try {
+      f?.();
+    } catch (e) {
+      log(`${what} hook failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
 
   const launch = (): void => {
     const c = o.spawn();
@@ -76,6 +91,8 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
       if (m !== null && upAt === undefined) {
         upAt = clock.now();
         log(`child up on port ${m[1] ?? ''}`);
+        const restarted = crashed;
+        hook('up', () => o.onUp?.(restarted));
       }
     });
     c.stderr?.on('data', (d: Buffer) => {
@@ -97,6 +114,8 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
         stopped();
         return;
       }
+      crashed = true;
+      hook('down', o.onDown);
       if (upAt !== undefined && clock.now() - upAt >= STABLE_MS) attempt = 0;
       const delay = RESTART_DELAYS_MS[Math.min(attempt, RESTART_DELAYS_MS.length - 1)] as number;
       attempt++;
@@ -158,12 +177,22 @@ export function runSupervisor(
   argv: string[],
   o: { entry?: string; execArgv?: string[]; exit?: (code: number) => void } = {},
 ): Supervisor {
-  const { args, dataDir, port } = childArgs(argv, { platform: process.platform, env: process.env, home: homedir() });
+  const noTray = argv.includes('--no-tray');
+  const { args, dataDir, port } = childArgs(
+    argv.filter((a) => a !== '--no-tray'),
+    { platform: process.platform, env: process.env, home: homedir() },
+  );
   const clock = createRealClock();
   const file = createLogFile({ dir: dataDir, clock, name: LOG_NAME });
   const entry = o.entry ?? DEFAULT_ENTRY;
   const execArgv = o.execArgv ?? process.execArgv;
-  return createSupervisor({
+  const line = (l: string): void => {
+    file.write(l);
+    process.stdout.write(`supervisor: ${l}\n`);
+  };
+  // #462: the tray and notifications live here, so they survive a restart of the child; `--no-tray` starts neither.
+  const tray = openTray({ port, noTray, clock, log: line, onQuit: () => void sup.stop() });
+  const sup = createSupervisor({
     port,
     clock,
     spawn: () => {
@@ -183,12 +212,15 @@ export function runSupervisor(
         return false;
       }
     },
-    log: (line) => {
-      file.write(line);
-      process.stdout.write(`supervisor: ${line}\n`);
+    log: line,
+    exit: (code) => {
+      void tray.then((t) => t?.close());
+      (o.exit ?? ((c) => process.exit(c)))(code);
     },
-    exit: o.exit ?? ((code) => process.exit(code)),
+    onUp: (restarted) => void tray.then((t) => t?.up(restarted)),
+    onDown: () => void tray.then((t) => t?.down()),
   });
+  return sup;
 }
 
 const isMain = (): boolean => {
