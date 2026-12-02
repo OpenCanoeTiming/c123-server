@@ -18,8 +18,9 @@ export interface LogFile {
   tail(limit: number): string[];
 }
 
-export function createLogFile(o: { dir: string; clock: { now(): number }; maxBytes?: number }): LogFile {
-  const file = path.join(o.dir, LOG_FILE_NAME);
+/** `name` defaults to `onsite.log`; the supervisor's `supervisor.log` is rotated the same way (#461). */
+export function createLogFile(o: { dir: string; clock: { now(): number }; maxBytes?: number; name?: string }): LogFile {
+  const file = path.join(o.dir, o.name ?? LOG_FILE_NAME);
   const rotated = `${file}.1`;
   const maxBytes = o.maxBytes ?? DEFAULT_LOG_MAX_BYTES;
   const sizeOf = (p: string): number => {
