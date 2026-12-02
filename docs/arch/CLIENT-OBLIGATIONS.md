@@ -200,7 +200,7 @@ are the lines below.
 - [ ] Render all four statuses: `pending`, `confirmed`, `mismatched` with `confirmedValue` or — when a retraction removed the result the write targeted — without one, and `superseded` (CONTRACTS §2.9, §4, §7.3; ADR-010).
 - [ ] On `mismatched`, show what upstream actually holds, as `Attempt.gates` presents it; after a retraction that is `not-yet`, so say the result is gone rather than show a value (CONTRACTS §4; ARCHITECTURE §6.B).
 - [ ] Read `confirmed` as describing the echo, not permanence; show the field's current presented value, and leave the write `confirmed` when a later change arrives (CONTRACTS §2.9; ADR-010).
-- [ ] Resolve nothing by elapsed time; show how long a write has been pending, from `submittedAt` (CONTRACTS §2.9, §7.3; ADR-010).
+- [ ] Resolve nothing by elapsed time; show how long a write has been pending from the client's own receipt of the `pending` `WriteRequest` (push or hydration), on the injected `Clock`; show `submittedAt` as a timestamp, never subtract it from the client's clock (CONTRACTS §2.6, §2.9, §7.3; ADR-010).
 - [ ] Treat a write that stays `pending` as failed and resolve it with the user: re-submit, or check Canoe123 by hand (CONTRACTS §2.9; ARCHITECTURE §6.B).
 - [ ] Expect a pending write against a replaced run generation to resolve to `superseded` (CONTRACTS §2.9; ADR-013).
 - [ ] Cover the write round trip in the tier-4 smoke test: request, pending `WriteRequest`, push, and the player's echo resolving it `confirmed`; a mismatched echo and the echo's other cases belong to tier 1 (TEST-ARCHITECTURE §3.4).
