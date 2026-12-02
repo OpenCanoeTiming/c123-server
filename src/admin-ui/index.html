@@ -83,6 +83,7 @@
           <h3 class="empty-state-title">No clients</h3>
           <p class="empty-state-text">Clients appear here when they connect to the server</p>
         </div>
+        <div id="clientsResult" class="alert hidden" role="status"></div>
       </div>
     </section>
 
@@ -204,6 +205,50 @@
             </div>
           </fieldset>
         </div>
+        <fieldset class="fieldset" id="modalAssets">
+          <legend class="fieldset-legend">Assets</legend>
+          <div class="grid grid-cols-3 gap-4" role="list" aria-label="Asset overrides">
+            <div class="form-group" role="listitem">
+              <span class="form-label" id="modal-logoUrl-label">Logo</span>
+              <div class="dropzone asset-zone" id="modal-logoUrl-zone" data-key="logoUrl" tabindex="0" role="button" aria-labelledby="modal-logoUrl-label">
+                <img class="asset-preview hidden" id="modal-logoUrl-preview" alt="Logo">
+                <span id="modal-logoUrl-placeholder">Drop or click</span>
+                <input type="file" id="modal-logoUrl-file" accept="image/*" class="hidden" aria-label="Choose logo image">
+              </div>
+              <div class="text-xs text-muted" id="modal-logoUrl-info" aria-live="polite"></div>
+              <div class="flex gap-2">
+                <button class="btn btn-sm" type="button" data-action="client-asset-clear" data-key="logoUrl">Clear</button>
+                <button class="btn btn-sm" type="button" data-action="client-asset-default" data-key="logoUrl">Use default</button>
+              </div>
+            </div>
+            <div class="form-group" role="listitem">
+              <span class="form-label" id="modal-partnerLogoUrl-label">Partner logo</span>
+              <div class="dropzone asset-zone" id="modal-partnerLogoUrl-zone" data-key="partnerLogoUrl" tabindex="0" role="button" aria-labelledby="modal-partnerLogoUrl-label">
+                <img class="asset-preview hidden" id="modal-partnerLogoUrl-preview" alt="Partner logo">
+                <span id="modal-partnerLogoUrl-placeholder">Drop or click</span>
+                <input type="file" id="modal-partnerLogoUrl-file" accept="image/*" class="hidden" aria-label="Choose partner logo image">
+              </div>
+              <div class="text-xs text-muted" id="modal-partnerLogoUrl-info" aria-live="polite"></div>
+              <div class="flex gap-2">
+                <button class="btn btn-sm" type="button" data-action="client-asset-clear" data-key="partnerLogoUrl">Clear</button>
+                <button class="btn btn-sm" type="button" data-action="client-asset-default" data-key="partnerLogoUrl">Use default</button>
+              </div>
+            </div>
+            <div class="form-group" role="listitem">
+              <span class="form-label" id="modal-footerImageUrl-label">Footer banner</span>
+              <div class="dropzone asset-zone" id="modal-footerImageUrl-zone" data-key="footerImageUrl" tabindex="0" role="button" aria-labelledby="modal-footerImageUrl-label">
+                <img class="asset-preview hidden" id="modal-footerImageUrl-preview" alt="Footer banner">
+                <span id="modal-footerImageUrl-placeholder">Drop or click</span>
+                <input type="file" id="modal-footerImageUrl-file" accept="image/*" class="hidden" aria-label="Choose footer banner image">
+              </div>
+              <div class="text-xs text-muted" id="modal-footerImageUrl-info" aria-live="polite"></div>
+              <div class="flex gap-2">
+                <button class="btn btn-sm" type="button" data-action="client-asset-clear" data-key="footerImageUrl">Clear</button>
+                <button class="btn btn-sm" type="button" data-action="client-asset-default" data-key="footerImageUrl">Use default</button>
+              </div>
+            </div>
+          </div>
+        </fieldset>
         <div id="modalError" class="alert alert-error hidden" role="alert"></div>
       </div>
       <div class="modal-footer modal-footer-between">
