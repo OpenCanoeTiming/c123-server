@@ -1,5 +1,5 @@
 /**
- * Admin page of the on-site process (CONTRACTS §7.1; /api/clients*, /api/logs, /api/admin/events).
+ * Admin page of the on-site process (CONTRACTS §7.1; /api/clients*, /api/logs, /api/admin/events, /api/admin/events/current).
  * An ES module: request building and response-to-view logic are exported plain functions (no DOM), the DOM wiring runs only in a browser.
  */
 
@@ -202,6 +202,34 @@ export function newEventView(status, body) {
   return { ok: false, title: error ? error.message : `Unexpected response ${status}`, lines, note: error ? `${status} ${error.code}` : '' };
 }
 
+// ---- rename the current event (#459) ---------------------------------------------------------------------------------
+
+const EVENT_NAME_PATH = '/api/admin/events/current';
+
+export function eventNameError(name) {
+  return String(name ?? '').trim() === '' ? 'Please enter an event name' : null;
+}
+
+export function eventNameRequest(name) {
+  return { method: 'PATCH', path: EVENT_NAME_PATH, body: { name: String(name).trim() } };
+}
+
+/** "Use the name from XML": the title goes back to the snapshot's own. */
+export function eventNameClearRequest() {
+  return { method: 'PATCH', path: EVENT_NAME_PATH, body: { name: null } };
+}
+
+export function eventNameView(status, body) {
+  if (status === 200 && body && body.event) return { ok: true, title: 'Event name saved', lines: [], note: '' };
+  const error = errorOf(body);
+  const lines = issuesOf(error).map((issue) => ({ label: 'Field', value: issue }));
+  return { ok: false, title: error ? error.message : `Unexpected response ${status}`, lines, note: error ? `${status} ${error.code}` : '' };
+}
+
+export function eventNameSource(nameFrom) {
+  return nameFrom === 'manual' ? '(manual)' : nameFrom === 'xml' ? '(xml)' : '';
+}
+
 // ---- diagnostics ----------------------------------------------------------------------------------------------------
 
 export function diagnosticRows(list) {
@@ -368,11 +396,19 @@ function startPage() {
 
   const toast = (html, el) => { el.innerHTML = html; };
 
+  async function loadEventName() {
+    const { status, body } = await call({ path: EVENT_NAME_PATH });
+    const ev = eventView(status, body);
+    $('eventName').textContent = ev.hasEvent ? ev.name : 'No event';
+    $('eventNameSource').textContent = ev.hasEvent ? eventNameSource(body.nameFrom) : '';
+    $('eventNameEdit').disabled = !ev.hasEvent;
+  }
+
   async function loadEvent() {
     const { status, body } = await call({ path: '/api/events/current' });
     const ev = eventView(status, body);
-    $('eventName').textContent = ev.hasEvent ? ev.name : 'No event';
     $('eventId').textContent = ev.hasEvent ? ev.eventId : '';
+    await loadEventName();
     classes = status === 200 ? body.classes : [];
     phasesByClass = {};
     await Promise.all(classes.map(async (c) => {
@@ -499,6 +535,33 @@ function startPage() {
       toast(renderRebaselineResult({ ok: false, title: `Request failed: ${e.message}`, lines: [], note: '' }), $('newEventResult'));
     }
   });
+
+  // rename: the edit button opens the field; Save, "Use the name from XML" and Cancel close it
+  const closeEventNameForm = () => { $('eventNameForm').classList.add('hidden'); $('eventNameEdit').classList.remove('hidden'); };
+  $('eventNameEdit').addEventListener('click', () => {
+    $('eventNameInput').value = $('eventNameSource').textContent === '(manual)' ? $('eventName').textContent : '';
+    $('eventNameForm').classList.remove('hidden');
+    $('eventNameEdit').classList.add('hidden');
+    $('eventNameInput').focus();
+  });
+  $('eventNameCancel').addEventListener('click', closeEventNameForm);
+  async function sendEventName(req) {
+    try {
+      const { status, body } = await call(req);
+      const view = eventNameView(status, body);
+      toast(renderRebaselineResult(view), $('eventNameResult'));
+      if (view.ok) { closeEventNameForm(); await loadEventName(); }
+    } catch (e) {
+      toast(renderRebaselineResult({ ok: false, title: `Request failed: ${e.message}`, lines: [], note: '' }), $('eventNameResult'));
+    }
+  }
+  $('eventNameForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const problem = eventNameError($('eventNameInput').value);
+    if (problem) { toast(renderRebaselineResult({ ok: false, title: problem, lines: [], note: '' }), $('eventNameResult')); return; }
+    sendEventName(eventNameRequest($('eventNameInput').value));
+  });
+  $('eventNameFromXml').addEventListener('click', () => sendEventName(eventNameClearRequest()));
 
   $('logSearch').addEventListener('input', pollLogs);
 

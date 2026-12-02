@@ -48,6 +48,8 @@ export interface OnsiteApi {
   resolveFlag(flagId: string, body: unknown): Promise<RestReply>;
   /** #331: the admin action "start a new event"; throws ValidationError on bad input. Resolves with the new event as served. */
   startNewEvent(e: { eventId?: string; name: string }): Promise<J>;
+  /** #459 (R-30): renames the current event; undefined when there is none; throws ValidationError on a name not a string or null. */
+  renameEvent(name: unknown): Promise<CurrentEvent | undefined>;
   /** #328 (R-26): `/api/clients*`, outside the contract; absent, the routes do not exist. */
   clientRoutes?: Router;
   /** #457 (R-30): `/api/config/xml`, outside the contract; absent, the routes do not exist. */
@@ -229,6 +231,34 @@ export function createApp(api: OnsiteApi): express.Express {
     } catch (e) {
       if (e instanceof ValidationError)
         res.status(400).json(errorBody('validation-failed', 'cannot start a new event', e.details));
+      else next(e);
+    }
+  });
+
+  // #459 (R-30): outside the §7 contract; `nameFrom` tells the admin page where the name comes from, null before any snapshot title
+  const nameFromOf = (e: CurrentEvent): 'manual' | 'xml' | null =>
+    e.nameFrom === 'operator' ? 'manual' : e.snapshotTitle !== undefined ? 'xml' : null;
+  const noEvent = (res: Response): void => {
+    res.status(404).json(errorBody('event-not-found', 'no event is configured'));
+  };
+  app.get('/api/admin/events/current', (_req, res) => {
+    const event = api.event();
+    if (event === undefined) noEvent(res);
+    else res.json({ event: onsiteEvent(event), nameFrom: nameFromOf(event) });
+  });
+  app.patch('/api/admin/events/current', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body: unknown = req.body;
+      const name =
+        typeof body === 'object' && body !== null && !Array.isArray(body)
+          ? (body as { name?: unknown }).name
+          : undefined;
+      const event = await api.renameEvent(name);
+      if (event === undefined) noEvent(res);
+      else res.json({ event: onsiteEvent(event) });
+    } catch (e) {
+      if (e instanceof ValidationError)
+        res.status(400).json(errorBody('validation-failed', 'cannot rename the event', e.details));
       else next(e);
     }
   });

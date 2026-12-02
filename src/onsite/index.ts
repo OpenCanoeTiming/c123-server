@@ -258,7 +258,29 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       await emit(cx, [{ type: 'event.changed', event: onsiteEvent(cx.event) }]);
     });
   };
-  const closeSockets = await startHttp(cx, createRest(cx), startNewEvent);
+  /**
+   * #459 (CONTRACTS §2.2, R-25, R-30): the operator renames the current event. A non-blank name is entered and wins; `null`, empty or
+   * whitespace-only hands the title back to the snapshot's own. Same `eventId`, stores and `seq`; `event.changed` when the name moves.
+   * Resolves with the event, or undefined when there is none; throws ValidationError for a name that is not a string or null.
+   */
+  const renameEvent = async (name: unknown): Promise<CurrentEvent | undefined> =>
+    enqueue(cx, async () => {
+      if (name !== null && typeof name !== 'string')
+        throw new ValidationError([{ field: 'name', issue: 'must be a string or null' }]);
+      const was = cx.event;
+      if (was === undefined) return undefined;
+      const entered = typeof name === 'string' && name.trim() !== '';
+      if (opts.persistEvent === true) await writeEventFile(cx, was.eventId, entered ? name : undefined);
+      const next: CurrentEvent = {
+        ...was,
+        name: entered ? name : (was.snapshotTitle ?? was.eventId),
+        nameFrom: entered ? 'operator' : 'snapshot',
+      };
+      cx.event = next;
+      if (next.name !== was.name) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(next) }]);
+      return next;
+    });
+  const closeSockets = await startHttp(cx, createRest(cx), startNewEvent, renameEvent);
 
   // ------------------------------------------------------------------------------------------------ the handle
   const haltSources = (): void => {

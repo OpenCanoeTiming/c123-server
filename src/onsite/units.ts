@@ -50,9 +50,13 @@ function nextEventFacts(
         } as CurrentEvent['details'],
       };
       changed = true;
-    } else if (field === 'name' && next.nameFrom === 'snapshot' && typeof value === 'string' && value !== next.name) {
-      next = { ...next, name: value };
-      changed = true;
+    } else if (field === 'name' && typeof value === 'string') {
+      // #459: the title is kept even while an entered name wins, so a cleared rename presents it at once
+      if (value !== next.snapshotTitle) next = { ...next, snapshotTitle: value };
+      if (next.nameFrom === 'snapshot' && value !== next.name) {
+        next = { ...next, name: value };
+        changed = true;
+      }
     }
   }
   return { next, changed };
@@ -75,7 +79,7 @@ export async function processUnit(
   const { next: nextEvent, changed: eventChanged } = nextEventFacts(cx, elements);
   const before = cx.liveAttempts;
   const derived = cx.core.applyUnit(elements); // throws: the Event stays unassigned, in step with event.changed never sent (#368 N3)
-  if (eventChanged) cx.event = nextEvent;
+  if (nextEvent !== undefined) cx.event = nextEvent; // unchanged on the wire when only `snapshotTitle` moved
   const nowAttempts = new Set(cx.core.attempts());
   const createdIds = new Set([...nowAttempts].filter((id) => !before.has(id))); // §10 item 38 (m): a return after removal, or the first ever
   cx.liveAttempts = nowAttempts;
