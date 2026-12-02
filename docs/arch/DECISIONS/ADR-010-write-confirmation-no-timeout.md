@@ -99,3 +99,10 @@ was corrected (`DERIVATIONS.md` §4.11), is a re-delivery and resolves nothing; 
 correction upstream dropped stays `pending` until the cell changes, which is this ADR's lost echo.
 An `xml` observation echoes only with a content age later than `submittedAt`, so a save written
 before the correction cannot resolve the write `mismatched` (`DERIVATIONS.md` §6).
+
+## Revision 6 — the age of a pending write is measured from receipt (2026-12-02)
+
+Option C's "any client can compute elapsed time itself" is read with `CONTRACTS.md` §2.6: a client
+measures a pending write's age from its own receipt of the `pending` `WriteRequest`, on its injected
+clock, and shows `submittedAt` only as a timestamp; it never subtracts a server timestamp from its
+own clock (`CONTRACTS.md` §2.9; c123-server#451). Nothing else in this ADR changes.
