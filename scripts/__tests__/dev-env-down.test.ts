@@ -1,8 +1,8 @@
 // Issue #442: --down on Windows (Git Bash) stopped nothing because `ps -o` failed and the empty answer meant "not ours".
 // Part 1 decides pid ownership with injected sources; part 2 runs a real up and --down and asserts the ports are free
 // (this file is also run by the windows-latest CI job).
-import { execFile } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { execFile, spawn } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -104,5 +104,32 @@ describe('dev-env up and --down (real processes)', () => {
     expect(alive(st.server.pid)).toBe(false)
     for (const p of ports) expect(await portOpen(p)).toBe(false)
     expect(existsSync(path.join(state, 'state.json'))).toBe(false)
+  }, 90_000)
+})
+
+describe.skipIf(process.platform === 'win32')('--down with a pid that stays alive', () => {
+  it('fails, does not print "stopped" and keeps state.json', async () => {
+    const state = path.join(tmp('devenv-live-'), 'state')
+    mkdirSync(state, { recursive: true })
+    // alive, and its command line holds the state dir, so --down takes it for its own
+    const live = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', state], { stdio: 'ignore' })
+    try {
+      writeFileSync(path.join(state, 'state.json'), JSON.stringify({
+        recording: 'rec-1', speed: 1, xmlPath: path.join(state, 'replay.xml'), startedAt: new Date().toISOString(),
+        player: { pid: live.pid, tcpPort: 1, controlPort: 2 }, server: { pid: 999999, port: 3 },
+      }))
+      const noKill = path.join(HERE, 'fixtures/no-kill.cjs')
+      const r = await new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
+        execFile(process.execPath, [SCRIPT, '--down', '--state-dir', state], {
+          cwd: ROOT, env: { ...env(), NODE_OPTIONS: `--require ${noKill}` }, timeout: 60_000,
+        }, (err, stdout, stderr) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout, stderr }))
+      })
+      expect(r.code).not.toBe(0)
+      expect(r.stdout).not.toContain('dev-env: stopped')
+      expect(r.stderr).toContain('state.json kept')
+      expect(existsSync(path.join(state, 'state.json'))).toBe(true)
+    } finally {
+      live.kill('SIGKILL')
+    }
   }, 90_000)
 })
