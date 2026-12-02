@@ -86,6 +86,68 @@
       </div>
     </section>
 
+    <!-- Default assets: the default images of all boards (R-30) -->
+    <section class="card" aria-labelledby="assetsTitle">
+      <div class="card-header"><h2 class="card-title" id="assetsTitle">Default assets</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <p class="text-muted text-sm">Default images for all boards. Drop an image, paste it while the zone is focused, or click to choose a file. An upload is saved at once.</p>
+        <div id="assetsGrid" class="card-grid" role="list" aria-label="Default assets">
+          <div class="card card-compact" role="listitem">
+            <div class="card-header"><span class="font-medium" id="logoUrlLabel">Logo</span><span class="text-muted text-sm">max 200×80</span></div>
+            <div class="card-body flex flex-col gap-2">
+              <div class="dropzone asset-zone" id="logoUrlZone" data-key="logoUrl" tabindex="0" role="button" aria-labelledby="logoUrlLabel">
+                <img class="asset-preview hidden" id="logoUrlPreview" alt="Logo" title="Click to enlarge">
+                <span id="logoUrlPlaceholder">Drop image, paste or click</span>
+                <input type="file" id="logoUrlFile" accept="image/*" class="hidden" aria-label="Choose logo image">
+              </div>
+              <div class="input-group">
+                <label for="logoUrlUrlInput" class="sr-only">Logo URL</label>
+                <input type="text" id="logoUrlUrlInput" class="input" placeholder="Or paste URL…" autocomplete="off">
+                <button class="btn btn-primary" type="button" data-action="asset-load" data-key="logoUrl">Load</button>
+              </div>
+              <div class="text-xs text-muted" id="logoUrlInfo" aria-live="polite"></div>
+            </div>
+            <div class="card-footer"><button class="btn btn-sm" type="button" data-action="asset-clear" data-key="logoUrl">Clear</button></div>
+          </div>
+          <div class="card card-compact" role="listitem">
+            <div class="card-header"><span class="font-medium" id="partnerLogoUrlLabel">Partner logo</span><span class="text-muted text-sm">max 300×80</span></div>
+            <div class="card-body flex flex-col gap-2">
+              <div class="dropzone asset-zone" id="partnerLogoUrlZone" data-key="partnerLogoUrl" tabindex="0" role="button" aria-labelledby="partnerLogoUrlLabel">
+                <img class="asset-preview hidden" id="partnerLogoUrlPreview" alt="Partner logo" title="Click to enlarge">
+                <span id="partnerLogoUrlPlaceholder">Drop image, paste or click</span>
+                <input type="file" id="partnerLogoUrlFile" accept="image/*" class="hidden" aria-label="Choose partner logo image">
+              </div>
+              <div class="input-group">
+                <label for="partnerLogoUrlUrlInput" class="sr-only">Partner logo URL</label>
+                <input type="text" id="partnerLogoUrlUrlInput" class="input" placeholder="Or paste URL…" autocomplete="off">
+                <button class="btn btn-primary" type="button" data-action="asset-load" data-key="partnerLogoUrl">Load</button>
+              </div>
+              <div class="text-xs text-muted" id="partnerLogoUrlInfo" aria-live="polite"></div>
+            </div>
+            <div class="card-footer"><button class="btn btn-sm" type="button" data-action="asset-clear" data-key="partnerLogoUrl">Clear</button></div>
+          </div>
+          <div class="card card-compact" role="listitem">
+            <div class="card-header"><span class="font-medium" id="footerImageUrlLabel">Footer banner</span><span class="text-muted text-sm">max 1920×200</span></div>
+            <div class="card-body flex flex-col gap-2">
+              <div class="dropzone asset-zone" id="footerImageUrlZone" data-key="footerImageUrl" tabindex="0" role="button" aria-labelledby="footerImageUrlLabel">
+                <img class="asset-preview hidden" id="footerImageUrlPreview" alt="Footer banner" title="Click to enlarge">
+                <span id="footerImageUrlPlaceholder">Drop image, paste or click</span>
+                <input type="file" id="footerImageUrlFile" accept="image/*" class="hidden" aria-label="Choose footer banner image">
+              </div>
+              <div class="input-group">
+                <label for="footerImageUrlUrlInput" class="sr-only">Footer banner URL</label>
+                <input type="text" id="footerImageUrlUrlInput" class="input" placeholder="Or paste URL…" autocomplete="off">
+                <button class="btn btn-primary" type="button" data-action="asset-load" data-key="footerImageUrl">Load</button>
+              </div>
+              <div class="text-xs text-muted" id="footerImageUrlInfo" aria-live="polite"></div>
+            </div>
+            <div class="card-footer"><button class="btn btn-sm" type="button" data-action="asset-clear" data-key="footerImageUrl">Clear</button></div>
+          </div>
+        </div>
+        <div id="assetsResult" class="alert hidden" role="status"></div>
+      </div>
+    </section>
+
     <!-- Logs -->
     <section class="card" aria-labelledby="logsTitle">
       <div class="card-header">
@@ -148,6 +210,13 @@
         <button class="btn btn-danger" id="modalDelete" type="button">Delete</button>
         <button class="btn btn-primary" id="modalSave" type="button">Save Configuration</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="assetLightbox" class="modal" aria-label="Image preview">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="assetLightboxTitle"></h3><button class="modal-close" id="assetLightboxClose" type="button" aria-label="Close">&times;</button></div>
+      <div class="modal-body"><img id="assetLightboxImg" class="asset-large" alt=""></div>
     </div>
   </dialog>
 

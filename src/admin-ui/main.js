@@ -177,6 +177,75 @@ export function renderClientCard(client) {
     (client.online ? `<button class="btn btn-sm" data-action="refresh-client" data-key="${escapeHtml(key)}">Refresh</button>` : '') + '</div></div>';
 }
 
+// ---- default assets (R-30: GET/PUT /api/config/assets, DELETE /api/config/assets/{key}) ---------------------------------
+// The image functions are pure and exported: the per-client overrides (#456) use the same steps.
+
+export const ASSET_KEYS = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
+export const ASSET_LIMITS = {
+  logoUrl: { maxWidth: 200, maxHeight: 80 },
+  partnerLogoUrl: { maxWidth: 300, maxHeight: 80 },
+  footerImageUrl: { maxWidth: 1920, maxHeight: 200 },
+};
+const ASSET_LABELS = { logoUrl: 'Logo', partnerLogoUrl: 'Partner logo', footerImageUrl: 'Footer banner' };
+
+export function assetLabel(key) {
+  return ASSET_LABELS[key] || key;
+}
+
+export function imageTypeError(type) {
+  return String(type ?? '').startsWith('image/') ? null : 'Please select an image file';
+}
+
+/** The size to draw a raster at: scaled down to fit the maximum of the key, ratio kept, never scaled up. */
+export function targetSize(key, width, height) {
+  const { maxWidth, maxHeight } = ASSET_LIMITS[key];
+  if (width <= maxWidth && height <= maxHeight) return { width, height };
+  const ratio = Math.min(maxWidth / width, maxHeight / height);
+  return { width: Math.round(width * ratio), height: Math.round(height * ratio) };
+}
+
+/** SVG is kept as it is; PNG stays PNG; anything else becomes JPEG at quality 0.85. */
+export function outputFormat(type) {
+  if (type === 'image/svg+xml') return { keep: true };
+  if (type === 'image/png') return { keep: false, type: 'image/png', quality: undefined };
+  return { keep: false, type: 'image/jpeg', quality: 0.85 };
+}
+
+/** "WxH (N KB)" for a data URI (width null: a vector image); more than 100 KB is a warning. */
+export function dataUriSizeText(dataUri, width, height) {
+  const kb = Math.round(dataUri.length / 1024);
+  return { text: `${width === null || width === undefined ? 'vector' : `${width}x${height}`} (${kb} KB)`, warning: kb > 100 };
+}
+
+export function assetUrlError(url) {
+  const u = String(url ?? '').trim();
+  if (u === '') return 'Please enter a URL';
+  return u.startsWith('http://') || u.startsWith('https://') ? null : 'URL must start with http:// or https://';
+}
+
+export function assetsLoadRequest() {
+  return { method: 'GET', path: '/api/config/assets' };
+}
+
+export function assetSaveRequest(key, dataUri) {
+  return { method: 'PUT', path: '/api/config/assets', body: { [key]: dataUri } };
+}
+
+/** A key is cleared by the DELETE route; the server refuses an empty value. */
+export function assetClearRequest(key) {
+  return { method: 'DELETE', path: `/api/config/assets/${key}` };
+}
+
+/** What the operator is told: "Logo saved (200×50)" (SVG: "(SVG)"), "Logo cleared", or the error. */
+export function assetResult(action, key, status, body, size) {
+  if (status !== 200 || (body && body.error)) {
+    return { ok: false, message: body && typeof body.error === 'string' ? body.error : `Unexpected response ${status}` };
+  }
+  if (action === 'clear') return { ok: true, message: `${assetLabel(key)} cleared` };
+  const dims = size && size.width !== null && size.width !== undefined ? `${size.width}×${size.height}` : 'SVG';
+  return { ok: true, message: `${assetLabel(key)} saved (${dims})` };
+}
+
 // ---- logs -----------------------------------------------------------------------------------------------------------
 
 export function logsPath(limit) {
@@ -349,8 +418,143 @@ function startPage() {
     loadClients();
   });
 
+
+  // default assets
+  const readAsDataUri = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.readAsDataURL(blob);
+  });
+  const loadImage = (src) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not decode the image'));
+    img.src = src;
+  });
+  const assetResultBox = (res) => {
+    const box = $('assetsResult');
+    box.textContent = res.message;
+    box.className = `alert ${res.ok ? 'alert-success' : 'alert-error'}`;
+  };
+  const showAsset = (key, dataUri, width, height) => {
+    const img = $(`${key}Preview`);
+    img.src = dataUri;
+    img.classList.remove('hidden');
+    $(`${key}Placeholder`).classList.add('hidden');
+    $(`${key}Zone`).classList.add('has-file');
+    const size = dataUriSizeText(dataUri, width, height);
+    $(`${key}Info`).textContent = size.text;
+    $(`${key}Info`).classList.toggle('text-warning', size.warning);
+  };
+  const hideAsset = (key) => {
+    $(`${key}Preview`).classList.add('hidden');
+    $(`${key}Preview`).removeAttribute('src');
+    $(`${key}Placeholder`).classList.remove('hidden');
+    $(`${key}Zone`).classList.remove('has-file');
+    $(`${key}Info`).textContent = '';
+  };
+  async function loadAssets() {
+    try {
+      const { body } = await call(assetsLoadRequest());
+      const assets = (body && body.assets) || {};
+      for (const key of ASSET_KEYS) {
+        if (!assets[key]) { hideAsset(key); continue; }
+        const img = await loadImage(assets[key]).catch(() => null);
+        showAsset(key, assets[key], img && !assets[key].startsWith('data:image/svg') ? img.naturalWidth : null, img ? img.naturalHeight : null);
+      }
+    } catch { /* the cards stay as they were */ }
+  }
+  async function processAssetFile(key, file) {
+    const refused = imageTypeError(file.type);
+    if (refused) { assetResultBox({ ok: false, message: refused }); return; }
+    try {
+      const format = outputFormat(file.type);
+      let dataUri = await readAsDataUri(file);
+      let size = { width: null, height: null };
+      if (!format.keep) {
+        const img = await loadImage(dataUri);
+        size = targetSize(key, img.naturalWidth, img.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = size.width;
+        canvas.height = size.height;
+        canvas.getContext('2d').drawImage(img, 0, 0, size.width, size.height);
+        dataUri = canvas.toDataURL(format.type, format.quality);
+      }
+      const { status, body } = await call(assetSaveRequest(key, dataUri));
+      const res = assetResult('save', key, status, body, size);
+      assetResultBox(res);
+      if (res.ok) showAsset(key, dataUri, size.width, size.height);
+    } catch (e) {
+      assetResultBox({ ok: false, message: `Failed to save: ${e.message}` });
+    }
+  }
+  async function loadAssetFromUrl(key) {
+    const input = $(`${key}UrlInput`);
+    const problem = assetUrlError(input.value);
+    if (problem) { assetResultBox({ ok: false, message: problem }); return; }
+    try {
+      const response = await fetch(input.value.trim());
+      if (!response.ok) throw new Error(`Failed to fetch image: ${response.status}`);
+      const blob = await response.blob();
+      if (imageTypeError(blob.type)) throw new Error('URL does not point to an image');
+      input.value = '';
+      await processAssetFile(key, new File([blob], 'image', { type: blob.type }));
+    } catch (e) {
+      assetResultBox({ ok: false, message: `Failed to load URL: ${e.message}` });
+    }
+  }
+  async function clearAsset(key) {
+    try {
+      const { status, body } = await call(assetClearRequest(key));
+      const res = assetResult('clear', key, status, body);
+      assetResultBox(res);
+      if (res.ok) hideAsset(key);
+    } catch (e) {
+      assetResultBox({ ok: false, message: `Failed to clear: ${e.message}` });
+    }
+  }
+  for (const key of ASSET_KEYS) {
+    const zone = $(`${key}Zone`);
+    const file = $(`${key}File`);
+    zone.addEventListener('click', () => file.click());
+    zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+    file.addEventListener('click', (e) => e.stopPropagation());
+    file.addEventListener('change', () => { if (file.files && file.files[0]) processAssetFile(key, file.files[0]); file.value = ''; });
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) processAssetFile(key, e.dataTransfer.files[0]);
+    });
+    $(`${key}Preview`).addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('assetLightboxTitle').textContent = assetLabel(key);
+      $('assetLightboxImg').src = $(`${key}Preview`).src;
+      $('assetLightbox').showModal();
+    });
+  }
+  // Paste goes to the document, not to the focused zone (a non-editable element), so route it by focus, as the legacy page did.
+  document.addEventListener('paste', (e) => {
+    const key = ASSET_KEYS.find((k) => document.activeElement === $(`${k}Zone`));
+    if (!key) return;
+    const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) => i.type.startsWith('image/'));
+    const blob = item && item.getAsFile();
+    if (blob) { e.preventDefault(); processAssetFile(key, blob); }
+  });
+  $('assetsGrid').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    if (button.dataset.action === 'asset-load') loadAssetFromUrl(button.dataset.key);
+    else if (button.dataset.action === 'asset-clear') clearAsset(button.dataset.key);
+  });
+  $('assetLightboxClose').addEventListener('click', () => $('assetLightbox').close());
+  $('assetLightbox').addEventListener('click', (e) => { if (e.target === $('assetLightbox')) $('assetLightbox').close(); });
+
   const tick = () => { pollSources(); pollDiagnostics(); pollLogs(); loadClients(); };
   loadEvent().catch(() => undefined);
+  loadAssets();
   tick();
   setInterval(tick, POLL_MS);
 }
