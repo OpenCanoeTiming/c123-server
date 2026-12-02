@@ -70,6 +70,12 @@ jobs:
       - name: Unit tests
         run: npx vitest run --project unit
 
+      # cli.real.test.ts starts dist/cli.js, the way `npm start` does (issue #464)
+      - name: Build
+        run: npm run build
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Real-process tests
         run: >-
           npx vitest run --project tools
@@ -78,4 +84,5 @@ jobs:
           src/onsite/__tests__/main-clock.real.test.ts
           src/supervisor/__tests__/supervisor.real.test.ts
           src/onsite/__tests__/canoe123-config.real.test.ts
+          src/supervisor/__tests__/cli.real.test.ts
           scripts/__tests__/dev-env-down.test.ts
