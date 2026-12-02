@@ -1,5 +1,5 @@
 /**
- * #461 (tools project, real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
+ * #461, #462 (tools project, real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
  * a stop request ends both processes with the child's exit code 0 and the step log's `end` line, a second supervisor on the same port exits 1,
  * and an on-site process made to throw leaves the error text in `onsite.log`.
  */
@@ -89,7 +89,7 @@ describe('supervisor with real child processes (#461)', () => {
     const steps = join(dir, 'steps.jsonl');
     const port = await freePort();
     const exits: number[] = [];
-    const sup = runSupervisor(['--port', String(port), '--data-dir', dir, '--no-discovery', '--step-log', steps], {
+    const sup = runSupervisor(['--port', String(port), '--data-dir', dir, '--no-discovery', '--no-tray', '--step-log', steps], {
       entry: ENTRY,
       execArgv: RUNTIME,
       exit: (c) => {
@@ -109,7 +109,7 @@ describe('supervisor with real child processes (#461)', () => {
     expect(await eventId(port)).toBe(before);
 
     // a second supervisor on the same port, as its own process, exits 1
-    const other = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', tmp('sup-other-'), '--no-discovery'], {
+    const other = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', tmp('sup-other-'), '--no-discovery', '--no-tray'], {
       cwd: root,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -128,7 +128,7 @@ describe('supervisor with real child processes (#461)', () => {
     const dir = tmp('sup-sigterm-');
     const steps = join(dir, 'steps.jsonl');
     const port = await freePort();
-    const proc = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', dir, '--no-discovery', '--step-log', steps], {
+    const proc = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', dir, '--no-discovery', '--no-tray', '--step-log', steps], {
       cwd: root,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -148,6 +148,33 @@ describe('supervisor with real child processes (#461)', () => {
     expect(alive(child)).toBe(false);
     expect(readFileSync(join(dir, 'supervisor.log'), 'utf8')).toMatch(/exit code 0/);
     expect(JSON.parse(readFileSync(steps, 'utf8').trim().split('\n').at(-1)!)).toHaveProperty('end');
+  }, 180_000);
+
+  it('a supervisor killed hard leaves no orphan: the child stops on the IPC disconnect and the port is free again', async () => {
+    const dir = tmp('sup-orphan-');
+    const port = await freePort();
+    const proc = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', dir, '--no-discovery', '--no-tray'], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    kids.push(proc);
+    let out = '';
+    proc.stdout!.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    const child = await until('the child pid', async () => {
+      const m = /start child pid (\d+)/.exec(out);
+      return m ? Number(m[1]) : undefined;
+    });
+    pids.push(child);
+    await eventId(port);
+    proc.kill('SIGKILL');
+    await exitOf(proc);
+    await until('the port to be free', () => new Promise<true | undefined>((res) => {
+      const s = createServer();
+      s.once('error', () => res(undefined));
+      s.listen(port, () => s.close(() => res(true)));
+    }), 20_000);
   }, 180_000);
 
   for (const [how, code] of [
