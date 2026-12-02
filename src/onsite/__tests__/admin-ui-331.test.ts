@@ -187,8 +187,10 @@ describe('the page is served by the on-site process', () => {
 
   it('the page calls only routes the on-site process serves (§7.1, /api/logs, /api/clients*, /api/admin/events)', () => {
     const src = readFileSync(new URL('../../admin-ui/main.js', import.meta.url), 'utf8');
-    for (const gone of ['/api/status', '/api/event\'', '/api/config/', '/api/live/', '/api/xml/mismatch', '/api/update-check']) {
+    for (const gone of ['/api/status', '/api/event\'', '/api/live/', '/api/xml/mismatch', '/api/update-check']) {
       expect(src, gone).not.toContain(gone);
     }
+    // #455, R-30: of /api/config/* only the default-assets routes are served so far
+    for (const m of src.matchAll(/\/api\/config\/[\w/-]*/g)) expect(m[0], m[0]).toMatch(/^\/api\/config\/assets(\/|$)/);
   });
 });
