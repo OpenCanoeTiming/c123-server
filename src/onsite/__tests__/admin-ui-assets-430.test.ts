@@ -5,7 +5,8 @@
  * The image functions are plain exports of main.js (#456 reuses them), tested here without a DOM; the canvas step itself is a maintainer's look in a browser.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { boot, disposeAll } from './onsite-harness.js';
+import { WebSocket } from 'ws';
+import { boot, disposeAll, put, type J } from './onsite-harness.js';
 import { ODP } from './datasets.js';
 import * as ui from '../../admin-ui/main.js';
 
@@ -101,5 +102,74 @@ describe('the section is on the page served by the on-site process', () => {
     for (const key of ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']) expect(html).toContain(`data-key="${key}"`);
     for (const hint of ['max 200×80', 'max 300×80', 'max 1920×200']) expect(html).toContain(hint);
     expect(html).not.toContain('role="tab"');
+  });
+});
+
+// ---- #456: per-client asset overrides in the client dialog ---------------------------------------------------------------------------
+// Evidence: the legacy-2026 client dialog ("Assets" fieldset, `modalAssets`: only the changed keys are sent, `null` for Clear), the issue text, #452 choice 6
+// (Clear and Use default both end in the default), #454 (the server keeps no per-client null; ConfigPush carries override else default).
+
+const FORM = { type: '', displayRows: '', customTitle: '', clientId: '', scrollToFinished: true, browseAfterHighlight: false };
+
+describe('the client dialog sends only the asset keys the operator changed', () => {
+  it('a Save with no asset change sends no `assets` key', () => {
+    expect(ui.clientConfigRequest('own', FORM).body).not.toHaveProperty('assets');
+    expect(ui.clientConfigRequest('own', FORM, {}).body).not.toHaveProperty('assets');
+  });
+
+  it('a new image is sent as its data URI; Clear and Use default are sent as null; untouched keys are absent', () => {
+    const changes = ui.clientAssetChange({}, 'logoUrl', { dataUri: 'data:image/png;base64,AAAA', width: 10, height: 5 });
+    const second = ui.clientAssetChange(changes, 'partnerLogoUrl', { clear: true });
+    const third = ui.clientAssetChange(second, 'footerImageUrl', { useDefault: true });
+    expect(ui.clientConfigRequest('own', FORM, third).body['assets']).toEqual({ logoUrl: 'data:image/png;base64,AAAA', partnerLogoUrl: null, footerImageUrl: null });
+    expect(ui.clientConfigRequest('own', FORM, changes).body['assets']).toEqual({ logoUrl: 'data:image/png;base64,AAAA' });
+  });
+
+  it('the text under a zone says what Save will do', () => {
+    const uri = 'data:image/png;base64,' + 'A'.repeat(2048 - 22);
+    expect(ui.clientAssetText({ dataUri: uri, width: 200, height: 80 })).toEqual({ text: '200x80 (2 KB) - will be saved with config', warning: false });
+    const big = 'data:image/png;base64,' + 'A'.repeat(150 * 1024);
+    expect(ui.clientAssetText({ dataUri: big, width: 1920, height: 192 })).toMatchObject({ warning: true });
+    expect(ui.clientAssetText({ clear: true })).toEqual({ text: 'Cleared - will use global default', warning: false });
+    expect(ui.clientAssetText({ useDefault: true })).toEqual({ text: 'Using global default', warning: false });
+    expect(ui.clientAssetText(undefined)).toEqual({ text: 'Using global default', warning: false });
+  });
+
+  it('the dialog carries the three zones with Clear and Use default buttons', async () => {
+    const env = await boot({ startAt: ODP.startAt });
+    const html = await (await fetch(`http://127.0.0.1:${env.h.port}/`)).text();
+    for (const key of ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']) {
+      expect(html).toContain(`id="modal-${key}-zone"`);
+      expect(html).toContain(`data-action="client-asset-clear" data-key="${key}"`);
+      expect(html).toContain(`data-action="client-asset-default" data-key="${key}"`);
+    }
+  });
+});
+
+describe('round trip: the dialog request reaches the connected client', () => {
+  it('an override arrives in ConfigPush; Use default brings the default of #454 back', async () => {
+    const env = await boot({ startAt: ODP.startAt });
+    const DEFAULT = 'https://venue.example/default-logo.png';
+    const OWN = 'data:image/png;base64,AAAA';
+    await put(env, '/api/config/assets', { logoUrl: DEFAULT });
+    const ws = new WebSocket(`ws://127.0.0.1:${env.h.port}/ws/client?clientId=own`);
+    const pushes: J[] = [];
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()) as J; if (m['type'] === 'ConfigPush') pushes.push(m); });
+    env.clients.push({ messages: pushes, until: () => Promise.reject(new Error('unused')), barrier: () => Promise.resolve(), take: () => [], close: () => { ws.terminate(); } });
+    const waitFor = async (n: number): Promise<J> => {
+      for (let i = 0; i < 100 && pushes.length <= n; i++) await new Promise((r) => setTimeout(r, 50));
+      expect(pushes.length).toBeGreaterThan(n);
+      return pushes[n]!;
+    };
+    const assets = (m: J): unknown => (m['data'] as J)['assets'];
+    expect(assets(await waitFor(0))).toEqual({ logoUrl: DEFAULT });
+
+    const set = ui.clientConfigRequest('own', FORM, ui.clientAssetChange({}, 'logoUrl', { dataUri: OWN, width: 1, height: 1 }));
+    expect((await put(env, set.path, set.body)).status).toBe(200);
+    expect(assets(await waitFor(1))).toEqual({ logoUrl: OWN });
+
+    const back = ui.clientConfigRequest('own', FORM, ui.clientAssetChange({}, 'logoUrl', { useDefault: true }));
+    expect((await put(env, back.path, back.body)).status).toBe(200);
+    expect(assets(await waitFor(2))).toEqual({ logoUrl: DEFAULT });
   });
 });
