@@ -98,7 +98,7 @@ export function startTcp(cx: OnsiteContext, unit: (elements: IngestElement[]) =>
 export function startReader(cx: OnsiteContext, unit: (elements: IngestElement[]) => void): void {
   const { opts, clock, fs } = cx;
   cx.reader = createXmlReader({
-    path: opts.xml?.path,
+    path: cx.xmlSource.path(),
     pollIntervalSeconds: opts.xml?.pollSeconds,
     clock,
     fs,

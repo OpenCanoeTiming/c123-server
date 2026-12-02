@@ -3,5 +3,5 @@
  */
 
 export * from './types.js';
-export * from './WindowsConfigDetector.js';
+export { WindowsConfigDetector } from '../onsite/canoe123-config.js';
 export * from './AppSettings.js';

@@ -58,7 +58,9 @@ export async function startHttp(
       cx.report('clients', file, setAsideAs, reason);
     },
   });
-  const server: Server = createServer(createApp({ ...api, clientRoutes: clientReg.routes }));
+  const server: Server = createServer(
+    createApp({ ...api, clientRoutes: clientReg.routes, xmlRoutes: cx.xmlSource.routes }),
+  );
   // two `ws` servers with a `path` each on one HTTP server abort each other's upgrades: the paths are routed here
   const wss = new WebSocketServer({ noServer: true });
   server.on('upgrade', (req, socket, head) => {

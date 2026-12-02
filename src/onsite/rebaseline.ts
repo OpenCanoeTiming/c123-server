@@ -9,7 +9,7 @@ import { processUnit } from './units.js';
 const ROOT_CLOSE = '</Canoe123Data>';
 
 export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Promise<RebaselineOutcome> {
-  const { opts, fs, clock } = cx;
+  const { fs, clock } = cx;
   return (
     (await enqueue(cx, async (): Promise<RebaselineOutcome> => {
       if (scope.kind === 'phase' && !cx.core.phaseIds().includes(scope.phaseId))
@@ -20,12 +20,13 @@ export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Pro
         code: 'source-unavailable',
         reason,
       });
-      if (opts.xml === undefined) return unavailable('not-configured');
+      const path = cx.xmlSource.path(); // #457: the current file, not the boot one
+      if (path === undefined) return unavailable('not-configured');
       let sig: { mtimeMs: number; size: number };
       let text: string;
       try {
-        sig = await fs.stat(opts.xml.path);
-        text = await fs.read(opts.xml.path);
+        sig = await fs.stat(path);
+        text = await fs.read(path);
       } catch {
         return unavailable('unreadable');
       }

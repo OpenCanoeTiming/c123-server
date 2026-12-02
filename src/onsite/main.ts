@@ -7,6 +7,8 @@
  *   system time; with --clock-wait-stdin it stands at origin until one line is read on stdin)
  *
  * Without `--event-id` the process reopens the event persisted in `<data-dir>/event.json`, or mints and persists one (#330).
+ * `--xml` wins over the XML source saved in `<data-dir>/settings.json` for that run and is not saved; without it the saved setting is used, and
+ * with none the legacy default: Canoe123's automatic copy on Windows, no file elsewhere (#457).
  * It writes `onsite.log` in the data dir (#395) and prints `log <path>`, then `listening <port>` once HTTP accepts connections. SIGTERM and SIGINT stop it gracefully (the step log gets its `end` line) and
  * exit 0, and so does a `{ type: 'stop' }` IPC message from the supervisor (#461). Without `--tcp-host` the TCP host comes from Canoe123's UDP broadcast, unless `--no-discovery`.
  */
@@ -114,6 +116,7 @@ const opts: OnsiteOptions = {
   fs: { ...createRealChecksFs(), ...createRealXmlFs() },
   dataDir: dataDir as string,
   persistEvent: true,
+  windows: process.platform === 'win32',
   ...(text('--event-id') !== undefined ? { eventId: text('--event-id') as string } : {}),
   ...(text('--event-name') !== undefined ? { eventName: text('--event-name') as string } : {}),
   ...(xmlPath !== undefined

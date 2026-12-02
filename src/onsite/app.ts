@@ -50,6 +50,8 @@ export interface OnsiteApi {
   startNewEvent(e: { eventId?: string; name: string }): Promise<J>;
   /** #328 (R-26): `/api/clients*`, outside the contract; absent, the routes do not exist. */
   clientRoutes?: Router;
+  /** #457 (R-30): `/api/config/xml`, outside the contract; absent, the routes do not exist. */
+  xmlRoutes?: Router;
 }
 export interface AttemptRoute {
   phaseId: string;
@@ -282,6 +284,7 @@ export function createApp(api: OnsiteApi): express.Express {
   );
 
   if (api.clientRoutes !== undefined) app.use('/api', api.clientRoutes);
+  if (api.xmlRoutes !== undefined) app.use('/api', api.xmlRoutes);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
