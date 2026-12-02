@@ -437,7 +437,7 @@ oversight.
   keep today's mechanism, and they are fixed independently, before or after the redesign, then pinned
   by regression tests (c123-server#3, #145, c123-scoreboard#127). The contract neither carries nor
   constrains them. The on-site process serves them on their own WebSocket path, `/ws/client`, beside
-  the contract's `/ws` (`RULINGS.md` R-26, c123-server#328). Default assets (logo, partner logo, footer banner) belong
-  to it: they reach a client only inside ConfigPush on `/ws/client`. The XML source setting and the
-  XML mismatch check are operational settings of the on-site process, not domain truth, and no
-  client reads them. Their routes are operator-only (`RULINGS.md` R-30).
+  the contract's `/ws` (`RULINGS.md` R-26, c123-server#328). Default assets (logo, partner logo,
+  footer banner) belong to it: they reach a client only inside ConfigPush on `/ws/client`. The XML
+  source setting and the XML mismatch check are operational settings of the on-site process, not
+  domain truth, and no client reads them. Their routes are operator-only (`RULINGS.md` R-30).
