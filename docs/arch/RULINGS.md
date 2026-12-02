@@ -80,7 +80,7 @@ A row is cited by its id, R-n.
 
 | id | date | ruling | where it is applied |
 |---|---|---|---|
-| R-28 | 2026-12-01 | With nobody on course, a board keeps the results of the race just finished until the first athlete of the next race is on course. A rendering client may remember the Phase it last chose from the on-course set and keep showing it while that set is empty; it hands over when an Attempt goes on course. A client without that memory (reloaded, or opened in the gap) uses the default, the most recently changed Standing, until the next start, so two boards may differ for that stretch. Nothing in the contract changes. | ARCHITECTURE §2; CLIENT-OBLIGATIONS Common; c123-scoreboard#192 |
+| R-28 | 2026-12-01 | With nobody on course, a board keeps the results of the race just finished until the first athlete of the next race is on course. A rendering client may remember the Phase it last chose from the on-course set and keep showing it while it counts nobody on course: an Attempt of the set that is at the start or whose run has ended does not count, a finisher the client still shows in its own grace period does. It hands over when an Attempt goes on course. A client without that memory (reloaded, or opened in the gap) uses the default, the most recently changed Standing, until the next start, so two boards may differ for that stretch. Nothing in the contract changes. | ARCHITECTURE §2; CLIENT-OBLIGATIONS Common; c123-scoreboard#192; wording c123-scoreboard#201 |
 
 ## Tests
 
