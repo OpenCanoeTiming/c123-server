@@ -77,4 +77,5 @@ jobs:
           src/store/__tests__/checks.real.test.ts
           src/onsite/__tests__/main-clock.real.test.ts
           src/supervisor/__tests__/supervisor.real.test.ts
+          src/onsite/__tests__/canoe123-config.real.test.ts
           scripts/__tests__/dev-env-down.test.ts

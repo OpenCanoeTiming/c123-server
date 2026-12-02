@@ -547,27 +547,29 @@ export class Server extends EventEmitter<ServerEvents> {
 
     this.stopAutoDetection();
 
-    this.windowsConfigDetector = new WindowsConfigDetector();
-
-    this.windowsConfigDetector.on('detected', (result: XmlPathDetectionResult) => {
-      this.handleAutoDetectedPath(result);
-    });
-
-    this.windowsConfigDetector.on('changed', (result: XmlPathDetectionResult) => {
-      Logger.info('Server', 'Canoe123 XML path changed, updating...');
-      this.handleAutoDetectedPath(result);
-    });
-
-    this.windowsConfigDetector.on('error', (error: Error) => {
-      Logger.error('Server', `Autodetection error: ${error.message}`);
-    });
-
-    this.windowsConfigDetector.startMonitoring(this.config.xmlAutoDetectInterval);
+    // #457: the detector no longer monitors by itself; the same detection, first at once, then on an interval when the path changes
+    const detector = new WindowsConfigDetector();
+    this.windowsConfigDetector = detector;
+    const first = detector.detect();
+    let lastPath = first.path;
+    this.handleAutoDetectedPath(first);
+    const checkInterval = setInterval(() => {
+      try {
+        const result = detector.detect();
+        if (result.path !== lastPath) {
+          lastPath = result.path;
+          Logger.info('Server', 'Canoe123 XML path changed, updating...');
+          this.handleAutoDetectedPath(result);
+        }
+      } catch (error) {
+        Logger.error('Server', `Autodetection error: ${(error as Error).message}`);
+      }
+    }, this.config.xmlAutoDetectInterval);
+    (this.windowsConfigDetector as unknown as { customInterval: NodeJS.Timeout }).customInterval = checkInterval;
   }
 
   private stopAutoDetection(): void {
     if (this.windowsConfigDetector) {
-      this.windowsConfigDetector.stopMonitoring();
       // Also clear custom interval if set
       const customInterval = (this.windowsConfigDetector as unknown as { customInterval?: NodeJS.Timeout })
         .customInterval;

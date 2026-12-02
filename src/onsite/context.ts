@@ -13,6 +13,7 @@ import type { Source } from '../sources/types.js';
 import type { SeqCounter } from './seq.js';
 import type { StepLog } from './step-log.js';
 import type { WritesStore } from './writes-store.js';
+import type { XmlSource } from './xml-source.js';
 import type { CurrentEvent, J } from './wire.js';
 import type { AdminLogEntry, OnsiteOptions } from './index.js';
 
@@ -71,6 +72,8 @@ export interface OnsiteContext extends OnsiteBase {
   upstreamInstance: 'main' | 'backup' | 'offline' | null;
   timingClockOffsetSeconds: number | null;
   xmlStatus: XmlReaderStatus;
+  /** #457: which file the reader reads; the operator may change it while the process runs. */
+  readonly xmlSource: XmlSource;
   sourcesSent: string;
   /** Set by `startReader` before anything reads it. */
   reader: XmlReader;

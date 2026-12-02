@@ -73,10 +73,13 @@ export async function bootEvent(b: OnsiteBase): Promise<CurrentEvent | undefined
       };
 }
 
-export const newCore = (opts: OnsiteOptions): MergeCore =>
+/** #457: `xmlConfigured` is read when used: an XML source set while the process runs counts from then on. */
+export const newCore = (opts: OnsiteOptions, xmlPath: () => string | undefined): MergeCore =>
   createMergeCore({
     ...(opts.zone !== undefined ? { zone: opts.zone } : { zone: 'Europe/Prague' }),
-    xmlConfigured: opts.xml !== undefined,
+    get xmlConfigured() {
+      return xmlPath() !== undefined;
+    },
   });
 export function newTracker(opts: OnsiteOptions): ContextTracker {
   return createContextTracker(opts.zone ?? 'Europe/Prague', opts.eventDate, opts.externalIdScheme ?? 'on-site');
