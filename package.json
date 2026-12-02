@@ -8,7 +8,7 @@
     "c123-server": "./dist/cli.js"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/cli.ts",
     "build": "tsc && node scripts/copy-admin-ui.js",
     "start": "node dist/cli.js",
     "build:installer": "node scripts/prepare-installer-payload.js",
