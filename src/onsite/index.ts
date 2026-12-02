@@ -37,6 +37,7 @@ import { startHttp } from './http.js';
 import { WindowsConfigDetector, type AvailableXmlPaths } from './canoe123-config.js';
 import { openSettings } from './settings.js';
 import { createXmlSource } from './xml-source.js';
+import { createXmlMismatch } from './xml-mismatch.js';
 
 export { DEFAULT_PORT, HEARTBEAT_SECONDS } from './context.js';
 
@@ -201,6 +202,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       abandonedReads: 0,
     },
     xmlSource,
+    xmlMismatch: createXmlMismatch({ clock, xmlPath, toFile: b.toFile }),
     sourcesSent: '',
     reader: undefined as unknown as OnsiteContext['reader'], // set by startReader below, before anything reads it
     beat: undefined,
@@ -286,6 +288,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
   const haltSources = (): void => {
     clock.clearTimeout(cx.beat);
     xmlSource.stop();
+    cx.xmlMismatch.stop();
     cx.reader.stop();
     cx.tcp?.stop();
     opts.discovery?.stop();

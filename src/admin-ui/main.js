@@ -178,6 +178,28 @@ export function xmlResultView(status, body) {
   return { ok: false, error: text ?? `Unexpected response ${status}` };
 }
 
+// ---- XML mismatch banner (route of #460) -----------------------------------------------------------------------------
+
+export const MISMATCH_PATH = '/api/admin/xml-mismatch';
+
+/**
+ * What `GET /api/admin/xml-mismatch` said, as the banner shows it. In an auto mode the button posts that mode again, which runs the detection
+ * now; in manual mode there is nothing to detect and the banner points to the XML source block.
+ */
+export function mismatchView(mismatch, xmlConfig) {
+  if (!mismatch || mismatch.detected !== true) return { visible: false, message: '', redetect: null };
+  const auto = !!xmlConfig && typeof xmlConfig.mode === 'string' && xmlConfig.mode !== 'manual';
+  return { visible: true, message: String(mismatch.message ?? ''), redetect: auto ? xmlModeRequest(xmlConfig.mode) : null };
+}
+
+export function renderMismatch(view) {
+  if (!view.visible) return '';
+  const action = view.redetect
+    ? '<button class="btn btn-sm" id="xmlRedetect" type="button">Re-detect XML</button>'
+    : '<span class="text-sm">Check the path in the XML source block of the Sources card.</span>';
+  return `<div class="alert alert-warning flex items-center gap-4" role="alert"><span>${escapeHtml(view.message)}</span>${action}</div>`;
+}
+
 // ---- current event, new event ---------------------------------------------------------------------------------------
 
 export function eventView(status, body) {
@@ -430,7 +452,24 @@ function startPage() {
       $('sourcesBody').innerHTML = renderSources(body);
     } catch { /* retried at the next tick */ }
     await refreshXml();
+    await refreshMismatch();
   }
+  let mismatch = null;
+  function drawMismatch() {
+    $('mismatchBanner').innerHTML = renderMismatch(mismatchView(mismatch, xmlConfig));
+  }
+  async function refreshMismatch() {
+    try {
+      const { status, body } = await call({ path: MISMATCH_PATH });
+      if (status === 200) { mismatch = body; drawMismatch(); }
+    } catch { /* retried at the next tick */ }
+  }
+  $('mismatchBanner').addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('#xmlRedetect')) return;
+    const view = mismatchView(mismatch, xmlConfig);
+    if (view.redetect) await changeXml(view.redetect);
+    await refreshMismatch();
+  });
   // The XML block is refreshed with the sources and left alone while the operator is working in it.
   let xmlConfig = null;
   let xmlManualChosen = false;

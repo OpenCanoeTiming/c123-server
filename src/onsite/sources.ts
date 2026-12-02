@@ -37,6 +37,7 @@ export function startTcp(cx: OnsiteContext, unit: (elements: IngestElement[]) =>
     const els = parseTcp(text, cx.tracker.ctx);
     if (els.length === 0) return;
     cx.tracker.learn(els, false);
+    cx.xmlMismatch.tcp(els);
     unit(els);
   }
   function onTcpStatus(status: string): void {
@@ -105,6 +106,7 @@ export function startReader(cx: OnsiteContext, unit: (elements: IngestElement[])
     ctx: cx.tracker.ctx,
     onUnit: (elements) => {
       cx.tracker.learn(elements, true);
+      cx.xmlMismatch.xml(elements);
       unit(elements);
     },
     onStatus: (status) => {
