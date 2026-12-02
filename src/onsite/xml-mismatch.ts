@@ -41,7 +41,11 @@ function xmlRaces(elements: readonly IngestElement[]): string[] | undefined {
   return undefined;
 }
 
-export function createXmlMismatch(o: { clock: Clock; xmlPath: () => string | undefined; toFile: (text: string) => void }): XmlMismatch {
+export function createXmlMismatch(o: {
+  clock: Clock;
+  xmlPath: () => string | undefined;
+  toFile: (text: string) => void;
+}): XmlMismatch {
   const { clock } = o;
   let tcpIds: Set<string> | undefined;
   let xmlIds: Set<string> | undefined;
@@ -101,7 +105,11 @@ export function createXmlMismatch(o: { clock: Clock; xmlPath: () => string | und
       return;
     }
     if (current.detected) {
-      current = { ...current, unmatchedRaceIds: missing, message: `XML file does not match C123 live data (${missing.length} unmatched races)` };
+      current = {
+        ...current,
+        unmatchedRaceIds: missing,
+        message: `XML file does not match C123 live data (${missing.length} unmatched races)`,
+      };
       return;
     }
     if (graceArmed) return;
