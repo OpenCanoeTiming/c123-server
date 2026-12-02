@@ -33,6 +33,8 @@ const TOOLS = [
   'src/supervisor/__tests__/supervisor.real.test.ts',
   // the detector of Canoe123's user configuration on real files, run on the Windows job (issue #457)
   'src/onsite/__tests__/canoe123-config.real.test.ts',
+  // the production entry dist/cli.js as `npm start` runs it: supervisor and on-site process, Linux and the Windows job (issue #464)
+  'src/supervisor/__tests__/cli.real.test.ts',
 ];
 // The stub data-gate files of gates.test.ts run only as children of it, which set C123_GATES_STUBS=1; a normal run never collects
 // them (one of them always skips) (issue #324).
