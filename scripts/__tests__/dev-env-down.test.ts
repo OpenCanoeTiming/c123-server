@@ -9,7 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 // @ts-expect-error plain .mjs helper without types
-import { cmdlineOf, isOurs } from '../lib/dev-env-pids.mjs'
+import { cmdlineOf, imageOf, isOurs } from '../lib/dev-env-pids.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
@@ -54,6 +54,40 @@ describe('pid ownership', () => {
       procfsPresent: () => true, ps: failingPs, alive: () => true,
     }
     expect(isOurs(42, STATE, io)).toBe(false)
+  })
+})
+
+describe('pid ownership on win32 without a command line (tasklist image)', () => {
+  const win = (tasklist: () => string, warn: (m: string) => void = () => {}) =>
+    ({ ...noProcfs, ps: failingPs, alive: () => true, platform: 'win32', tasklist, warn })
+
+  it('imageOf reads the first CSV field, none for no row, null for a failure', () => {
+    expect(imageOf(42, { tasklist: () => '"node.exe","42","Console","1","50,000 K"\r\n' })).toBe('node.exe')
+    expect(imageOf(42, { tasklist: () => 'INFO: No tasks are running which match the specified criteria.\r\n' })).toBe('')
+    expect(imageOf(42, { tasklist: () => { throw new Error('x') } })).toBeNull()
+  })
+
+  it('node.exe is ours', () => {
+    expect(isOurs(42, STATE, win(() => '"node.exe","42","Console","1","50,000 K"'))).toBe(true)
+  })
+
+  it('another image is not ours, and it is said', () => {
+    const said: string[] = []
+    expect(isOurs(42, STATE, win(() => '"chrome.exe","42","Console","1","50,000 K"', (m) => said.push(m)))).toBe(false)
+    expect(said.join(' ')).toContain('chrome.exe')
+  })
+
+  it('no row is dead', () => {
+    expect(isOurs(42, STATE, win(() => 'INFO: No tasks are running which match the specified criteria.'))).toBe(false)
+  })
+
+  it('a failing tasklist is unknown: trusted', () => {
+    expect(isOurs(42, STATE, win(() => { throw new Error('x') }))).toBe(true)
+  })
+
+  it('off win32 tasklist is not asked', () => {
+    const io = { ...win(() => { throw new Error('asked') }), platform: 'linux' }
+    expect(isOurs(42, STATE, io)).toBe(true)
   })
 })
 
