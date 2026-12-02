@@ -110,6 +110,74 @@ export function renderSources(sources) {
   }).join('');
 }
 
+// ---- XML source (the block of the Sources card; routes of #457) ------------------------------------------------------
+
+const XML_CHOICES = [
+  { mode: 'auto-offline', label: 'Auto - offline copy (recommended)', key: 'offline' },
+  { mode: 'auto-main', label: 'Auto - main event file', key: 'main' },
+  { mode: 'manual', label: 'Manual path', key: null },
+];
+
+export function xmlModeRequest(mode) {
+  return { method: 'POST', path: '/api/config/xml', body: { mode } };
+}
+
+export function xmlManualRequest(path) {
+  return { method: 'POST', path: '/api/config/xml', body: { mode: 'manual', path: String(path).trim() } };
+}
+
+export function xmlPathError(path) {
+  return String(path ?? '').trim() === '' ? 'Please enter a path' : null;
+}
+
+/** What `GET /api/config/xml` said, as the block shows it. `manualChosen`: the operator picked "Manual path" and has not saved yet. */
+export function xmlView(config, local = {}) {
+  const windows = config.isWindows === true;
+  const mode = windows && local.manualChosen ? 'manual' : config.mode;
+  const available = config.availablePaths ?? {};
+  const choices = !windows ? [] : XML_CHOICES.map((c) => {
+    const file = c.key ? available[c.key] : null;
+    let tone = 'neutral';
+    let note = '';
+    if (file) {
+      if (!file.path) note = '(not configured)';
+      else if (file.exists) tone = 'success';
+      else { tone = 'error'; note = '(not found)'; }
+    }
+    return { mode: c.mode, label: c.label, path: file && file.path ? file.path : '', tone, note, checked: c.mode === mode };
+  });
+  return {
+    current: `Current path: ${config.path || '(not set)'}${config.source ? ` (${config.source})` : ''}`,
+    choices,
+    manualVisible: !windows || mode === 'manual',
+    manualValue: config.mode === 'manual' && config.path ? config.path : '',
+  };
+}
+
+export function renderXmlBlock(view) {
+  const choices = view.choices.map((c) => {
+    const tone = c.tone === 'neutral' ? 'text-muted' : `text-${c.tone}`;
+    const hint = c.path || c.note
+      ? `<span class="choice-hint text-sm ${tone}">${escapeHtml([c.path, c.note].filter(Boolean).join(' '))}</span>` : '';
+    return `<label class="radio"><input type="radio" name="xmlMode" value="${c.mode}"${c.checked ? ' checked' : ''}>` +
+      `<span>${escapeHtml(c.label)}${hint}</span></label>`;
+  }).join('');
+  const group = view.choices.length
+    ? `<fieldset class="fieldset"><legend class="fieldset-legend">Source mode</legend><div class="flex flex-col gap-2" role="radiogroup" aria-label="XML source mode">${choices}</div></fieldset>` : '';
+  const manual = view.manualVisible
+    ? `<div class="config-form"><label for="xmlPathInput" class="sr-only">XML file path</label>` +
+      `<input type="text" id="xmlPathInput" class="input" placeholder="XML file path" autocomplete="off" value="${escapeHtml(view.manualValue)}">` +
+      `<button class="btn btn-primary" id="xmlSetPath" type="button">Set Path</button></div>` : '';
+  return `<p class="text-sm" id="xmlCurrent">${escapeHtml(view.current)}</p>${group}${manual}`;
+}
+
+/** The answer to a change: the routes of #457 answer `{ error: <text> }` on a refusal. */
+export function xmlResultView(status, body) {
+  if (status === 200) return { ok: true, error: null };
+  const text = body && typeof body === 'object' && typeof body.error === 'string' ? body.error : null;
+  return { ok: false, error: text ?? `Unexpected response ${status}` };
+}
+
 // ---- current event, new event ---------------------------------------------------------------------------------------
 
 export function eventView(status, body) {
@@ -325,7 +393,56 @@ function startPage() {
       const { body } = await call({ path: '/api/sources' });
       $('sourcesBody').innerHTML = renderSources(body);
     } catch { /* retried at the next tick */ }
+    await refreshXml();
   }
+  // The XML block is refreshed with the sources and left alone while the operator is working in it.
+  let xmlConfig = null;
+  let xmlManualChosen = false;
+  function drawXml() {
+    if (!xmlConfig) return;
+    $('xmlBlock').innerHTML = renderXmlBlock(xmlView(xmlConfig, { manualChosen: xmlManualChosen }));
+  }
+  async function refreshXml() {
+    try {
+      const { status, body } = await call({ path: '/api/config/xml' });
+      if (status !== 200) return;
+      xmlConfig = body;
+      if (!$('xmlBlock').contains(document.activeElement)) drawXml();
+    } catch { /* retried at the next tick */ }
+  }
+  async function changeXml(req) {
+    const error = $('xmlError');
+    try {
+      const { status, body } = await call(req);
+      const result = xmlResultView(status, body);
+      error.textContent = result.error ?? '';
+      error.classList.toggle('hidden', result.ok);
+      if (result.ok) xmlManualChosen = false;
+    } catch (e) {
+      error.textContent = `Request failed: ${e.message}`;
+      error.classList.remove('hidden');
+    }
+    await refreshXml();
+    drawXml();
+    pollSources();
+  }
+  $('xmlBlock').addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!(radio instanceof HTMLInputElement) || radio.name !== 'xmlMode') return;
+    if (radio.value === 'manual') { xmlManualChosen = true; drawXml(); $('xmlPathInput')?.focus(); return; }
+    xmlManualChosen = false;
+    changeXml(xmlModeRequest(radio.value));
+  });
+  $('xmlBlock').addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('#xmlSetPath')) return;
+    const path = $('xmlPathInput').value;
+    const refused = xmlPathError(path);
+    if (refused) { $('xmlError').textContent = refused; $('xmlError').classList.remove('hidden'); return; }
+    changeXml(xmlManualRequest(path));
+  });
+  $('xmlBlock').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.id === 'xmlPathInput') { event.preventDefault(); $('xmlSetPath').click(); }
+  });
   async function pollDiagnostics() {
     try {
       const { body } = await call({ path: '/api/diagnostics' });
