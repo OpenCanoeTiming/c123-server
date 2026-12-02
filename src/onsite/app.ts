@@ -35,6 +35,8 @@ export interface OnsiteApi {
   event(): CurrentEvent | undefined;
   core(): MergeCore;
   sources(): J;
+  /** #460 (R-30, R-5): whether the XML file read is another event than Canoe123 runs; operator-only, outside the contract. */
+  xmlMismatch(): J;
   /** #395: the last lines of the log file, oldest first. */
   logTail(limit: number): string[];
   checksOf(phaseId: string): { checks: J[]; flags: J[] };
@@ -233,6 +235,10 @@ export function createApp(api: OnsiteApi): express.Express {
         res.status(400).json(errorBody('validation-failed', 'cannot start a new event', e.details));
       else next(e);
     }
+  });
+
+  app.get('/api/admin/xml-mismatch', (_req, res) => {
+    res.json(api.xmlMismatch());
   });
 
   // #459 (R-30): outside the §7 contract; `nameFrom` tells the admin page where the name comes from, null before any snapshot title

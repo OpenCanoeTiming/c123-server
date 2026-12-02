@@ -26,6 +26,7 @@ export async function startHttp(
     event: () => cx.event,
     core: () => cx.core,
     sources: () => sourcesNow(cx),
+    xmlMismatch: () => cx.xmlMismatch.state(),
     logTail: (limit) => opts.logFile?.tail(limit) ?? [],
     checksOf: (phaseId) => {
       const store = cx.store;
