@@ -1309,7 +1309,8 @@ no tier ranks (`DECISIONS/ADR-012`).
    once per age category its entries carry. **The categories are the `ageCategoryId`s (§2.5) of the
    standing's entries, placed or unplaced (steps 2, 3), never the list `Class.ageCategories`
    (§2.3):** an entry whose category the class does not list has its category's standing, a listed
-   category with no entry has none, and a category whose only entries are unplaced has its standing.
+   category with no entry has none until its first entry, a category whose only entries are unplaced has its
+   standing, and an entry whose `ageCategoryId` is not `known` is in no category standing.
 
    `standingKey = "<scope.kind>:<phaseId>[:<heat>]/<ageCategoryId | 'all'>"`, with `phaseId` being the
    second Phase for a pair. **A `pair` standing exists once the second Phase's `pair.siblingPhaseId`
