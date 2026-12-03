@@ -15,7 +15,7 @@ What a client reads and writes is the on-site contract, [`docs/arch/CONTRACTS.md
 
 ## Install (Windows)
 
-Download `c123-server-setup-x.y.z.exe` from the [latest release](https://github.com/OpenCanoeTiming/c123-server/releases/latest), run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. The admin page opens at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Download `c123-server-setup-x.y.z.exe` from the [latest release](https://github.com/OpenCanoeTiming/c123-server/releases/latest), run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. On the last installer page you can tick **Open dashboard** (unchecked by default); the admin page is at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Run from source
 
@@ -68,7 +68,7 @@ These operator routes are outside the contract; see [docs/REST-API.md](docs/REST
 npm run dev          # the supervisor and on-site process, restarted on change
 npm run onsite       # the on-site process alone (no tray, no restart)
 npm run dev:env      # the on-site process and a recording player on free ports: npm run dev:env -- --recording <id>
-npm test -- --run    # unit tests, then the tests that run real processes
+npm test -- --run    # unit tests, the legacy project (src/sources), then the tests that run real processes
 npm run typecheck
 npm run lint
 ```

@@ -8,7 +8,7 @@ End-user installation, upgrade, uninstall and troubleshooting for C123 Server on
 2. Download `c123-server-setup-x.y.z.exe`.
 3. Double-click the installer. Windows will show a UAC prompt — accept it.
 4. Walk through the wizard (defaults are fine).
-5. After installation the admin dashboard opens at <http://localhost:27123>.
+5. On the last page you can tick **Open dashboard** (unchecked by default); the admin dashboard is at <http://localhost:27123>.
 
 The installer does the following automatically:
 
@@ -70,13 +70,15 @@ The server does **not** auto-start at boot. If you want it to start at login, co
 
 ### System tray icon
 
-The tray icon shows the server status at a glance:
+The tray icon shows the status at a glance. The tooltip is the fixed text "C123 Server"; the status text is the **Status:** line at the top of the right-click menu.
 
-| Icon | Meaning | Typical cause |
-|------|---------|---------------|
-| 🟢 Green | All data sources `connected`, server healthy | Normal |
-| 🟡 Yellow | A source is `connecting` (transient backoff) **or** no sources configured | Race not started, scoreboard in reconnect |
-| 🔴 Red | A source is terminally `disconnected` **or** an error occurred | Wrong XML path, C123 not running |
+| Icon | Status line | Meaning |
+|------|-------------|---------|
+| 🟢 Green | Connected to C123 | The TCP source to Canoe123 is `connected` |
+| 🟡 Yellow | Disconnected from C123 | Anything else, including Canoe123 not running yet |
+| 🔴 Red | Server restarting | Only while the on-site process is down; it clears when the process listens again |
+
+The XML file does not change the colour; an XML problem shows on the admin page and as a notification.
 
 Right-click gives you **Open Dashboard** and **Quit**.
 
@@ -124,7 +126,7 @@ The uninstaller:
 Make sure C123 Server is running:
 
 - Look for the tray icon in the system tray (notification area). If it's not there, start it from the Start Menu.
-- If the tray icon is red, hover over it for the error message.
+- If the tray icon is red, the on-site process is restarting; the **Status:** line of the right-click menu says so, and `supervisor.log` has the reason.
 
 Common causes:
 
@@ -157,7 +159,7 @@ To see live output, run the server from a command prompt instead:
 
 ## Running without the installer (advanced)
 
-Developers can skip the installer and run from source — see the main [README.md](../README.md#installation-from-source-for-developers).
+Developers can skip the installer and run from source — see the main [README.md](../README.md#run-from-source).
 
 The bundled installer is Windows-only. For Linux or macOS deployments, build from source and run `npm start` or `node dist/cli.js` directly. Toast notifications require the installer (AUMID registration); without it, notifications fall back to balloon tooltips.
 

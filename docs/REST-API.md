@@ -22,7 +22,7 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
 
 ## Discovery
 
-`GET /api/discover` returns `{ "service": "c123-server", "version": "2.0.0", "port": 27123, "eventName": "<name>" | null }`. `version` is the wire-protocol version old clients probe for, not the application version. [`discovery-client.ts`](discovery-client.ts) is an example client that scans the local network for it.
+`GET /api/discover` returns `{ "service": "c123-server", "version": "2.0.0", "port": 27123, "eventName": "<name>" | null }`; `eventName` is the event id when the event has no name. `version` is the wire-protocol version old clients probe for, not the application version. [`discovery-client.ts`](discovery-client.ts) is an example client that scans the local network for it.
 
 ## Log
 
@@ -37,12 +37,12 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
   "path": "C:\\Canoe123\\Event.xml",
   "source": "autodetect",
   "mode": "auto-offline",
-  "availablePaths": { "main": "...", "offline": "..." },
+  "availablePaths": { "main": { "path": "...", "exists": true }, "offline": { "path": "...", "exists": true } },
   "isWindows": true
 }
 ```
 
-`path` is `null` and `source` is `null` while none is set; `source` is `autodetect` or `manual`. `mode` is `auto-main`, `auto-offline` or `manual`.
+`path` is `null` and `source` is `null` while none is set; `source` is `autodetect` or `manual`. `mode` is `auto-main`, `auto-offline` or `manual` (`manual` while nothing is set).
 
 `POST /api/config/xml` takes `{ "mode": "auto-main" | "auto-offline" }`, `{ "mode": "manual", "path": "<file>" }`, or `{ "path": "<file>" }` (the same as manual). It answers `{ "success": true, ...<the GET body> }`. Refusals are 400: an unknown mode, `manual` without a path, an automatic mode off Windows. The setting is saved in `settings.json` of the data directory; the `--xml` flag wins over it for one run.
 
