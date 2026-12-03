@@ -1,7 +1,7 @@
 /**
  * #461, #462 (tools project, real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
  * a stop request ends both processes with the child's exit code 0 and the step log's `end` line, a second supervisor on the same port exits 1,
- * and an on-site process made to throw leaves the error text in `onsite.log`.
+ * two supervisors started at once leave one (#488), and an on-site process made to throw leaves the error text in `onsite.log`.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -175,6 +175,37 @@ describe('supervisor with real child processes (#461)', () => {
       s.once('error', () => res(undefined));
       s.listen(port, () => s.close(() => res(true)));
     }), 20_000);
+  }, 180_000);
+
+  it('#488: two supervisors started at the same moment on one port and data dir: one serves, the other exits 1 as already running', async () => {
+    const dir = tmp('sup-double-');
+    const port = await freePort();
+    const start = (): { proc: ChildProcess; out: () => string } => {
+      const proc = spawn(process.execPath, [...RUNTIME, SUPERVISOR, '--port', String(port), '--data-dir', dir, '--no-discovery', '--no-tray'], {
+        cwd: root,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      kids.push(proc);
+      let out = '';
+      proc.stdout!.on('data', (d: Buffer) => {
+        out += d.toString();
+        for (const m of out.matchAll(/start child pid (\d+)/g)) if (!pids.includes(Number(m[1]))) pids.push(Number(m[1]));
+      });
+      proc.stderr!.resume();
+      return { proc, out: () => out };
+    };
+    const both = [start(), start()];
+    await until('/api/discover', async () => ((await fetch(`http://127.0.0.1:${port}/api/discover`)).ok ? true : undefined));
+    const loser = await until(
+      'one supervisor to exit',
+      async () => both.find((b) => b.proc.exitCode !== null),
+      15_000,
+    );
+    expect(loser.proc.exitCode).toBe(1);
+    expect(loser.out()).toMatch(/already running/);
+    const winner = both.find((b) => b !== loser)!;
+    expect(winner.proc.exitCode).toBeNull();
+    expect((await fetch(`http://127.0.0.1:${port}/api/discover`)).ok).toBe(true);
   }, 180_000);
 
   for (const [how, code] of [
