@@ -1,7 +1,7 @@
 /**
  * The on-site process (#210; CONTRACTS §1.6, §7.1, §7.2, §2.10; CONSTRAINTS §1.3): the production pieces behind REST and `/ws` on one port.
  * TCP messages and XML snapshots become ingest units (the parsers, `createXmlReader`), units go through one merge core, and what the core
- * says is stamped from one `seq` counter and pushed. The legacy server (`src/server.ts`, `src/unified`, `src/ws`) is not touched.
+ * says is stamped from one `seq` counter and pushed.
  *
  * One queue serialises everything that moves state or takes a `seq`: a unit is merged whole, then its messages are stamped and sent.
  * The core never sees a clock, a `seq` or an event id; this process stamps ingest times (the injected clock), `seq` and `eventId`.

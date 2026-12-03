@@ -2,9 +2,10 @@
  * Base64-encoded tray icons using the OpenCanoeTiming logo with status indicators.
  *
  * White paddle-in-waves logo with a colored status dot in the bottom-right corner:
- * - Green (#00d26a) = all OK (C123 connected, data flowing)
- * - Yellow (#f5a623) = warning / intermediate state (disconnected, waiting)
- * - Red (#ff3b30) = error (critical failure, C123 unreachable, live push error)
+ * The supervisor (`src/supervisor/tray.ts`) uses them as:
+ * - Green (#00d26a) = connected to C123 (the TCP source is `connected`)
+ * - Yellow (#f5a623) = disconnected from C123, for any reason
+ * - Red (#ff3b30) = the on-site process is down and restarting
  *
  * ICO format for Windows (16x16 + 32x32), PNG format for macOS/Linux (32x32).
  *
