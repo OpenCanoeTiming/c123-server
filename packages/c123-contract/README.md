@@ -4,6 +4,7 @@ Shared wire-contract types and JSON schemas of the C123 server.
 
 - `index.d.ts`: TypeScript declarations only. There is no runtime code and no dependencies.
 - `schemas/*.json`: JSON Schemas (`observed.schema.json`, `error.schema.json`, `fixture-admitted.schema.json`), usable as `@opencanoetiming/c123-contract/schemas/observed.schema.json`.
+- `vectors/tier1-conformance.json`: the tier-1 conformance vectors, usable as `@opencanoetiming/c123-contract/vectors/tier1-conformance.json`.
 
 The authority is `docs/arch/CONTRACTS.md` and `docs/arch/schemas/` in the
 [c123-server](https://github.com/OpenCanoeTiming/c123-server) repository. A drift test keeps the

@@ -15,14 +15,17 @@
     },
     "./schemas/*": "./schemas/*.json",
     "./schemas/*.json": "./schemas/*.json",
+    "./vectors/*": "./vectors/*.json",
+    "./vectors/*.json": "./vectors/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "index.d.ts",
-    "schemas"
+    "schemas",
+    "vectors"
   ],
   "scripts": {
-    "prepack": "node -e \"const f=require('fs');f.mkdirSync('schemas',{recursive:true});for(const n of f.readdirSync('../../docs/arch/schemas'))if(n.endsWith('.json'))f.copyFileSync('../../docs/arch/schemas/'+n,'schemas/'+n)\""
+    "prepack": "node -e \"const f=require('fs');f.mkdirSync('schemas',{recursive:true});for(const n of f.readdirSync('../../docs/arch/schemas'))if(n.endsWith('.json'))f.copyFileSync('../../docs/arch/schemas/'+n,'schemas/'+n);f.mkdirSync('vectors',{recursive:true});for(const n of f.readdirSync('../../docs/arch/vectors'))if(n.endsWith('.json'))f.copyFileSync('../../docs/arch/vectors/'+n,'vectors/'+n)\""
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
