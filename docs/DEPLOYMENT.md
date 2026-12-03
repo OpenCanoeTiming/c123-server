@@ -8,7 +8,7 @@ End-user installation, upgrade, uninstall and troubleshooting for C123 Server on
 2. Download `c123-server-setup-x.y.z.exe`.
 3. Double-click the installer. Windows will show a UAC prompt — accept it.
 4. Walk through the wizard (defaults are fine).
-5. After installation the admin dashboard opens at <http://localhost:27123>.
+5. On the last page you can tick **Open dashboard** (unchecked by default); the admin dashboard is at <http://localhost:27123>.
 
 The installer does the following automatically:
 
@@ -24,11 +24,36 @@ The installer does the following automatically:
 | `C:\Program Files\C123 Server\app\` | Compiled c123-server application + production `node_modules`. |
 | `C:\Program Files\C123 Server\launcher.vbs` | Hidden launcher — starts the server without a console window. |
 | `C:\Program Files\C123 Server\unins000.exe` | Uninstaller. |
-| `%APPDATA%\c123-server\settings.json` | Your settings (XML path, event name override, client configs, Live-Mini connection). **Preserved across upgrades and uninstall.** |
+| `%APPDATA%\c123-server\onsite\` | The data directory (below). **Preserved across upgrades and uninstall.** |
+
+### The data directory
+
+`%APPDATA%\c123-server\onsite` (`~/.c123-server/onsite` when run from source elsewhere; `--data-dir` changes it). Files the server writes there:
+
+| File | Contents |
+|---|---|
+| `settings.json` | Saved settings: the XML source (mode and path) |
+| `event.json` | The current event (id, name) |
+| `seq.json` | The sequence counter of the live stream |
+| `clients.json` | Scoreboard client records and the default assets |
+| `checks-<eventId>.json` | Penalty checks and flags of an event |
+| `writes-<eventId>.json` | Penalty writes of an event and their confirmation state |
+| `onsite.log` | The on-site process log |
+| `supervisor.log` | The supervisor: starts, restarts, tray |
+
+A file the server cannot read is set aside next to itself under a new name and the server starts from empty; the operator re-enters what was in it. The legacy release's `settings.json` and `server.log` sit one level up, in `%APPDATA%\c123-server`, and are never touched.
+
+### Port and firewall
+
+The server listens on TCP 27123 (HTTP and WebSocket). The installer adds the inbound rule `C123 Server` for it and removes it on uninstall. Another port: `--server-port`, `C123_SERVER_PORT` or `PORT`; the rule then has to be added by hand:
+
+```cmd
+netsh advfirewall firewall add rule name="C123 Server" dir=in action=allow protocol=TCP localport=27123
+```
 
 ## Running and stopping
 
-C123 Server runs as a **tray application** in the user's session — like Canoe123 itself, you start it before a race and close it when done.
+C123 Server runs as a **tray application** in the user's session — like Canoe123 itself, you start it before a race and close it when done. The tray application is the supervisor: it starts the on-site process, restarts it if it stops, and writes `supervisor.log`.
 
 ### Starting
 
@@ -45,19 +70,21 @@ The server does **not** auto-start at boot. If you want it to start at login, co
 
 ### System tray icon
 
-The tray icon shows the server status at a glance:
+The tray icon shows the status at a glance. The tooltip is the fixed text "C123 Server"; the status text is the **Status:** line at the top of the right-click menu.
 
-| Icon | Meaning | Typical cause |
-|------|---------|---------------|
-| 🟢 Green | All data sources `connected`, server healthy | Normal |
-| 🟡 Yellow | A source is `connecting` (transient backoff) **or** no sources configured | Race not started, scoreboard in reconnect |
-| 🔴 Red | A source is terminally `disconnected` **or** an error occurred | Wrong XML path, C123 not running |
+| Icon | Status line | Meaning |
+|------|-------------|---------|
+| 🟢 Green | Connected to C123 | The TCP source to Canoe123 is `connected` |
+| 🟡 Yellow | Disconnected from C123 | Anything else, including Canoe123 not running yet |
+| 🔴 Red | Server restarting | Only while the on-site process is down; it clears when the process listens again |
+
+The XML file does not change the colour; an XML problem shows on the admin page and as a notification.
 
 Right-click gives you **Open Dashboard** and **Quit**.
 
 ### Notifications
 
-The server sends Windows toast notifications for important events (connection changes, errors, XML mismatches). These appear in the Action Center and require the installed version — when running from source (`npm start`), notifications fall back to legacy balloon tooltips.
+The supervisor sends Windows toast notifications for important events (connection changes, a client going offline, an XML mismatch). These appear in the Action Center and require the installed version — when running from source (`npm start`), notifications fall back to balloon tooltips.
 
 ### Single instance
 
@@ -69,22 +96,15 @@ To install a newer version over an existing installation:
 
 1. **Quit** the running server (right-click tray icon → Quit).
 2. Run the new installer. It will overwrite the old files.
-3. Your settings in `%APPDATA%\c123-server\settings.json` are untouched.
+3. Your data directory is untouched.
 
-No need to uninstall first. The admin UI shows a banner when a new version is published on GitHub (the check runs hourly against the GitHub Releases API).
+No need to uninstall first. There is no update check; look at the [Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest) page.
 
 > **Upgrading from the service-based version (pre-v0.2):** The installer automatically detects and removes the old Windows service. No manual steps needed.
 
-### Disabling the update check
+### Back to the legacy release
 
-On closed networks without outbound access to `api.github.com`, add `"updateCheck": false` to `%APPDATA%\c123-server\settings.json`:
-
-```json
-{
-  "updateCheck": false,
-  ...other settings...
-}
-```
+Venues that ran the legacy line use the tag `legacy-2026`. Quit the server, uninstall it (the data directory stays), and install the legacy release `legacy-2026` from the Releases page; it reads its own `settings.json` and is unaffected. The rehearsed checklist is the runbook's, not this page's.
 
 ## Uninstalling
 
@@ -95,7 +115,7 @@ The uninstaller:
 1. Removes the Windows Firewall rule.
 2. Deletes `C:\Program Files\C123 Server\`.
 
-**Your settings in `%APPDATA%\c123-server\` are NOT deleted.** If you really want a clean wipe, remove that folder manually after uninstall.
+**Your data in `%APPDATA%\c123-server\` is NOT deleted.** If you really want a clean wipe, remove that folder manually after uninstall.
 
 > **Tip:** Quit the server before uninstalling. The installer will try to close it automatically, but quitting first avoids any file-in-use prompts.
 
@@ -106,7 +126,7 @@ The uninstaller:
 Make sure C123 Server is running:
 
 - Look for the tray icon in the system tray (notification area). If it's not there, start it from the Start Menu.
-- If the tray icon is red, hover over it for the error message.
+- If the tray icon is red, the on-site process is restarting; the **Status:** line of the right-click menu says so, and `supervisor.log` has the reason.
 
 Common causes:
 
@@ -128,9 +148,7 @@ The installer adds a firewall rule, but some third-party firewalls / endpoint pr
 
 ### Debugging with log files
 
-When launched via the Start Menu shortcut (wscript.exe), console output is not visible. The server automatically logs to `%APPDATA%\c123-server\server.log` when running without a terminal. Check this file for startup errors or crash diagnostics.
-
-The log file is rotated at 512 KB (`server.log.old`).
+When launched via the Start Menu shortcut (wscript.exe), console output is not visible. The server logs to files in the data directory: `onsite.log` for the on-site process (a crash leaves its text there) and `supervisor.log` for the supervisor. Check them for startup errors or crash diagnostics. The last lines of `onsite.log` are also on the admin page. Each file is rotated when it grows large (the old one is kept beside it with `.1`).
 
 To see live output, run the server from a command prompt instead:
 
@@ -138,11 +156,10 @@ To see live output, run the server from a command prompt instead:
 "C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js"
 ```
 
-Add `--debug` for verbose logging.
 
 ## Running without the installer (advanced)
 
-Developers can skip the installer and run from source — see the main [README.md](../README.md#installation-from-source-for-developers).
+Developers can skip the installer and run from source — see the main [README.md](../README.md#run-from-source).
 
 The bundled installer is Windows-only. For Linux or macOS deployments, build from source and run `npm start` or `node dist/cli.js` directly. Toast notifications require the installer (AUMID registration); without it, notifications fall back to balloon tooltips.
 
@@ -151,5 +168,5 @@ The bundled installer is Windows-only. For Linux or macOS deployments, build fro
 - Issues: <https://github.com/OpenCanoeTiming/c123-server/issues>
 - When reporting installer problems, include:
   - Installer version (visible in the filename)
-  - Content of `%APPDATA%\c123-server\server.log` (recent entries)
-  - Content of `%APPDATA%\c123-server\settings.json` (redact any API keys first)
+  - Recent entries of `onsite.log` and `supervisor.log` from the data directory
+  - Content of `settings.json` from the data directory

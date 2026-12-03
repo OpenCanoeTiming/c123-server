@@ -5,9 +5,8 @@
  * dist/utils/appVersion.js) because the relative path "../../package.json"
  * resolves to the project root in both cases.
  *
- * Separate from the hardcoded VERSION = '2.0.0' constant in UnifiedServer —
- * that is the wire-protocol version used in /api/status and /api/info.
- * APP_VERSION is the semver from package.json used for update checks.
+ * Separate from the wire-protocol version `/api/discover` reports (`DISCOVER_VERSION` in `src/onsite/app.ts`):
+ * APP_VERSION is the semver from package.json.
  */
 
 import { readFileSync } from 'node:fs';
