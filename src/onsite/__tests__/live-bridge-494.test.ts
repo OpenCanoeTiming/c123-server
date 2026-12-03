@@ -196,6 +196,28 @@ describe('#494 the bridge per event: settings, routes, SourceStatus.live', () =>
     expect([...putPaths(third)]).toEqual(expect.arrayContaining(await servedPaths(env)));
   });
 
+  it('a saved change of `url` or `apiKey` re-pushes the whole state, not only what waited (orchestrator comment on #494, point 2)', async () => {
+    const stub = await stubLive();
+    const env = await startEnv();
+    await replay(env);
+    expect((await put(env, '/api/admin/live', { url: `${stub.base}/a`, apiKey: 'k-1', enabled: true })).status).toBe(200);
+    await waitFor(() => settled(env), 'every resource accepted');
+    const served = await servedPaths(env);
+
+    const atUrl = stub.reqs.length;
+    expect((await put(env, '/api/admin/live', { url: `${stub.base}/b`, enabled: true })).status).toBe(200);
+    await waitFor(() => settled(env), 'the whole state at the changed address');
+    const urlPaths = [...putPaths(stub.reqs.slice(atUrl))].filter((p) => p.startsWith('/b/')).map((p) => p.slice('/b'.length));
+    expect(urlPaths).toEqual(expect.arrayContaining(served));
+
+    const atKey = stub.reqs.length;
+    expect((await put(env, '/api/admin/live', { url: `${stub.base}/b`, apiKey: 'k-2', enabled: true })).status).toBe(200);
+    await waitFor(() => settled(env), 'the whole state with the new key');
+    const keyed = stub.reqs.slice(atKey);
+    expect(keyed.every((q) => q.key === 'k-2')).toBe(true);
+    expect([...putPaths(keyed)].map((p) => p.slice('/b'.length))).toEqual(expect.arrayContaining(served));
+  });
+
   it('a 403 turns `state` to rejected; saving a new key clears it and delivers what waited', async () => {
     const stub = await stubLive((r) => (r.key === 'good' ? 204 : 403));
     const env = await startEnv();
