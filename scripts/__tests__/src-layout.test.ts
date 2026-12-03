@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src')
 
-const TOP = ['__tests__', 'adapters', 'admin-ui', 'cli.ts', 'core', 'ingest', 'onsite', 'sources', 'store', 'supervisor', 'tray', 'types', 'utils']
+const TOP = ['__tests__', 'adapters', 'admin-ui', 'bridge', 'cli.ts', 'core', 'ingest', 'onsite', 'sources', 'store', 'supervisor', 'tray', 'types', 'utils']
 const SOURCES = ['TcpSource.ts', 'UdpDiscovery.ts', 'types.ts']
 
 describe('src layout (#466)', () => {
