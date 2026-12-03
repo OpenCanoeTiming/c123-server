@@ -75,13 +75,13 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 
 ### Přejmenovat
 
-**Edit** u jména, napište jméno, **Save**. **Use the name from XML** vrátí jméno z XML. **Jak poznáte:** `Event name saved` a jméno se změní, `(manual)` / `(xml)` ukazuje zdroj. Event id se nemění. Prázdné jméno vrátí jméno z XML; dokud server žádné XML nepřečetl, ukazuje se místo jména `eventId`.
+**Edit** u jména, napište jméno, **Save**. **Use the name from XML** vrátí jméno z XML. **Jak poznáte:** `Event name saved` a jméno se změní, `(manual)` / `(xml)` ukazuje zdroj. Event id se nemění. Prázdné **Save** ukáže `Please enter an event name`; jméno z XML vrací jen **Use the name from XML**. Dokud server žádné XML nepřečetl, ukazuje se místo jména `eventId`.
 
 ### Vrátit se k dřívějšímu eventu (založen omylem)
 
 Admin stránka to neumí; je to jeden příkaz. Potřebujete **Event id** dřívějšího eventu:
 1. Opsané z karty **Event** před omylem. Je to jistější.
-2. Jinak z názvu souboru `checks-<eventId>.json` nebo `writes-<eventId>.json` v datovém adresáři (část mezi pomlčkou a `.json`). Tyto soubory vznikají až prvním zápisem kontroly, příznaku nebo penalizace; event, který je nikdy neměl, nemá co ztratit a stačí založit nový.
+2. Jinak z názvu souboru `checks-<eventId>.json` nebo `writes-<eventId>.json` v datovém adresáři (část mezi pomlčkou a `.json`). V adresáři bývá souborů víc (dřívější závody). Nebere se id, které je teď na kartě **Event** (to je omylem založený event), a z ostatních souborů ten s nejnovějším „Date modified". Kontroly zapsané během omylem založeného eventu zůstávají v jeho souboru. Tyto soubory vznikají až prvním zápisem kontroly, příznaku nebo penalizace; event, který je nikdy neměl, nemá co ztratit a stačí založit nový.
 
 PowerShell (nahraďte `<eventId>`):
 
@@ -97,7 +97,7 @@ curl -X POST http://localhost:27123/api/admin/events -H 'Content-Type: applicati
   -d '{"name":"","eventId":"<eventId>"}'
 ```
 
-**Jak poznáte:** odpověď `201` s `event.eventId` rovným zadanému; po obnovení dashboardu ukazuje **Event id** to zadané a kontroly, příznaky a zápisy toho eventu jsou zpět. Chyba `400 validation-failed`, `is the event that is already current`: už v něm jste.
+**Jak poznáte:** odpověď `201` s `event.eventId` rovným zadanému; po obnovení dashboardu ukazuje **Event id** to zadané a kontroly, příznaky a zápisy toho eventu jsou zpět. Chyba `400 validation-failed`, `is the event that is already current`: už v něm jste. Překlepnuté id také odpoví `201` a otevře **prázdný** event; pokud kontroly nejsou zpět, zopakujte příkaz se správným id. Windows PowerShell 5.1 (výchozí na notebooku) ukáže chybu jen jako `(400) Bad Request` bez textu a `Invoke-RestMethod` vypíše objekt `event`, ne `201`; text chyby a kód ukáže PowerShell 7 nebo `curl`.
 
 Známý limit: **jméno zadané operátorem se nevrací**. Po návratu je jméno z XML (nebo `eventId`, než se XML přečte); zadejte ho znovu přes **Edit**.
 
@@ -117,7 +117,7 @@ Známý limit: **jméno zadané operátorem se nevrací**. Po návratu je jméno
 
 U režimů je cesta a značka `(not found)` / `(not configured)`; zelená cesta existuje. Automatika hledá znovu každých 30 s. Změna režimu se ukládá a **nezakládá nový event**.
 
-**Co uděláte při změně.** Zvolte režim; u **Manual path** napište cestu a **Set Path**. **Jak poznáte:** `Current path:` ukáže novou cestu a `XML snapshot` je `connected`. Chyba se ukáže červeně pod blokem.
+**Co uděláte při změně.** Zvolte režim; u **Manual path** napište cestu a **Set Path**. **Jak poznáte:** `Current path:` ukáže novou cestu a `XML snapshot` je `connected`. Cesta k neexistujícímu souboru se přijme a `XML snapshot` ukáže `unreachable`; červená chyba pod blokem je jen pro prázdnou cestu.
 
 Pozor: automatika, která nic nenajde, ponechá předchozí soubor a ohlásí ho jako automatický.
 
@@ -150,7 +150,7 @@ Doporučení: obrázky **nahrávejte souborem**. Adresa (**Load**) se ověřuje 
 
 Na **LED Wall** nenastavujte **Rows** 10: přetéká. Snižte.
 
-**Refresh.** Na dlaždici (jen online klient) **Refresh** přenačte jednu tabuli; **Refresh all** (hlavička karty) všechny. **Jak poznáte:** tabule se na okamžik přenačte a vrátí se (`sessionsRefreshed` v odpovědi, tabule zůstane `Online`).
+**Refresh.** Na dlaždici (jen online klient) **Refresh** přenačte jednu tabuli; **Refresh all** (hlavička karty) všechny. **Jak poznáte:** tabule se na okamžik přenačte a vrátí se (tabule zůstane `Online`).
 
 Tabule bez `?server=` v adrese, jejíž hledání serveru selhalo, zůstane na chybové obrazovce, dokud ji nepřenačtete (F5 na zařízení).
 
@@ -202,7 +202,7 @@ Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nov
 
 - **Výpadek proudu v notebooku.** Zápis na disk potvrzený těsně před výpadkem se může vrátit o krok zpět; nikdy nezůstane napůl zapsaný (DERIVATIONS §10, položka 34; ověření na notebooku je v #198). **Jeďte na nabité baterii.** Po výpadku: spustit server, **Re-baseline** celého eventu, zkontrolovat poslední kontroly a zápisy penalizací.
 - **Pořadí jízdy (`run`) po restartu.** Neukládá se, server ho odvodí znovu z Canoe123 (položka 25). Opakovaná jízda (re-run) může po restartu ukazovat jízdu `1`. Nerestartujte uprostřed opakované jízdy.
-- **Odložený soubor `*.invalid-<číslo>`.** Soubor store, který neprošel kontrolou, se odloží a server začne s prázdným (položka 33). Nic neposílejte klientům; soubor uschovejte pro hlášení.
+- **Odložený soubor `*.invalid-<číslo>`.** Soubor store, který neprošel kontrolou, se odloží a server začne s prázdným (položka 33). Server klientům nic neposílá. Kontroly a příznaky z toho souboru jsou pryč a čekající zápisy penalizací se řeší ručně (v Canoe123); soubor uschovejte pro hlášení.
 - **Zdvojená oprava penalizace.** Při ztraceném klíči se oprava může odeslat podruhé (položka 44 (a)). Zkontrolujte penalizaci v Canoe123 a opravte ručně.
 - **Odstranění závodu (Phase), který se přitom ještě čte** (#392): hrana při odstranění závodu (Phase) z rozvrhu v Canoe123; tabule může ukázat nesprávný stav závodu. Pomůže **reload** tabule.
 - **Jméno eventu po návratu** a **nabídka závodů ve Scope**: viz 3 a 6.
