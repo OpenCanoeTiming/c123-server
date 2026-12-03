@@ -17,6 +17,7 @@ import type { XmlSource } from './xml-source.js';
 import type { XmlMismatch } from './xml-mismatch.js';
 import type { CurrentEvent, J } from './wire.js';
 import type { AdminLogEntry, OnsiteOptions } from './index.js';
+import type { Bridge, DeliveryLogEntry } from '../bridge/index.js';
 
 /** CONSTRAINTS §1.3. */
 export const DEFAULT_PORT = 27123;
@@ -34,7 +35,7 @@ export interface OnsiteBase {
   iso(): string;
   toFile(text: string): void;
   log(what: string, e: unknown): void;
-  adminLog(en: AdminLogEntry | IngestDiagnostic): void;
+  adminLog(en: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry): void;
   /** A set-aside name for `file` that nothing has in the directory: an earlier set-aside is never overwritten. */
   setAsideName(file: string): Promise<string>;
   report(store: AdminLogEntry['store'], file: string, setAsideAs: string, reason: string, eventId?: string): void;
@@ -84,6 +85,8 @@ export interface OnsiteContext extends OnsiteBase {
 
   stepLog: (StepLog & { reset(): void }) | undefined;
   port: number;
+  /** #494: the bridge to live of the current event's entry; `SourceStatus.live` is its state. */
+  readonly bridge: Bridge;
 }
 
 export function createBase(opts: OnsiteOptions): OnsiteBase {
@@ -99,20 +102,20 @@ export function createBase(opts: OnsiteOptions): OnsiteBase {
   };
 
   const base = dataDir.endsWith('/') || dataDir.endsWith('\\') ? dataDir : `${dataDir}/`;
-  const adminLine = (en: AdminLogEntry | IngestDiagnostic): string => {
+  const adminLine = (en: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry): string => {
     if (en.kind === 'store-set-aside')
       return `${en.kind} store=${en.store}${en.eventId !== undefined ? ` event=${en.eventId}` : ''} file=${en.file} setAsideAs=${en.setAsideAs} reason=${en.reason}`;
     if (en.kind === 'store-write-failed') return `${en.kind} store=${en.store} file=${en.file} reason=${en.reason}`;
     if (en.kind === 'xml-table-emptied') return `${en.kind} phase=${en.phaseId} count=${en.count}`;
-    // #367: every other ingest-only kind (`unparseable-field`, `gates-absent`, ...), whatever fields it carries
+    // #367: every other ingest-only kind (`unparseable-field`, `gates-absent`, ...), and #494's `live-push-refused`, whatever fields it carries
     return `${en.kind} ${JSON.stringify(en)}`;
   };
   const sink =
     opts.adminLog ??
-    ((en: AdminLogEntry | IngestDiagnostic): void => {
+    ((en: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry): void => {
       console.error(`onsite: ${adminLine(en)}`);
     });
-  const adminLog = (en: AdminLogEntry | IngestDiagnostic): void => {
+  const adminLog = (en: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry): void => {
     toFile(adminLine(en));
     sink(en);
   };

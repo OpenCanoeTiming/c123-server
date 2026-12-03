@@ -1,7 +1,7 @@
 /**
  * The bridge's delivery to live (#493; DERIVATIONS §11.9, §5 `live`; CONTRACTS §2.8, §8.3). The mapper's descriptors in, requests out:
  * one current state per resource, coalesced; running ticks at most once a second per Attempt; backoff for ever with no breaker; `429` waits
- * for `Retry-After`; `401`/`403` stop sending and keep everything waiting until the configuration changes; a `400` drops that resource until it
+ * for `Retry-After`; `401`/`403`/`404` stop sending and keep everything waiting until the configuration changes; a `400` drops that resource until it
  * changes again. Requests leave one at a time, in the order the keys first waited, so changes of one resource are never in flight twice and a
  * `DELETE` keeps its place before a later `PUT` of its key. Time only through the injected Clock, requests only through the injected `fetch`.
  */
@@ -252,9 +252,10 @@ export function createDelivery(opts: DeliveryOptions): Delivery {
       requeue(key, push);
       return pump();
     }
-    if (status === 401 || status === 403) {
+    // #494: the ingest answers no 404 (CONTRACTS §8.3, §1.4): a 404 is a wrong base address, a configuration error like a refused key
+    if (status === 401 || status === 403 || status === 404) {
       requeue(key, push);
-      noteError(code ?? (status === 401 ? 'unauthorized' : 'forbidden'));
+      noteError(code ?? (status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : 'not-found'));
       rejected = true;
       return;
     }

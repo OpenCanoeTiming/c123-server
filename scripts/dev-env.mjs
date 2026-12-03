@@ -2,10 +2,12 @@
 // Dev environment in one command: recording player + the on-site process (src/onsite/main.ts) on free ports.
 //   node scripts/dev-env.mjs --recording <id> [--speed N] [--protocol-docs <path>] [--state-dir <path>]
 //     [--event-id <id>] [--event-name <s>] [--zone <iana>] [--event-date <YYYY-MM-DD>] [--external-id-scheme <s>]
+//     [--live-url <url> --live-key <key>]
 // The on-site process gets --data-dir <state>/data (kept across --down, so a restart keeps durable state), the player's tcp port,
 // the replayed xml and --no-discovery. At --speed N other than 1 it also gets --clock-rate N: the player starts at once (--autoplay)
 // and the process starts within seconds of it, so no origin or stdin handshake is passed; the clock runs at the player's rate from
-// the process's own start. The event and parser flags are passed through unchanged (see the header of src/onsite/main.ts).
+// the process's own start. The event and parser flags are passed through unchanged (see the header of src/onsite/main.ts), and so are
+// --live-url and --live-key: the process saves them as its event's live entry, so a replay feeds a local live service (#494).
 //   node scripts/dev-env.mjs --down [--state-dir <path>]
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -41,6 +43,8 @@ function parseArgs(argv) {
     else if (a === '--zone') o.zone = next()
     else if (a === '--event-date') o.eventDate = next()
     else if (a === '--external-id-scheme') o.externalIdScheme = next()
+    else if (a === '--live-url') o.liveUrl = next()
+    else if (a === '--live-key') o.liveKey = next()
     else fail(`unknown argument ${a}`, 2)
   }
   return o
@@ -180,6 +184,7 @@ function npmCi() {
 
 async function up(o) {
   if (!o.recording) fail('--recording <id> is required', 2)
+  if ((o.liveUrl === undefined) !== (o.liveKey === undefined)) fail('--live-url and --live-key go together', 2)
   const speed = o.speed === undefined ? 1 : Number(o.speed)
   if (!Number.isFinite(speed) || speed <= 0) fail(`invalid --speed ${o.speed}`, 2)
   const stateDir = path.resolve(o.stateDir ?? path.join(ROOT, '.dev-env'))
@@ -267,6 +272,7 @@ async function up(o) {
   const passThrough = [
     ['--event-id', o.eventId], ['--event-name', o.eventName], ['--zone', o.zone],
     ['--event-date', o.eventDate], ['--external-id-scheme', o.externalIdScheme],
+    ['--live-url', o.liveUrl], ['--live-key', o.liveKey],
   ].flatMap(([flag, v]) => (v === undefined ? [] : [flag, v]))
   const server = spawnDetached([
     '--import', 'tsx', 'src/onsite/main.ts',
