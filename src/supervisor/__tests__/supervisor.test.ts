@@ -63,6 +63,7 @@ function rig(probe = false) {
   const kids: FakeChild[] = [];
   const lines: string[] = [];
   const exits: number[] = [];
+  const box: { probe: (port: number) => Promise<boolean> } = { probe: async () => probe };
   const opts: SupervisorOptions = {
     port: 27123,
     spawn: () => {
@@ -71,7 +72,7 @@ function rig(probe = false) {
       return k;
     },
     clock,
-    probe: async () => probe,
+    probe: (port: number) => box.probe(port),
     log: (l) => {
       lines.push(l);
     },
@@ -79,7 +80,7 @@ function rig(probe = false) {
       exits.push(c);
     },
   };
-  return { sup: createSupervisor(opts), clock, kids, lines, exits };
+  return Object.assign(box, { sup: createSupervisor(opts), clock, kids, lines, exits });
 }
 
 const up = async (k: FakeChild): Promise<void> => {
@@ -94,6 +95,31 @@ describe('supervisor (#461, fake spawn and clock)', () => {
     expect(r.kids).toHaveLength(0);
     expect(r.exits).toEqual([1]);
     expect(r.lines.join('\n')).toMatch(/already running/);
+  });
+
+  it('#488: a child that exits before it is up while /api/discover answers means another instance won the port: exit 1, no restart', async () => {
+    const r = rig();
+    let answers = false;
+    r.probe = async () => answers;
+    await r.sup.start();
+    expect(r.kids).toHaveLength(1);
+    answers = true;
+    r.kids[0]!.die(1);
+    await flush();
+    r.clock.advance(120_000);
+    expect(r.kids).toHaveLength(1);
+    expect(r.exits).toEqual([1]);
+    expect(r.lines.join('\n')).toMatch(/already running/);
+  });
+
+  it('#488: a child that exits before it is up while nothing answers is restarted as before', async () => {
+    const r = rig(false);
+    await r.sup.start();
+    r.kids[0]!.die(1);
+    await flush();
+    r.clock.advance(1000);
+    expect(r.kids).toHaveLength(2);
+    expect(r.exits).toEqual([]);
   });
 
   it('starts the child when /api/discover does not answer', async () => {

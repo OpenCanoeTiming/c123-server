@@ -138,6 +138,14 @@ describe('#328: /ws/client and /api/clients', () => {
     expect(await rows(again)).toMatchObject([{ configKey: 'a', serverConfig: { displayRows: 5 } }]);
   });
 
+  it('#488: a configuration saved for a client that never connected survives a restart on the same data dir', async () => {
+    const env = await boot({ startAt: ODP.startAt });
+    expect((await put(env, '/api/clients/scoreboard-never/config', { type: 'ledwall', displayRows: 7 })).status).toBe(200);
+    env.h.kill();
+    const again = await boot({ startAt: ODP.startAt, fs: env.fs.afterKill() });
+    expect(await rows(again)).toMatchObject([{ configKey: 'scoreboard-never', serverConfig: { type: 'ledwall', displayRows: 7 } }]);
+  });
+
   it('R-26: /ws still carries no ConfigPush and /ws/client does not carry §7 messages', async () => {
     const env = await boot({ startAt: ODP.startAt });
     await put(env, '/api/clients/127.0.0.1/config', { displayRows: 5 });
