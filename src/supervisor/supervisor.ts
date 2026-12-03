@@ -8,7 +8,9 @@
  * - An unasked exit is restarted after 1 s, 2 s, 5 s, 10 s, then every 30 s, never giving up; a child that stayed up 60 s resets the delay.
  * - A stop request (SIGINT or SIGTERM, or `stop()`) sends the child `{ type: 'stop' }` over IPC (Windows has no SIGTERM), waits 10 s for
  *   it to exit, then kills it. The supervisor exits 0 when the child exited 0, else 1.
- * - Before the first child, `http://localhost:<port>/api/discover` is asked; an answer means a server is running: exit 1.
+ * - Before the first child, `http://localhost:<port>/api/discover` is asked; an answer means a server is running: exit 1. So is it after a
+ *   child that exited before `listening` (#488): two supervisors started at once both pass the first ask, and the one whose child lost the
+ *   port exits 1 with the same message instead of restarting a child that cannot bind.
  * - The tray and notifications (tray.ts, #462) are driven from the child's up and down; `--no-tray` starts neither. Quit before the first
  *   `listening` is not held back: the stop request is lost until the child registers its listener, so it ends on the 10 s kill.
  * - `supervisor.log` in the data dir, rotated like `onsite.log`: start, child exits, restarts and their delays, the child's last stderr lines.
@@ -114,6 +116,16 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
         stopped();
         return;
       }
+      // #488: a child that never came up while the port answers lost the port to another instance started at the same moment
+      if (upAt === undefined)
+        void o.probe(o.port).then((answers) => {
+          if (!answers || stopping !== undefined || child !== undefined) return;
+          clock.clearTimeout(restartTimer);
+          restartTimer = undefined;
+          log(`a server already answers /api/discover on port ${o.port}: already running, exiting`);
+          stopping = Promise.resolve();
+          o.exit(1);
+        });
       crashed = true;
       hook('down', o.onDown);
       if (upAt !== undefined && clock.now() - upAt >= STABLE_MS) attempt = 0;
