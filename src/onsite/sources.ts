@@ -18,7 +18,7 @@ export const sourcesNow = (cx: OnsiteContext): J => ({
     timingClockOffsetSeconds: cx.timingClockOffsetSeconds,
   },
   xml: { state: cx.xmlStatus.state, lastRewriteDetectedAt: cx.xmlStatus.lastRewriteDetectedAt },
-  live: { state: 'not-configured', pendingResources: 0, lastAcceptedAt: null, lastError: null },
+  live: cx.bridge.state() as unknown as J,
 });
 /** `sources.updated` when `SourceStatus` changed since the last one sent. */
 export function sourcesChange(cx: OnsiteContext): J[] {

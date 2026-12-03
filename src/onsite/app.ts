@@ -52,6 +52,10 @@ export interface OnsiteApi {
   startNewEvent(e: { eventId?: string; name: string }): Promise<J>;
   /** #459 (R-30): renames the current event; undefined when there is none; throws ValidationError on a name not a string or null. */
   renameEvent(name: unknown): Promise<CurrentEvent | undefined>;
+  /** #494 (R-30): the current event's live entry, `{ url, enabled, keySet, state }`, never the key; undefined without an event. */
+  liveSetting(): J | undefined;
+  /** #494: saves `{ url, apiKey?, enabled }` for the current event; resolves as `liveSetting`; throws ValidationError on a bad body. */
+  saveLive(body: unknown): Promise<J | undefined>;
   /** #328 (R-26): `/api/clients*`, outside the contract; absent, the routes do not exist. */
   clientRoutes?: Router;
   /** #457 (R-30): `/api/config/xml`, outside the contract; absent, the routes do not exist. */
@@ -265,6 +269,24 @@ export function createApp(api: OnsiteApi): express.Express {
     } catch (e) {
       if (e instanceof ValidationError)
         res.status(400).json(errorBody('validation-failed', 'cannot rename the event', e.details));
+      else next(e);
+    }
+  });
+
+  // #494 (R-30): outside the §7 contract; the key is write-only here
+  app.get('/api/admin/live', (_req, res) => {
+    const l = api.liveSetting();
+    if (l === undefined) noEvent(res);
+    else res.json(l);
+  });
+  app.put('/api/admin/live', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const l = await api.saveLive(req.body);
+      if (l === undefined) noEvent(res);
+      else res.json(l);
+    } catch (e) {
+      if (e instanceof ValidationError)
+        res.status(400).json(errorBody('validation-failed', 'cannot save the live setting', e.details));
       else next(e);
     }
   });

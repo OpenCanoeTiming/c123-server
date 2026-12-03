@@ -3,6 +3,7 @@
  *
  *   --port <n> --data-dir <dir> [--event-id <id>] [--event-name <s>] --tcp-host <h> [--tcp-port <n>] --xml <path> [--xml-poll-seconds <s>]
  *   [--zone <iana>] [--event-date <YYYY-MM-DD>] [--external-id-scheme <s>] [--step-log <file>] [--no-discovery]
+ *   [--live-url <url> --live-key <key>]   (#494: saved at start as the current event's enabled live entry, so the bridge pushes there)
  *   [--clock-rate <n>] [--clock-origin <iso>] [--clock-wait-stdin]   (the process's clock: rate seconds per wall second from origin; default 1 and the
  *   system time; with --clock-wait-stdin it stands at origin until one line is read on stdin)
  *
@@ -33,9 +34,11 @@ const FLAGS = new Set([
   '--step-log',
   '--clock-rate',
   '--clock-origin',
+  '--live-url',
+  '--live-key',
 ]);
 const USAGE =
-  'usage: npm run onsite -- --data-dir <dir> [--port <n>] [--event-id <id>] [--event-name <s>] [--tcp-host <h> [--tcp-port <n>]] [--xml <path> [--xml-poll-seconds <s>]] [--zone <iana>] [--event-date <YYYY-MM-DD>] [--external-id-scheme <s>] [--step-log <file>] [--no-discovery] [--clock-rate <n>] [--clock-origin <iso>] [--clock-wait-stdin]\n';
+  'usage: npm run onsite -- --data-dir <dir> [--port <n>] [--event-id <id>] [--event-name <s>] [--tcp-host <h> [--tcp-port <n>]] [--xml <path> [--xml-poll-seconds <s>]] [--zone <iana>] [--event-date <YYYY-MM-DD>] [--external-id-scheme <s>] [--step-log <file>] [--no-discovery] [--live-url <url> --live-key <key>] [--clock-rate <n>] [--clock-origin <iso>] [--clock-wait-stdin]\n';
 
 function fail(message: string): never {
   process.stderr.write(`${message}\n${USAGE}`);
@@ -74,6 +77,9 @@ const tcpHost = text('--tcp-host');
 const xmlPath = text('--xml');
 const stepLog = text('--step-log');
 if (stepLog !== undefined) writeFileSync(stepLog, '');
+const liveUrl = text('--live-url');
+const liveKey = text('--live-key');
+if ((liveUrl === undefined) !== (liveKey === undefined)) fail('--live-url and --live-key go together');
 const clockRate = num('--clock-rate') ?? 1;
 if (clockRate <= 0) fail('--clock-rate must be above 0');
 const clockOriginText = text('--clock-origin');
@@ -135,6 +141,7 @@ const opts: OnsiteOptions = {
   ...(text('--zone') !== undefined ? { zone: text('--zone') as string } : {}),
   ...(text('--event-date') !== undefined ? { eventDate: text('--event-date') as string } : {}),
   ...(text('--external-id-scheme') !== undefined ? { externalIdScheme: text('--external-id-scheme') as string } : {}),
+  ...(liveUrl !== undefined && liveKey !== undefined ? { live: { url: liveUrl, apiKey: liveKey } } : {}),
   ...(stepLog !== undefined
     ? {
         stepLog: (line: string): void => {

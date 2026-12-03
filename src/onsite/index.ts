@@ -20,7 +20,15 @@ import { openSeq, type SeqCounter } from './seq.js';
 import { createStepLog } from './step-log.js';
 import { ValidationError } from './validate.js';
 import { onsiteEvent, type CurrentEvent, type J } from './wire.js';
-import { createBase, emit, enqueue, type OnsiteContext } from './context.js';
+import {
+  background,
+  createBase,
+  emit,
+  enqueue,
+  unitListeners,
+  type OnsiteContext,
+  type UnitListener,
+} from './context.js';
 import {
   bootEvent,
   newCore,
@@ -31,11 +39,12 @@ import {
   writesFor,
 } from './event-state.js';
 import { unit } from './units.js';
-import { arm, startReader, startTcp } from './sources.js';
+import { arm, sourcesChange, startReader, startTcp } from './sources.js';
 import { createRest, doCreateFlag, doDeleteCheck, doPutCheck, doResolveFlag } from './rest.js';
 import { startHttp } from './http.js';
 import { WindowsConfigDetector, type AvailableXmlPaths } from './canoe123-config.js';
-import { openSettings } from './settings.js';
+import { openSettings, type LiveEntry } from './settings.js';
+import { createBridge, type DeliveryLogEntry } from '../bridge/index.js';
 import { createXmlSource } from './xml-source.js';
 import { createXmlMismatch } from './xml-mismatch.js';
 
@@ -70,7 +79,7 @@ export type AdminLogEntry =
 
 export interface OnsiteOptions {
   /** Where the admin log goes, the core's ingest-only diagnostics included (DERIVATIONS §0.5); default one stderr line. */
-  adminLog?: (entry: AdminLogEntry | IngestDiagnostic) => void;
+  adminLog?: (entry: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry) => void;
   port?: number;
   clock: Clock;
   fs: ChecksFs & XmlFs;
@@ -101,6 +110,10 @@ export interface OnsiteOptions {
   stepLog?: (line: string) => void;
   /** #395: the log file (`main.ts` opens it in the data dir). Every admin log entry, source connect and disconnect, start and stop go to it. */
   logFile?: LogFile;
+  /** #494: the bridge's requests to live (default: the global `fetch`). */
+  fetch?: typeof fetch;
+  /** #494 (`--live-url`, `--live-key`): saved at start as the current event's enabled entry. */
+  live?: { url: string; apiKey: string };
 }
 
 export interface OnsiteHandle {
@@ -171,6 +184,8 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
 
   // ------------------------------------------------------------------------------------------------ event, core, checks store
   const event: CurrentEvent | undefined = await bootEvent(b);
+  if (event !== undefined && opts.live !== undefined)
+    await settings.saveLive(event.eventId, { url: opts.live.url, apiKey: opts.live.apiKey, enabled: true });
   const core = newCore(opts, xmlPath);
   const tracker = newTracker(opts);
   const store = event === undefined ? undefined : await storeFor(b, event.eventId);
@@ -208,7 +223,25 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     beat: undefined,
     stepLog: undefined,
     port: 0,
+    bridge: createBridge({
+      clock,
+      fetch: opts.fetch ?? ((input, init) => fetch(input, init)),
+      adminLog: (en) => {
+        b.adminLog(en);
+      },
+      onChange: () => {
+        background(cx, async () => {
+          await emit(cx, sourcesChange(cx));
+        });
+      },
+    }),
   };
+  // #494: the bridge hears every unit broadcast of this process, after the sockets
+  const toBridge: UnitListener = (messages, from) => {
+    if (from === cx) cx.bridge.push(messages, cx.core);
+  };
+  unitListeners.add(toBridge);
+  cx.bridge.reset(event === undefined ? undefined : settings.live(event.eventId), cx.core);
   if (cx.store !== undefined) seedCheckStatuses(cx, cx.store);
 
   // ------------------------------------------------------------------------------------------------ units and sources
@@ -250,6 +283,8 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       cx.wstore = await writesFor(cx, eventId);
       cx.adopted.clear();
       cx.core = newCore(opts, xmlPath);
+      // #494: nothing of the previous event leaves or waits; the new event's own entry, if any, starts again
+      cx.bridge.reset(settings.live(eventId), cx.core);
       cx.tracker = newTracker(opts);
       cx.classesSent.clear();
       cx.liveAttempts = new Set();
@@ -282,10 +317,55 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       if (next.name !== was.name) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(next) }]);
       return next;
     });
-  const closeSockets = await startHttp(cx, createRest(cx), startNewEvent, renameEvent);
+  /** #494 (R-30): the current event's entry as the admin page sees it; the key never leaves. Undefined without an event. */
+  const liveSetting = (): J | undefined => {
+    if (cx.event === undefined) return undefined;
+    const e = settings.live(cx.event.eventId);
+    return {
+      url: e?.url ?? null,
+      enabled: e?.enabled ?? false,
+      keySet: e !== undefined && e.apiKey !== '',
+      state: cx.bridge.state() as unknown as J,
+    };
+  };
+  /** #494: saves the current event's entry (an absent `apiKey` keeps the stored one) and applies it; throws ValidationError on a bad body. */
+  const saveLive = async (body: unknown): Promise<J | undefined> =>
+    enqueue(cx, async () => {
+      const event = cx.event;
+      if (event === undefined) return undefined;
+      const b = (typeof body === 'object' && body !== null && !Array.isArray(body) ? body : {}) as {
+        url?: unknown;
+        apiKey?: unknown;
+        enabled?: unknown;
+      };
+      const stored = settings.live(event.eventId);
+      const details: { field: string; issue: string }[] = [];
+      if (typeof b.url !== 'string' || !/^https?:\/\/[^\s]+$/i.test(b.url))
+        details.push({ field: 'url', issue: 'must be an http or https address' });
+      if (typeof b.enabled !== 'boolean') details.push({ field: 'enabled', issue: 'must be a boolean' });
+      if (b.apiKey !== undefined && (typeof b.apiKey !== 'string' || b.apiKey === ''))
+        details.push({ field: 'apiKey', issue: 'must be a non-empty string when given' });
+      if (b.apiKey === undefined && stored === undefined)
+        details.push({ field: 'apiKey', issue: 'is required while no key is stored' });
+      if (details.length > 0) throw new ValidationError(details);
+      const entry: LiveEntry = {
+        url: b.url as string,
+        apiKey: (b.apiKey as string | undefined) ?? (stored as LiveEntry).apiKey,
+        enabled: b.enabled as boolean,
+      };
+      await settings.saveLive(event.eventId, entry);
+      cx.bridge.update(entry, cx.core);
+      return liveSetting();
+    });
+  const closeSockets = await startHttp(cx, createRest(cx), startNewEvent, renameEvent, {
+    get: liveSetting,
+    save: saveLive,
+  });
 
   // ------------------------------------------------------------------------------------------------ the handle
   const haltSources = (): void => {
+    unitListeners.delete(toBridge);
+    cx.bridge.stop();
     clock.clearTimeout(cx.beat);
     xmlSource.stop();
     cx.xmlMismatch.stop();
