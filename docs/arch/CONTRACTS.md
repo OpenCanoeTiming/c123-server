@@ -1306,7 +1306,10 @@ no tier ranks (`DECISIONS/ADR-012`).
    - one `classification` standing per classification Phase.
 
    Each duration-scored `phase` or `pair` standing is published twice: once for the whole class, and
-   once per age category the class has.
+   once per age category its entries carry. **The categories are the `ageCategoryId`s (§2.5) of the
+   standing's entries, placed or unplaced (steps 2, 3), never the list `Class.ageCategories`
+   (§2.3):** an entry whose category the class does not list has its category's standing, a listed
+   category with no entry has none, and a category whose only entries are unplaced has its standing.
 
    `standingKey = "<scope.kind>:<phaseId>[:<heat>]/<ageCategoryId | 'all'>"`, with `phaseId` being the
    second Phase for a pair. **A `pair` standing exists once the second Phase's `pair.siblingPhaseId`
