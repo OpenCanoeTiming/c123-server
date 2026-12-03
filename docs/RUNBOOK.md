@@ -1,0 +1,233 @@
+# Provozní příručka (runbook) c123-server
+
+První verze pro operátora na notebooku v areálu. Každá situace má tři věci: **co vidíte**, **co uděláte**, **jak poznáte, že to zabralo**. Názvy tlačítek a polí zůstávají anglicky, jak je ukazuje admin stránka (dashboard).
+
+Adresa dashboardu: `http://localhost:27123` (na jiném zařízení `http://<IP notebooku>:27123`).
+
+Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tabule a tablety · 6 Když něco vypadá špatně · 7 Přijatá rizika · 8 Zpět na starou řadu · 9 Co v první verzi není.
+
+---
+
+## 1. Instalace a start
+
+**Instalace.** Spusťte `c123-server-setup-<verze>.exe` (potřebuje práva správce). Instalátor:
+- ukončí běžící server (i starý) a případnou starou Windows službu `c123server.exe` odinstaluje,
+- nainstaluje do `Program Files\C123 Server`,
+- otevře ve Windows Firewallu příchozí TCP 27123,
+- vytvoří v nabídce Start zástupce **C123 Server**, **C123 Server Dashboard** a **C123 Server README**.
+
+Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení starého serveru se nepřebírá**: nová řada čte jen `%APPDATA%\c123-server\onsite` (viz 2 a 5).
+
+**Verze `preview`** na GitHubu (`releases/tag/preview`) je poslední `main`, tedy nová řada. Není to cesta zpět na starou řadu (viz 8).
+
+**Start.** Nabídka Start, **C123 Server**. Okno se neotevře, objeví se ikona v oznamovací oblasti (tray).
+
+| Barva ikony | Text | Význam |
+|---|---|---|
+| zelená | Connected to C123 | TCP spojení s Canoe123 běží |
+| žlutá | Disconnected from C123 | server běží, Canoe123 ne (také hned po startu, než se spojí) |
+| červená | Server restarting | proces serveru spadl a dohlížeč ho za chvíli spustí znovu (6) |
+
+Nabídka ikony (pravé tlačítko): **Open Dashboard**, **Quit**. Windows k tomu ukazuje oznámení (spojení, odpojení tabule, XML nesedí, restart serveru); po restartu se může „Connected to C123" ohlásit znovu.
+
+**Jak poznáte, že to zabralo:** ikona je zelená a na dashboardu je v kartě **Sources** řádek `TCP (Canoe123)` se stavem `connected`.
+
+**Druhý start** téhož serveru se ukončí (jeden server na port). Ikona se na okamžik může objevit dvakrát.
+
+**Quit.** Pravé tlačítko na ikoně, **Quit**: ikona zmizí a server se zastaví do 10 s. Quit hned po startu, ještě před prvním spojením, se může zastavit až po 10 s.
+
+---
+
+## 2. Kde co leží
+
+Datový adresář: `%APPDATA%\c123-server\onsite` (do Průzkumníka vložte tuto cestu včetně `%APPDATA%`). Přežije aktualizaci i odinstalaci.
+
+| Soubor | Co v něm je |
+|---|---|
+| `event.json` | aktuální event (`eventId`, případně jméno zadané operátorem) |
+| `settings.json` | uložený zdroj XML (**Sources**, 4) |
+| `clients.json` | tabule a tablety: popisky, konfigurace, výchozí a vlastní obrázky (5) |
+| `checks-<eventId>.json` | kontroly a příznaky (checks, flags) jednoho eventu |
+| `writes-<eventId>.json` | zápisy penalizací a jejich klíče, jeden soubor na event |
+| `seq.json` | pojistka pořadí zpráv, nemazat |
+| `onsite.log`, `onsite.log.1` | log serveru (také v kartě **Logs** na dashboardu) |
+| `supervisor.log`, `supervisor.log.1` | log dohlížeče: starty, pády, restarty |
+| `*.invalid-<číslo>` | soubor, který neprošel kontrolou, byl odložen a server začal s prázdným; důvod je v logu |
+
+`<eventId>` je v názvu souboru zakódované (znaky jako `:` se přepíšou na `%3A`); běžné UUID se nemění.
+
+**Když se po hlášení ptají**: zkopírujte celý adresář `onsite` (nebo aspoň `onsite.log*`, `supervisor.log*`, `event.json`, `settings.json`) a napište, co jste dělali a v kolik hodin.
+
+---
+
+## 3. Event
+
+**Co vidíte.** Karta **Event**: **Name**, u něj `(xml)` nebo `(manual)` (odkud jméno je), a **Event id**.
+
+### Nový event
+
+Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nový event nezaloží.
+
+**Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
+**Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
+
+**Před kliknutím si opište nebo zkopírujte současné Event id** (viz „Vrátit se" níže).
+
+### Přejmenovat
+
+**Edit** u jména, napište jméno, **Save**. **Use the name from XML** vrátí jméno z XML. **Jak poznáte:** `Event name saved` a jméno se změní, `(manual)` / `(xml)` ukazuje zdroj. Event id se nemění. Prázdné **Save** ukáže `Please enter an event name`; jméno z XML vrací jen **Use the name from XML**. Dokud server žádné XML nepřečetl, ukazuje se místo jména `eventId`.
+
+### Vrátit se k dřívějšímu eventu (založen omylem)
+
+Admin stránka to neumí; je to jeden příkaz. Potřebujete **Event id** dřívějšího eventu:
+1. Opsané z karty **Event** před omylem. Je to jistější.
+2. Jinak z názvu souboru `checks-<eventId>.json` nebo `writes-<eventId>.json` v datovém adresáři (část mezi pomlčkou a `.json`). V adresáři bývá souborů víc (dřívější závody). Nebere se id, které je teď na kartě **Event** (to je omylem založený event), a z ostatních souborů ten s nejnovějším „Date modified". Kontroly zapsané během omylem založeného eventu zůstávají v jeho souboru. Tyto soubory vznikají až prvním zápisem kontroly, příznaku nebo penalizace; event, který je nikdy neměl, nemá co ztratit a stačí založit nový.
+
+PowerShell (nahraďte `<eventId>`):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:27123/api/admin/events `
+  -ContentType 'application/json' -Body '{"name":"","eventId":"<eventId>"}'
+```
+
+Ekvivalent v `curl` (pro `curl.exe` ve Windows použijte uvozovky `"{\"name\":\"\",\"eventId\":\"<eventId>\"}"`):
+
+```bash
+curl -X POST http://localhost:27123/api/admin/events -H 'Content-Type: application/json' \
+  -d '{"name":"","eventId":"<eventId>"}'
+```
+
+**Jak poznáte:** odpověď `201` s `event.eventId` rovným zadanému; po obnovení dashboardu ukazuje **Event id** to zadané a kontroly, příznaky a zápisy toho eventu jsou zpět. Chyba `400 validation-failed`, `is the event that is already current`: už v něm jste. Překlepnuté id také odpoví `201` a otevře **prázdný** event; pokud kontroly nejsou zpět, zopakujte příkaz se správným id. Windows PowerShell 5.1 (výchozí na notebooku) ukáže chybu jen jako `(400) Bad Request` bez textu a `Invoke-RestMethod` vypíše objekt `event`, ne `201`; text chyby a kód ukáže PowerShell 7 nebo `curl`.
+
+Známý limit: **jméno zadané operátorem se nevrací**. Po návratu je jméno z XML (nebo `eventId`, než se XML přečte); zadejte ho znovu přes **Edit**.
+
+---
+
+## 4. XML zdroj
+
+**Co vidíte.** Karta **Sources**: tabulka `TCP (Canoe123)`, `XML snapshot`, `Live` se stavem (`connected`, `reconnecting`, `unreachable`, `retrying`, `rejected`, `not configured`) a pod ní blok XML zdroje: `Current path: <cesta> (<zdroj>)`.
+
+**Tři režimy** (na Windows; mimo Windows je jen ruční cesta):
+
+| Režim | Čte | Kdy |
+|---|---|---|
+| **Auto - offline copy (recommended)** | automatickou offline kopii Canoe123, jinak hlavní soubor | **na závodě používejte tento** |
+| **Auto - main event file** | hlavní soubor eventu, který má Canoe123 otevřený | když offline kopie chybí |
+| **Manual path** | cestu, kterou zadáte (**Set Path**) | když automatika nenajde nic |
+
+U režimů je cesta a značka `(not found)` / `(not configured)`; zelená cesta existuje. Automatika hledá znovu každých 30 s. Změna režimu se ukládá a **nezakládá nový event**.
+
+**Co uděláte při změně.** Zvolte režim; u **Manual path** napište cestu a **Set Path**. **Jak poznáte:** `Current path:` ukáže novou cestu a `XML snapshot` je `connected`. Cesta k neexistujícímu souboru se přijme a `XML snapshot` ukáže `unreachable`; červená chyba pod blokem je jen pro prázdnou cestu.
+
+Pozor: automatika, která nic nenajde, ponechá předchozí soubor a ohlásí ho jako automatický.
+
+### Banner o neshodě XML
+
+**Co vidíte.** Nahoře žlutý banner s textem serveru: soubor XML, který server čte, nepatří k závodu, který běží v Canoe123 (rozvrh z TCP a z XML se liší déle než 10 s). Totéž ohlásí oznámení **C123 Server — XML**. Server s tím nic nedělá, jen upozorní.
+
+**Co uděláte.**
+- V automatickém režimu: **Re-detect XML** (spustí hledání hned).
+- V ručním: v bloku XML zdroje opravte cestu na soubor aktuálního závodu (**Set Path**).
+- Pak zkontrolujte, že Canoe123 skutečně ukládá do toho souboru.
+
+**Jak poznáte:** banner zmizí (do několika sekund), oznámení `XML mismatch resolved`.
+
+Známý limit: po přepnutí na nečitelný soubor zůstane banner, dokud se nenačte správný; oprava je nastavit správnou cestu.
+
+---
+
+## 5. Tabule a tablety
+
+Při **prvním** spuštění nové řady jsou konfigurace tabulí a obrázky prázdné: starý `settings.json` se nepřebírá. Zadají se jednou a uloží do `clients.json`.
+
+**Co vidíte.** Karta **Clients**: `N online`, `N total` a dlaždice: popisek (nebo `(unnamed)`), `Online`/`Offline`, IP (nebo ID), případně Layout, Rows, Title. Klient se objeví, když se připojí.
+
+**Nastavení klienta.** **Edit** na dlaždici: **Label** (např. „Cíl"), **Client ID** (prázdné = podle IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, dvě volby chování, **Assets** (Logo, Partner logo, Footer banner: obrázek, **Clear**, **Use default**). **Save Configuration**. **Jak poznáte:** `Config saved and pushed to N session(s)`; tabule se přenastaví. **Delete** klienta odstraní.
+
+**Výchozí obrázky** pro všechny tabule: karta **Default assets** (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Přetáhněte obrázek, vložte ho (Ctrl+V na zaostřené ploše) nebo klikněte; nahrání se uloží hned. **Clear** výchozí smaže. Vlastní obrázek klienta má přednost; **Use default** se vrátí k výchozímu.
+
+Doporučení: obrázky **nahrávejte souborem**. Adresa (**Load**) se ověřuje jen v prohlížeči a cizí server musí povolit CORS; nesprávná adresa se na serveru nezkontroluje.
+
+Na **LED Wall** nenastavujte **Rows** 10: přetéká. Snižte.
+
+**Refresh.** Na dlaždici (jen online klient) **Refresh** přenačte jednu tabuli; **Refresh all** (hlavička karty) všechny. **Jak poznáte:** tabule se na okamžik přenačte a vrátí se (tabule zůstane `Online`).
+
+Tabule bez `?server=` v adrese, jejíž hledání serveru selhalo, zůstane na chybové obrazovce, dokud ji nepřenačtete (F5 na zařízení).
+
+Tablet s penalizacemi: pokud se točí `connecting`, ověřte adresu serveru a že notebook běží (zelená ikona), potom stránku přenačtěte. Odeslání „send again", které nic neudělá, nebo příznak, který se po neúspěšném odeslání vrací jako dřívější: přenačtěte tablet.
+
+---
+
+## 6. Když něco vypadá špatně: re-baseline, restart nebo reload
+
+Vždy od nejlehčího.
+
+| Příznak | Co |
+|---|---|
+| jeden závod má starý nebo zaseknutý výsledek, který Canoe123 už opravil | **re-baseline** téhož závodu |
+| po opravě v Canoe123 je víc závodů nebo celý event divný | **re-baseline** celého eventu |
+| tabule ukazuje něco jiného než ostatní, nebo nereaguje | **reload** tabule |
+| dashboard nenabízí nový závod ve volbě **Scope** | **reload** dashboardu (F5) nebo scope **The whole event** |
+| server nereaguje, `Sources` nic neukazuje, nebo ikona červená déle než minutu | **restart** |
+
+### Re-baseline
+
+**Co uděláte.** Karta **Re-baseline**: ve **Scope** vyberte **The whole event** nebo konkrétní závod (`Třída: název (phaseId)`), **Re-baseline**. Zahodí zadržené výsledky z TCP i XML pro daný rozsah a znovu je sestaví z aktuálního XML souboru. **Zůstává:** jména, pořadí, kontroly, příznaky a čekající zápisy. Je bezpečné opakovat.
+
+**Jak poznáte:** `Re-baseline done for ...` s řádky `Snapshot file written at`, `Snapshot read at`, `Attempts in scope`. Pokud je `Snapshot file written at` **starší** než oprava v Canoe123, uložte v Canoe123 znovu a spusťte to ještě jednou.
+
+Selhání: `The XML snapshot is not available, nothing was changed` a `Reason`: `not-configured` (nastavte zdroj, 4), `unreadable` (soubor nelze číst), `invalid` (soubor je rozepsaný nebo poškozený; zkuste za chvíli). Nic se nezměnilo.
+
+### Restart
+
+Po pádu ho udělá dohlížeč sám: po 1, 2, 5, 10 s a pak každých 30 s, bez vzdání; ikona je přitom červená a po návratu `listening` zase žlutá/zelená. Stav kontrol, příznaků, zápisů, event a pořadí zpráv zůstává. Důvody v `supervisor.log`.
+
+**Ručně:** pravé tlačítko na ikoně, **Quit**, počkejte, až ikona zmizí (do 10 s), pak nabídka Start, **C123 Server**. **Jak poznáte:** ikona je zelená a `Sources` ukazuje `connected`.
+
+Pokud po tvrdém ukončení (Správce úloh) start hlásí obsazený port 27123: ukončete zbylý `node.exe` v adresáři instalace (Správce úloh, `runtime\node.exe`) nebo restartujte notebook.
+
+### Reload klienta
+
+Z dashboardu **Refresh** (5). Na zařízení: F5 v prohlížeči. **Jak poznáte:** tabule znovu ukáže aktuální závod.
+
+### Co v logu hledat
+
+Karta **Logs** (a `onsite.log`): `tcp connected/disconnected`, `xml connected/reconnecting`, `xml torn read (N so far)` (soubor se četl za zápisu, počítá se, nic dělat), `xml read abandoned after retries`, `xml mismatch started/ended`. Karta **Diagnostics** ukazuje, co server nepochopil (`No diagnostics.` je v pořádku).
+
+---
+
+## 7. Přijatá rizika a jejich náprava
+
+Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nové pravidlo.
+
+- **Výpadek proudu v notebooku.** Zápis na disk potvrzený těsně před výpadkem se může vrátit o krok zpět; nikdy nezůstane napůl zapsaný (DERIVATIONS §10, položka 34; ověření na notebooku je v #198). **Jeďte na nabité baterii.** Po výpadku: spustit server, **Re-baseline** celého eventu, zkontrolovat poslední kontroly a zápisy penalizací.
+- **Pořadí jízdy (`run`) po restartu.** Neukládá se, server ho odvodí znovu z Canoe123 (položka 25). Opakovaná jízda (re-run) může po restartu ukazovat jízdu `1`. Nerestartujte uprostřed opakované jízdy.
+- **Odložený soubor `*.invalid-<číslo>`.** Soubor store, který neprošel kontrolou, se odloží a server začne s prázdným (položka 33). Server klientům nic neposílá. Kontroly a příznaky z toho souboru jsou pryč a čekající zápisy penalizací se řeší ručně (v Canoe123); soubor uschovejte pro hlášení.
+- **Zdvojená oprava penalizace.** Při ztraceném klíči se oprava může odeslat podruhé (položka 44 (a)). Zkontrolujte penalizaci v Canoe123 a opravte ručně.
+- **Odstranění závodu (Phase), který se přitom ještě čte** (#392): hrana při odstranění závodu (Phase) z rozvrhu v Canoe123; tabule může ukázat nesprávný stav závodu. Pomůže **reload** tabule.
+- **Jméno eventu po návratu** a **nabídka závodů ve Scope**: viz 3 a 6.
+- **Dohlížeč a špatné parametry.** Instalovaný zástupce žádné nepředává; kdo spouští ručně se špatnými parametry, uvidí jen výpis nápovědy v `supervisor.log` a restarty po 30 s. Spusťte znovu bez nich.
+- **Osiřelý proces drží port** po tvrdém ukončení: viz 6, Restart.
+- **Tabule bez `?server=`**: chybová obrazovka, dokud ji nepřenačtete (5).
+- **LED Wall s Rows 10 přetéká**: snižte Rows (5).
+
+Ostatní poznámky z #394 a z milníku `Hardening (after Jarní slalom)` se operátora netýkají (seznam v popisu PR).
+
+---
+
+## 8. Zpět na starou řadu
+
+*Zástupný text; časovanou kontrolní listinu napíše zkouška v #401.*
+
+Dvě věci, které platí už teď:
+1. Přes tuto instalaci nainstalujte **označené vydání staré řady** (ne `preview`).
+2. Nový datový adresář `%APPDATA%\c123-server\onsite` zůstane; stará řada ho nečte a nic v něm nemění.
+
+---
+
+## 9. V první verzi není
+
+- **Živý panel (live)**: karta `Live` ukazuje `not configured`; panel přijde s M5.
+- **Upozornění na novou verzi (update banner)**: přijde s vydáním.
+- **Návrat k dřívějšímu eventu na admin stránce**: je jen příkaz ze 3.
+- **Log přes WebSocket**: karta **Logs** se obnovuje čtením každých pár sekund.
