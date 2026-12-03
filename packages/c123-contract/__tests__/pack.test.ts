@@ -24,7 +24,9 @@ afterEach(() => {
 
 // prepack writes packages/c123-contract/schemas; leave the worktree as found.
 const schemasDirExisted = existsSync(join(PKG_DIR, 'schemas'))
+const vectorsDirExisted = existsSync(join(PKG_DIR, 'vectors'))
 afterAll(() => {
+  if (!vectorsDirExisted) rmSync(join(PKG_DIR, 'vectors'), { recursive: true, force: true })
   if (!schemasDirExisted) rmSync(join(PKG_DIR, 'schemas'), { recursive: true, force: true })
 })
 
@@ -50,7 +52,7 @@ function unpack(tgz: string): string {
 }
 
 describe('row 14 tarball contents', () => {
-  test('tarball holds only index.d.ts, schemas, package.json, README, LICENSE', () => {
+  test('tarball holds only index.d.ts, schemas, vectors, package.json, README, LICENSE', () => {
     const r = run(NPM, ['pack', '--dry-run', '--json', '--no-audit', '--no-fund'], PKG_DIR)
     expect(r.status, r.out).toBe(0)
     const json = JSON.parse(r.stdout.slice(r.stdout.indexOf('['))) as { files: { path: string }[] }[]
@@ -60,7 +62,8 @@ describe('row 14 tarball contents', () => {
     expect(paths.filter((p) => /\.(c|m)?js$/.test(p))).toEqual([])
     const allowed = (p: string) =>
       p === 'index.d.ts' || p === 'package.json' || /^README(\.md)?$/i.test(p) ||
-      /^LICEN[CS]E(\.md|\.txt)?$/i.test(p) || /^schemas\/[\w.-]+\.json$/.test(p)
+      /^LICEN[CS]E(\.md|\.txt)?$/i.test(p) || /^schemas\/[\w.-]+\.json$/.test(p) ||
+      p === 'vectors/tier1-conformance.json'
     expect(paths.filter((p) => !allowed(p))).toEqual([])
 
     const pkg = JSON.parse(readFileSync(join(PKG_DIR, 'package.json'), 'utf8')) as Record<string, any>
@@ -84,6 +87,24 @@ describe('row 15 shipped schemas', () => {
     }
     expect(readdirSync(join(dir, 'schemas')).sort()).toEqual([...SCHEMA_FILES].sort())
   }, 120_000)
+})
+
+describe('tier-1 conformance vectors', () => {
+  const VECTORS = 'vectors/tier1-conformance.json'
+  test('packed vectors are byte-identical to docs/arch/vectors and resolve through exports', () => {
+    const { tgz } = pack()
+    const dir = unpack(tgz)
+    const packed = readFileSync(join(dir, VECTORS))
+    expect(packed.equals(readFileSync(join(ROOT, 'docs/arch', VECTORS)))).toBe(true)
+
+    const proj = tmp('c123-vectors-')
+    writeFileSync(join(proj, 'package.json'), JSON.stringify({ name: 'consumer', version: '1.0.0', private: true }))
+    const inst = run(NPM, ['install', tgz, '--ignore-scripts', '--no-audit', '--no-fund'], proj)
+    expect(inst.status, inst.out).toBe(0)
+    const r = run(process.execPath, ['-e', `process.stdout.write(require.resolve('${PKG_NAME}/${VECTORS}'))`], proj)
+    expect(r.status, r.out).toBe(0)
+    expect(readFileSync(r.stdout).equals(packed)).toBe(true)
+  }, 240_000)
 })
 
 describe('row 16 consumer', () => {
