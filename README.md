@@ -1,8 +1,27 @@
 # C123 Server
 
-The on-site server for canoe slalom timing. It reads Canoe123 (the live TCP feed and the XML results file), merges them into one model of the event, and serves that model to scoreboards and the penalty-check app over REST and one WebSocket, all on port 27123. It also hosts the operator's admin page.
+The on-site server for canoe slalom timing. It runs on a laptop at the venue, reads Canoe123 (the live TCP feed and the XML results file), merges them into one model of the event, and serves that model to the scoreboards and the penalty-check tablets over REST and one WebSocket, all on port 27123. It is the one place that interprets Canoe123 data: the clients show what it delivers. It also hosts the admin page the timekeeper uses to run it during a race.
 
-What a client reads and writes is the on-site contract, [`docs/arch/CONTRACTS.md`](docs/arch/CONTRACTS.md) section 7. This repository is the server side of it; the design behind it is in [`docs/arch`](docs/arch/README.md).
+> **Status: work in progress.** `main` is the rebuilt server and has not been released yet. Venues use the previous, race-proven line: the tagged releases up to v0.12.x (tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-server/tree/legacy-2026), branch `legacy/2026`) until the new line is released for the spring 2027 season. Progress: [Rebuild 2026/27 project board](https://github.com/orgs/OpenCanoeTiming/projects/3). Design and contract: [`docs/arch`](docs/arch/README.md).
+
+## How it fits with the other projects
+
+[OpenCanoeTiming](https://github.com/OpenCanoeTiming) is a set of open-source tools that work alongside Canoe123, the timing software used at canoe slalom races in Czechia.
+
+```text
+Canoe123 (timing software on the timing PC)
+   │  live TCP feed + XML results file
+   ▼
+c123-server              venue laptop: the single source of truth for the clients
+   ├──► c123-scoreboard      big screens and LED walls at the venue
+   ├──► c123-penalty-check   tablets for checking and correcting gate penalties
+   └──► c123-live-mini       public live results on the internet
+
+timing-design-system     shared styles for the server's admin page, penalty-check and the XML tools
+c123-xml-tools           standalone browser tools for Canoe123 XML files
+```
+
+What a client reads and writes is the on-site contract, [`docs/arch/CONTRACTS.md`](docs/arch/CONTRACTS.md) section 7; what each client has to do with it is [`docs/arch/CLIENT-OBLIGATIONS.md`](docs/arch/CLIENT-OBLIGATIONS.md). This repository is the server side.
 
 ## How it runs
 
@@ -15,7 +34,9 @@ What a client reads and writes is the on-site contract, [`docs/arch/CONTRACTS.md
 
 ## Install (Windows)
 
-Download `c123-server-setup-x.y.z.exe` from the [latest release](https://github.com/OpenCanoeTiming/c123-server/releases/latest), run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. On the last installer page you can tick **Open dashboard** (unchecked by default); the admin page is at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The new line ships as a Windows installer, `c123-server-setup-x.y.z.exe`. Run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. On the last installer page you can tick **Open dashboard** (unchecked by default); the admin page is at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Until the new line is released, the **Latest** release on the [Releases page](https://github.com/OpenCanoeTiming/c123-server/releases) is the legacy line. The **Preview build** pre-release is rebuilt from `main` after every merge; it is for testing, not for races.
 
 ## Run from source
 
@@ -73,11 +94,11 @@ npm run typecheck
 npm run lint
 ```
 
-`npm run dev:env -- --down` stops what it started. Its flags are described at the top of `scripts/dev-env.mjs`.
+`npm run dev:env -- --down` stops what it started. Its flags are described at the top of `scripts/dev-env.mjs`. How changes are made: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-- [docs/arch](docs/arch/README.md) - the design and the contract ([CONTRACTS.md](docs/arch/CONTRACTS.md), section 7 is what clients use)
+- [docs/arch](docs/arch/README.md) - the design and the contract ([CONTRACTS.md](docs/arch/CONTRACTS.md), section 7 is what clients use; [ARCHITECTURE.md](docs/arch/ARCHITECTURE.md), [CLIENT-OBLIGATIONS.md](docs/arch/CLIENT-OBLIGATIONS.md))
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) - operator runbook (first draft)
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - installer, data directory, upgrade
 - [docs/REST-API.md](docs/REST-API.md) - the operator routes outside the contract
@@ -85,6 +106,10 @@ npm run lint
 - [docs/XML-FORMAT.md](docs/XML-FORMAT.md), [docs/C123-PROTOCOL.md](docs/C123-PROTOCOL.md) - Canoe123 formats (being revised)
 - [docs/discovery-client.ts](docs/discovery-client.ts) - example client of `GET /api/discover`
 
+## Where this is going
+
+The first release of the new line is meant for the spring 2027 season and brings all the parts onto it: the scoreboard, the penalty-check app and the public live results, which the server will then feed on the live-ingest contract (`docs/arch/CONTRACTS.md` section 8). After that the work is hardening from race experience. Kayak Cross is a later goal and not part of the current rebuild.
+
 ## License
 
-MIT
+[MIT](LICENSE)
