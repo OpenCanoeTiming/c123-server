@@ -15,8 +15,7 @@ afterEach(disposeAll)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DOCS = ['README.md', 'docs/DEPLOYMENT.md', 'docs/REST-API.md', 'docs/CLIENT-CONFIG.md']
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-// written by #468 on its own branch; the link to it is checked once both are on main
-const LATER = ['docs/RUNBOOK.md']
+const LATER: string[] = []
 const DELETED = /\b(FileWatcher|XmlFileSource|ws-capture2?|UnifiedServer|AdminServer|LiveClient|ChecksStore|AppSettings)\b/
 
 interface Mention {
