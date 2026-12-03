@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.2.0...c123-contract-v0.3.0) (2026-12-03)
+
+
+### Features
+
+* **contract:** ship the tier-1 conformance vectors ([#498](https://github.com/OpenCanoeTiming/c123-server/issues/498)) ([8827e62](https://github.com/OpenCanoeTiming/c123-server/commit/8827e6227ea0f734a387d509dfc78270acf7e8ad))
+
 ## [0.2.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.1.0...c123-contract-v0.2.0) (2026-11-23)
 
 
