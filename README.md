@@ -2,7 +2,7 @@
 
 The on-site server for canoe slalom timing. It runs on a laptop at the venue, reads Canoe123 (the live TCP feed and the XML results file), merges them into one model of the event, and serves that model to the scoreboards and the penalty-check tablets over REST and one WebSocket, all on port 27123. It is the one place that interprets Canoe123 data: the clients show what it delivers. It also hosts the admin page the timekeeper uses to run it during a race.
 
-> **Status: work in progress.** `main` is the rebuilt server and has not been released yet. Venues use the previous, race-proven line: the tagged releases up to v0.12.x (tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-server/tree/legacy-2026), branch `legacy/2026`) until the new line is released for the spring 2027 season. Progress: [Rebuild 2026/27 project board](https://github.com/orgs/OpenCanoeTiming/projects/3). Design and contract: [`docs/arch`](docs/arch/README.md).
+> **Status: work in progress.** `main` is the rebuilt server and has not been released yet. Venues use the previous, race-proven line: the tagged releases up to v0.12.x (tag [`legacy-2026`](https://github.com/OpenCanoeTiming/c123-server/tree/legacy-2026), branch `legacy/2026`) until the new line is released for the spring 2027 season. Progress: [milestones](https://github.com/OpenCanoeTiming/c123-server/milestones). Design and contract: [`docs/arch`](docs/arch/README.md).
 
 ## How it fits with the other projects
 
