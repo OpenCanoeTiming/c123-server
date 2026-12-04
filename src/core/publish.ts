@@ -143,9 +143,7 @@ function ofPhase(s: CoreState, phaseId: string, asOf: string): Standing[] {
     });
     if (!duration) return;
     const categories = new Set(
-      inputs.flatMap((e) =>
-        e.placement !== null && e.ageCategoryId !== null && e.ageCategoryId !== undefined ? [e.ageCategoryId] : [],
-      ),
+      inputs.flatMap((e) => (e.ageCategoryId !== null && e.ageCategoryId !== undefined ? [e.ageCategoryId] : [])),
     );
     const prefix = `${kind}:${phaseId}/`;
     for (const key of s.standingKeys.get(phaseId) ?? [])
