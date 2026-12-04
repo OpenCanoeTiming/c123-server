@@ -105,3 +105,16 @@ describe('#271 N3: the snapshot CatRnk reaches the category check (CONTRACTS §5
     expect(dis(s)).toEqual([]);
   });
 });
+
+describe('#506: a category whose only entries are unplaced has its standing (CONTRACTS §5 step 1 as ruled by #505; jarni-so-odp K1M_BR1_19, entry 24066)', () => {
+  it('§5 step 1: a Phase whose only category-ZM entry is a DNS publishes phase:<id>/ZM listing that entry unplaced', () => {
+    const c = coreWith([]);
+    c.applyUnit(xmlSnapshotUnit([{ id: '24066.K1M', bib: '1', catId: 'ZM', status: 'DNS' }], 100, 95));
+    const all = stds(c, `phase:${RACE}/all`).at(-1);
+    expect(all, 'precondition: the class standing is published').toBeDefined();
+    expect(all!.entries.map((e) => [e['bib'], e['rank'], e['order']]), 'precondition: the entry is unplaced').toEqual([['1', null, null]]);
+    const cat = stds(c, `phase:${RACE}/ZM`).at(-1);
+    expect(cat, 'the category standing is published at its first entry').toBeDefined();
+    expect(cat!.entries.map((e) => [e['bib'], e['rank'], e['order']])).toEqual([['1', null, null]]);
+  });
+});
