@@ -692,6 +692,11 @@ and the run is raced again. Meanwhile, it looks as if the athlete never did that
   a TCP outage on site, or a quiet bridge on live. The value is never cleared by time, and it never
   runs on as if the athlete were still moving. On site, `SourceStatus.tcp` says why; on live,
   `oncourse.updated`'s `asOf` and the calendar's status do.
+  **On live, a read is not a receipt** (`RULINGS.md` R-31). A `running` value the live client got
+  from a read (the hydration, the re-read after a reconnect or after the host ends the stream,
+  §1.6, §8.4) is shown frozen and stale from the start, without an age, because the read cannot say
+  how old the value is. Only a `running` value received in a stream message ticks as above. On site
+  the rule is unchanged: the hydration counts as a receipt.
 - **`duration`:** a slalom run's own time, penalties and total. On a second run of a pair these are
   **run 2's own** figures: run 2's own time, and the sum of run 2's own gate cells as penalties.
   Upstream's `Pen` and `Total` on a second-run result row describe the *counting* run, so they are
@@ -1866,6 +1871,10 @@ organisers' events, running in parallel, each visibly carrying live results.
 - `live`: at least one push in the last 5 minutes (a named constant);
 - `past`: at least one push ever, but none in the last 5 minutes;
 - `upcoming`: none ever.
+
+**The live client shows no on-course display while the event's `status` is not `live`**
+(`RULINGS.md` R-31): the on-course set as last pushed stays in the store and in the on-course read,
+since nothing clears it by time, but it says nothing current once the pushes have stopped.
 
 `dateRange` spans the dates of the event's Phases, and is `null` while the event has none, which is
 every `upcoming` event (no push ever). `limit` defaults to 50, with a maximum of 200.
