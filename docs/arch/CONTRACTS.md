@@ -689,13 +689,13 @@ and the run is raced again. Meanwhile, it looks as if the athlete never did that
   then freezes the display at that value and shows it as stale. It never subtracts `observedAt`
   from its own clock. Age is shown the same way, from receipt; `observedAt` is displayed as a
   timestamp, not used in arithmetic against a different clock. The rule is the same on both tiers:
-  a TCP outage on site, or a quiet bridge on live. The value is never cleared by time, and it never
+  a TCP outage on site, or a quiet bridge on live (a value from a read on live: below). The value is never cleared by time, and it never
   runs on as if the athlete were still moving. On site, `SourceStatus.tcp` says why; on live,
   `oncourse.updated`'s `asOf` and the calendar's status do.
   **On live, a read is not a receipt** (`RULINGS.md` R-31). A `running` value the live client got
   from a read (the hydration, the re-read after a reconnect or after the host ends the stream,
   §1.6, §8.4) is shown frozen and stale from the start, without an age, because the read cannot say
-  how old the value is. Only a `running` value received in a stream message ticks as above. On site
+  how old the value is on the client's own clock. Only a `running` value received in a stream message ticks as above. On site
   the rule is unchanged: the hydration counts as a receipt.
 - **`duration`:** a slalom run's own time, penalties and total. On a second run of a pair these are
   **run 2's own** figures: run 2's own time, and the sum of run 2's own gate cells as penalties.
