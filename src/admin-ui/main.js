@@ -178,6 +178,82 @@ export function xmlResultView(status, body) {
   return { ok: false, error: text ?? `Unexpected response ${status}` };
 }
 
+// ---- Live panel (routes of #494: GET and PUT /api/admin/live; the state is `sources.live`) ----------------------------
+
+export const LIVE_PATH = '/api/admin/live';
+
+const LIVE_STATE_WORDS = {
+  connected: 'connected',
+  reconnecting: 'reconnecting',
+  unreachable: 'unreachable, will retry',
+  retrying: 'retrying after an error',
+  rejected: 'rejected: the key was refused (or the address is wrong)',
+  'not-configured': 'not configured',
+};
+
+/** Save the entry. The key goes only when one was typed: without it the server keeps the stored one. */
+export function liveSaveRequest({ url, apiKey, enabled }) {
+  const body = { url: String(url).trim(), enabled: !!enabled };
+  const key = String(apiKey ?? '').trim();
+  if (key !== '') body.apiKey = key;
+  return { method: 'PUT', path: LIVE_PATH, body };
+}
+
+/** The switch: the saved address and the new position, never a key. */
+export function liveSwitchRequest(setting, enabled) {
+  return { method: 'PUT', path: LIVE_PATH, body: { url: setting.url, enabled: !!enabled } };
+}
+
+export function liveFormError({ url, apiKey }, setting) {
+  if (String(url).trim() === '') return 'Please enter the address of the live service';
+  if (String(apiKey ?? '').trim() === '' && !setting.keySet) return 'Please enter the key';
+  return null;
+}
+
+/** What `GET /api/admin/live` (the entry) and `sources.live` (the state) said, as the panel shows it. */
+export function liveView(setting, live) {
+  const switchedOff = !!setting.url && !setting.enabled;
+  return {
+    url: setting.url ?? '',
+    keyText: setting.keySet ? 'set' : 'not set',
+    enabled: !!setting.enabled,
+    canSwitch: !!setting.url,
+    state: live.state,
+    stateText: switchedOff ? 'switched off' : (LIVE_STATE_WORDS[live.state] ?? String(live.state)),
+    tone: switchedOff ? 'neutral' : (TONES[live.state] ?? 'neutral'),
+    pending: String(live.pendingResources ?? 0),
+    lastAccepted: live.lastAcceptedAt ?? 'none',
+    lastError: live.lastError ? `${live.lastError.code} at ${live.lastError.at}` : 'none',
+  };
+}
+
+export function renderLiveBlock(view) {
+  const row = (label, id, value) => `<tr><th scope="row">${label}</th><td id="${id}">${escapeHtml(value)}</td></tr>`;
+  return `<div class="config-form"><label for="liveUrlInput" class="sr-only">Address of the live service</label>` +
+    `<input type="text" id="liveUrlInput" class="input" placeholder="Address of the live service" autocomplete="off" value="${escapeHtml(view.url)}">` +
+    `<label for="liveKeyInput" class="sr-only">Key</label>` +
+    `<input type="password" id="liveKeyInput" class="input" placeholder="${view.keyText === 'set' ? 'Key is set, type to replace' : 'Key'}" autocomplete="off">` +
+    `<button class="btn btn-primary" id="liveSave" type="button">Save</button></div>` +
+    `<label class="checkbox"><input type="checkbox" id="liveSwitch"${view.enabled ? ' checked' : ''}${view.canSwitch ? '' : ' disabled'}> Send to live</label>` +
+    `<table class="table" aria-label="Live state"><tbody>` +
+    row('Key', 'liveKeyState', view.keyText) +
+    `<tr><th scope="row">State</th><td><span class="badge badge-${view.tone}" id="liveState">${escapeHtml(view.stateText)}</span></td></tr>` +
+    row('Pending resources', 'livePending', view.pending) +
+    row('Last accepted push', 'liveLastAccepted', view.lastAccepted) +
+    row('Last error', 'liveLastError', view.lastError) +
+    `</tbody></table>`;
+}
+
+export function liveResultView(status, body) {
+  if (status >= 200 && status < 300) return { ok: true, error: null };
+  const e = body && body.error;
+  if (e && typeof e === 'object') {
+    const details = Array.isArray(e.details) ? e.details.map((d) => `${d.field}: ${d.issue}`).join('; ') : '';
+    return { ok: false, error: [e.message, details].filter(Boolean).join(': ') };
+  }
+  return { ok: false, error: `Request failed with status ${status}` };
+}
+
 // ---- XML mismatch banner (route of #460) -----------------------------------------------------------------------------
 
 export const MISMATCH_PATH = '/api/admin/xml-mismatch';
@@ -452,6 +528,7 @@ function startPage() {
       $('sourcesBody').innerHTML = renderSources(body);
     } catch { /* retried at the next tick */ }
     await refreshXml();
+    await refreshLive();
     await refreshMismatch();
   }
   let mismatch = null;
@@ -469,6 +546,50 @@ function startPage() {
     const view = mismatchView(mismatch, xmlConfig);
     if (view.redetect) await changeXml(view.redetect);
     await refreshMismatch();
+  });
+  // The Live block is refreshed with the sources and left alone while the operator is working in it.
+  let liveSetting = null;
+  let liveState = null;
+  function drawLive() {
+    if (!liveSetting || !liveState) return;
+    $('liveBlock').innerHTML = renderLiveBlock(liveView(liveSetting, liveState));
+  }
+  async function refreshLive() {
+    try {
+      const [s, src] = await Promise.all([call({ path: LIVE_PATH }), call({ path: '/api/sources' })]);
+      if (src.status === 200) liveState = src.body.live;
+      // no current event: nothing of the previous event stays on the panel
+      liveSetting = s.status === 200 ? s.body : { url: null, enabled: false, keySet: false, state: 'not-configured' };
+      if (!$('liveBlock').contains(document.activeElement)) drawLive();
+    } catch { /* retried at the next tick */ }
+  }
+  async function changeLive(req) {
+    const error = $('liveError');
+    try {
+      const { status, body } = await call(req);
+      const result = liveResultView(status, body);
+      error.textContent = result.error ?? '';
+      error.classList.toggle('hidden', result.ok);
+    } catch (e) {
+      error.textContent = `Request failed: ${e.message}`;
+      error.classList.remove('hidden');
+    }
+    await refreshLive();
+    drawLive();
+  }
+  $('liveBlock').addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('#liveSave')) return;
+    const form = { url: $('liveUrlInput').value, apiKey: $('liveKeyInput').value, enabled: $('liveSwitch').checked };
+    const refused = liveFormError(form, liveSetting);
+    if (refused) { $('liveError').textContent = refused; $('liveError').classList.remove('hidden'); return; }
+    changeLive(liveSaveRequest(form));
+  });
+  $('liveBlock').addEventListener('change', (event) => {
+    if (event.target.id !== 'liveSwitch' || !liveSetting?.url) return;
+    changeLive(liveSwitchRequest(liveSetting, event.target.checked));
+  });
+  $('liveBlock').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.target.id === 'liveUrlInput' || event.target.id === 'liveKeyInput')) { event.preventDefault(); $('liveSave').click(); }
   });
   // The XML block is refreshed with the sources and left alone while the operator is working in it.
   let xmlConfig = null;
