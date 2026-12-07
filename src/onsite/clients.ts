@@ -143,8 +143,7 @@ export async function openClients(opts: {
     const out: J = {};
     if (rec !== undefined)
       for (const k of PUSHED)
-        if (rec[k] != null)
-          out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : rec[k];
+        if (rec[k] != null) out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : rec[k];
     // the client's own value wins, else the default
     const assets: Record<string, string | null> = {};
     for (const k of ASSET_KEYS) {
