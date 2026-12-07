@@ -71,11 +71,11 @@ format is `CONFORMANCE-VECTORS.md` §1; the data is `vectors/tier1-conformance.j
 cover every invariant and every rule of INV-2, `provisional` in both upstream modes, run
 generations and §5's standing assembly.
 
-**What exists.** 121 vectors (`CONFORMANCE-VECTORS.md` §2). Each of `c123-server` and
+**What exists.** 122 vectors (`CONFORMANCE-VECTORS.md` §2). Each of `c123-server` and
 `live-mini-server` writes a thin adapter that feeds the vectors `CONFORMANCE-VECTORS.md` §1 assigns
-to it (115 and 24; 18 are in both) into its own merge function and asserts the result, so both
+to it (116 and 24; 18 are in both) into its own merge function and asserts the result, so both
 satisfy the same data-defined contract without either depending on the other's code.
-`c123-server`'s adapter runs its 115 against the real core in CI on every PR
+`c123-server`'s adapter runs its 116 against the real core in CI on every PR
 (`src/__tests__/conformance/`), with the expected-red ledger for test-first work
 (`CONFORMANCE-VECTORS.md` §2). `live-mini-server`'s runner is part of its migration and does not
 exist yet.

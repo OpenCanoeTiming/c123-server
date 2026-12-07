@@ -39,15 +39,15 @@ describe('the real vectors.test.ts in a child vitest (issue #200 rows 1, 2, 5; r
   const ids = serverVectors().map((v) => `vector ${v.id}`);
   const suite = (strict: boolean) => child(resolve(here, 'fixtures/suite-vitest.config.ts'), root, strict);
 
-  it('normal run: exactly the 115 server vectors, each one reads passed, exit 0', () => {
+  it('normal run: exactly the 116 server vectors, each one reads passed, exit 0', () => {
     const { exit, results } = suite(false);
     expect(results.map((r) => r.title).sort()).toEqual([...ids].sort());
-    expect(results.length).toBe(115);
+    expect(results.length).toBe(116);
     expect(results.filter((r) => r.status !== 'passed').map((r) => r.title)).toEqual([]);
     expect(exit).toBe(0);
   }, 120_000);
 
-  it('VECTORS_STRICT=1: exactly the 115 titles again, the ledger is ignored and empty: every vector reads passed, exit 0', () => {
+  it('VECTORS_STRICT=1: exactly the 116 titles again, the ledger is ignored and empty: every vector reads passed, exit 0', () => {
     // Strict mode shows the true state. The ledger is empty since M2 P3c: #305 took the three Cross time-trial leave vectors,
     // #382 the three Phase-removal ones, #271 the two category standing vectors.
     const listed = new Set(loadExpectedRed().map((id) => `vector ${id}`));

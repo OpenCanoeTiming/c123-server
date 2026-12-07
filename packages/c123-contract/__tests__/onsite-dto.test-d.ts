@@ -4,7 +4,7 @@
 import { expectTypeOf, test } from 'vitest'
 import type {
   Diagnostic, ErrorCode, ErrorEnvelope, Gate, GateCheck, GateFlag, Observed, StandingEntry,
-  Standing, WsMessage, WriteRequest, Attempt, Timestamp, Event, OnsiteEvent,
+  Standing, WsMessage, WriteRequest, Attempt, Timestamp, Event, OnsiteEvent, PenaltyWriteRequest,
 } from '../index.js'
 
 type Err = ErrorEnvelope['error']
@@ -143,4 +143,15 @@ test('null stays distinct from an absent key where the contract says so (§1.2, 
   // a known value of null is legal only where T allows it
   const nullable: Observed<number | null> = { state: 'known', value: null, observedAt: 'x', source: 'tcp', confidence: 'authoritative', provisional: false }
   void nullable
+})
+
+test('PenaltyWriteRequest: value null clears the gate, and the value key stays required (§7.3, §1.3; R-38)', () => {
+  // fails while the value set refuses null
+  expectTypeOf<null>().toExtend<PenaltyWriteRequest['value']>()
+  expectTypeOf<PenaltyWriteRequest['value']>().toEqualTypeOf<0 | 2 | 50 | null>()
+  const clear: PenaltyWriteRequest = { gate: 5, value: null }
+  void clear
+  // @ts-expect-error a body without value is no clear: null is not an absent key
+  const absent: PenaltyWriteRequest = { gate: 5 }
+  void absent
 })

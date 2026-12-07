@@ -6576,6 +6576,84 @@
       }
     },
     {
+      "id": "operator-write-clear-confirmed-by-blank-cell",
+      "invariant": "operator-write",
+      "description": "A clear is the penalty write with value null: a row states 2 on the gate, the operator write requests null, and the next row delivering the cell blank presents it as not judged and confirms the write (CONTRACTS §7.3, R-38).",
+      "given": [
+        {
+          "ingestSeq": 1,
+          "field": "gates",
+          "source": "tcp",
+          "kind": "result-row",
+          "observedAt": "2026-09-15T14:01:00.000Z",
+          "value": [
+            {
+              "number": 4,
+              "penalty": 2
+            }
+          ],
+          "confidence": "authoritative",
+          "judgingComplete": true,
+          "run": 1
+        },
+        {
+          "ingestSeq": 2,
+          "field": "gates",
+          "source": "operator-write",
+          "kind": "operator",
+          "observedAt": "2026-09-15T14:02:11.000Z",
+          "value": [
+            {
+              "number": 4,
+              "penalty": null
+            }
+          ],
+          "confidence": "authoritative",
+          "run": 1
+        },
+        {
+          "ingestSeq": 3,
+          "field": "gates",
+          "source": "tcp",
+          "kind": "result-row",
+          "observedAt": "2026-09-15T14:02:11.400Z",
+          "value": [
+            {
+              "number": 4,
+              "penalty": null
+            }
+          ],
+          "confidence": "authoritative",
+          "judgingComplete": false,
+          "run": 1
+        }
+      ],
+      "expect": {
+        "gates": {
+          "state": "known",
+          "value": [
+            {
+              "number": 4,
+              "penalty": null
+            }
+          ],
+          "source": "tcp"
+        },
+        "writeRequest": {
+          "status": "confirmed",
+          "confirmedValue": [
+            {
+              "number": 4,
+              "penalty": null
+            }
+          ]
+        }
+      },
+      "context": {
+        "attemptId": "K1M_BR1_6:9"
+      }
+    },
+    {
       "id": "live-classification-rows-replaced-whole",
       "invariant": "live-ingest",
       "description": "A classification push replaces the Phase's rows whole; the classification Standing is assembled from them as delivered and dated by the push's asOf.",
