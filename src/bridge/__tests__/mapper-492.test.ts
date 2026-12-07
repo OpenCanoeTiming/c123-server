@@ -106,7 +106,7 @@ describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L
     const courses = pushes(seen).filter((d) => d.key.startsWith('course:'));
     expect(courses.map((d) => d.key)).toEqual(['course:1', 'course:2']);
     const c1 = courses[0]!.body as CoursePut;
-    expect(Object.keys(c1).sort()).toEqual(['gates', 'sectorEndsAfterGate', 'splitsAfterGate']);
+    expect(Object.keys(c1).sort()).toEqual(['gates', 'layout', 'sectorEndsAfterGate', 'slots', 'splitsAfterGate']); // #496: captions not yet received
     expect(c1.gates).toHaveLength(19);
     expect(c1.sectorEndsAfterGate).toEqual([4, 8, 11, 14, 17, 19]);
   });
