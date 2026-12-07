@@ -1785,8 +1785,8 @@ the compound `(eventId, localId)`. An implementation that keys on a bare `classI
 
 ### 8.2 Identity provenance invariance
 
-`eventId` and `entryId` are opaque strings to this contract. Today the on-site bridge mints both. A
-future central registry could issue them. The shape of every endpoint below is the same either way
+`eventId` and `entryId` are opaque strings to this contract. Today live mints the `eventId` (§8.1) and
+the on-site bridge mints the `entryId`. A future central registry could issue them. The shape of every endpoint below is the same either way
 (`DECISIONS/ADR-006`).
 
 ### 8.3 Push — resource-based, Attempt-level
