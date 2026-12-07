@@ -33,10 +33,10 @@ export const ODP = {
    * does: gate 13 stated as `value`, Pen and Total following from it. A row that restated another run (a different Time) would be refused as a contradicted row
    * and never reach the echo rule (INV-2 rule 4).
    */
-  restate: (value: 0 | 2 | 50, ms: number): Unit => tcp(derived(R19.c4RowA, {
+  restate: (value: 0 | 2 | 50 | null, ms: number): Unit => tcp(derived(R19.c4RowA, {
     observedAt: new Date(ms).toISOString(),
-    edit: (d) => d.replace(/Gates="((?:...){12})(...)/, (_m, a) => `Gates="${a as string}${String(value).padStart(3, ' ')}`)
-      .replace(/ Pen="\d+"/, ` Pen="${value}"`).replace(/ Total="[^"]*"/, ` Total="${(81.62 + value).toFixed(2)}"`),
+    edit: (d) => d.replace(/Gates="((?:...){12})(...)/, (_m, a) => `Gates="${a as string}${String(value ?? '').padStart(3, ' ')}`) // null: the blank cell a clear leaves
+      .replace(/ Pen="\d+"/, ` Pen="${value ?? 0}"`).replace(/ Total="[^"]*"/, ` Total="${(81.62 + (value ?? 0)).toFixed(2)}"`),
   })),
   /**
    * Like `restate`, for the recorded snapshot\'s own run (Time 120.98, rank 60, the run an XML-only lifetime presents): a TCP row with only gate 13 changed to `value`.
@@ -87,7 +87,7 @@ export const ODP = {
   /** The recorded snapshot with bib 56 a team boat (`IsTeam` true): a derived case, the recorded text is otherwise unchanged. */
   teamXml: (): Unit => ({ kind: 'xml', rec: derived(R19.rcXml, { edit: (d) => d.replace('<IsTeam>false</IsTeam>', '<IsTeam>true</IsTeam>') }) }),
   /** The row an echo is: the presented run restated with gate 13 stated as `value`, received at `ms` (see `restate`). */
-  echo: (value: 0 | 2 | 50, ms: number): Unit => ODP.restate(value, ms),
+  echo: (value: 0 | 2 | 50 | null, ms: number): Unit => ODP.restate(value, ms),
   /** The re-run wizard\'s wipe: the row of bib 56 gone from the table (a start-list row with nothing stated). */
   wipe: (ms: number): Unit => tcp(derived(R19.c4RowB, {
     observedAt: new Date(ms).toISOString(),

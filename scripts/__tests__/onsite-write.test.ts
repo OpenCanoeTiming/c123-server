@@ -136,7 +136,7 @@ describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITE
     await sleep(300);
     const system = instance === 'main' ? 'Main' : 'Backup';
     const updates = (writeId: string): any[] => messages.filter((m) => m.type === 'write.updated' && m.write?.writeId === writeId).map((m) => m.write);
-    const write = async (key: string, gate: number, value: number): Promise<any> => {
+    const write = async (key: string, gate: number, value: number | null): Promise<any> => {
       const before = proxy.toPlayer();
       const res = await fetch(`${base}/api/attempts/${PHASE}/${BIB}/penalty`, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify({ gate, value }) });
       const text = await res.text();
@@ -147,7 +147,7 @@ describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITE
       expect(updates(body.writeId)[0], 'the first write.updated of the write').toMatchObject({ writeId: body.writeId, status: 'pending' });
       for (let i = 0; i < 60 && proxy.toPlayer() === before; i++) await sleep(100);
       expect(proxy.toPlayer().slice(before.length), 'the compact PenaltyCorrection, | terminated, addressed to the instance upstream states').toMatch(
-        new RegExp(`^<Canoe123 System="${system}"><PenaltyCorrection RaceId="${PHASE}" Bib="${BIB}" Gate="${gate}" Value="${value}" ?/></Canoe123>\\|$`));
+        new RegExp(`^<Canoe123 System="${system}"><PenaltyCorrection RaceId="${PHASE}" Bib="${BIB}" Gate="${gate}" Value="${value ?? ''}" ?/></Canoe123>\\|$`));
       return body;
     };
 
@@ -161,16 +161,29 @@ describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITE
     const confirmed = (await getJson(`/api/phases/${PHASE}/attempts`)).attempts.find((a: any) => a.attemptId === `${PHASE}:${BIB}`);
     expect(gatePenalty(confirmed, 1), 'the Attempt\'s gate holds the written value').toBe(2);
 
+    // a clear through the echo: the command carries Value="" and the player answers with a blank cell
+    const clear = await write('it-clear', 1, null);
+    for (let i = 0; i < 100 && !updates(clear.writeId).some((w) => w.status !== 'pending'); i++) await sleep(100);
+    expect((await status())?.writes, 'the player applied the clear').toMatchObject({ commands: 2, applied: 2, ignored: 0 });
+    expect(updates(clear.writeId).find((w) => w.status !== 'pending'), 'the blank cell resolves the clear').toMatchObject({ writeId: clear.writeId, status: 'confirmed', confirmedValue: { gate: 1, value: null } });
+    const cleared = (await getJson(`/api/phases/${PHASE}/attempts`)).attempts.find((a: any) => a.attemptId === `${PHASE}:${BIB}`);
+    expect(gatePenalty(cleared, 1), 'the Attempt\'s gate reads null').toBeNull();
+
     // echo off: the command is received and ignored; the write stays pending
     await fetch(`http://127.0.0.1:${controlPort}/echo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'off' }) });
     expect((await status())?.writes).toMatchObject({ echo: 'off' });
     const second = await write('it-2', 2, 50);
-    for (let i = 0; i < 100 && (await status())?.writes?.commands !== 2; i++) await sleep(100);
-    expect((await status())?.writes, 'the player received the command and ignored it').toMatchObject({ commands: 2, applied: 1, ignored: 1 });
+    for (let i = 0; i < 100 && (await status())?.writes?.commands !== 3; i++) await sleep(100);
+    expect((await status())?.writes, 'the player received the command and ignored it').toMatchObject({ commands: 3, applied: 2, ignored: 1 });
+    const secondClear = await write('it-3', 2, null);
+    for (let i = 0; i < 100 && (await status())?.writes?.commands !== 4; i++) await sleep(100);
+    expect((await status())?.writes, 'the clear was received and ignored').toMatchObject({ commands: 4, applied: 2, ignored: 2 });
     await sleep(12_000); // more than two snapshot polls (--xml-poll-seconds 5)
     ws.close();
     expect(updates(second.writeId).map((w) => w.status), 'no message resolves the write').toEqual(['pending']);
     expect((await getJson(`/api/writes/${second.writeId}`))).toMatchObject({ status: 'pending' });
+    expect(updates(secondClear.writeId).map((w) => w.status), 'a clear with the echo off stays pending').toEqual(['pending']);
+    expect((await getJson(`/api/writes/${secondClear.writeId}`))).toMatchObject({ status: 'pending', requestedValue: { gate: 2, value: null } });
     proc.kill('SIGTERM');
     player.kill('SIGKILL');
   }, 900_000);
