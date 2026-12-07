@@ -25,7 +25,6 @@ Setting a new `clientId` on a record moves the record, and its connected session
 | `showResults` | boolean | | Show results |
 | `scrollToFinished` | boolean | | Scroll to the finished athlete |
 | `browseAfterHighlight` | boolean | | Browse results after the highlight |
-| `custom` | object | string, number or boolean values | Free key-value parameters; a PUT merges them key by key |
 | `assets` | object | `logoUrl`, `partnerLogoUrl`, `footerImageUrl` | Images: an `http(s)` URL or a `data:image/...` URI; `null` clears one |
 | `clientId` | string | non-empty | The key the client should use (see above) |
 | `label` | string | non-empty | Operator's name for the client; server-managed, set by its own route |
