@@ -2220,7 +2220,12 @@ change it carries, also stores every `WriteRequest` and key that memory alone ho
 pushed, and a restart after it finds them.
 The command is one XML document on one line, the `Canoe123` envelope naming the
 connected instance and the correction element with the race id, bib, gate and value, followed by
-the stream's message terminator; whitespace inside the element is not a contract item.
+the stream's message terminator; whitespace inside the element is not a contract item. **A clear**
+(`value: null`, CONTRACTS §7.3) is the same correction command with the value attribute present and
+empty (`Value=""`), as the legacy line sent it: never `0`, which judges the gate clean, and never
+the attribute omitted. Canoe123 then holds no penalty on the gate, and its next results row carries
+the gate's cell blank, which parses as `null` (§4.6) and is the echo §6 compares with the requested
+`null`.
 
 ### 11.19 Addressing the connected instance (from CONTRACTS section 7.3)
 

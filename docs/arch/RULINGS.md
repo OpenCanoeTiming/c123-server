@@ -38,6 +38,7 @@ A row is cited by its id, R-n.
 | id | date | ruling | where it is applied |
 |---|---|---|---|
 | R-13 | 2026-11-11 | A pending write whose result was deleted resolves `mismatched`, to be revisited with the penalty-check operators in M4 (c123-penalty-check#169). | CONTRACTS §4 INV-2 rule 4 |
+| R-38 | 2026-12-06 | The judges' tablet can again cancel a penalty entered by mistake, which is not the same as setting the gate to 0; now, not after the Jarní slalom (2026-12-07). It does what the legacy line did: the one penalty write with `value: null`, sent to Canoe123 as the correction command with an empty value, on the Attempts a correction may target. | CONTRACTS §7.3; DERIVATIONS §11.18; CLIENT-OBLIGATIONS c123-penalty-check; c123-server#511, #521; c123-penalty-check#194 |
 
 ## Durability
 

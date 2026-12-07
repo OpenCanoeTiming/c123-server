@@ -1614,12 +1614,27 @@ cleared by the operator in Canoe123. *Upstream's status command: `DERIVATIONS.md
 
 | Method & path | Body | First response | Retry (same key) | Error |
 |---|---|---|---|---|
-| `POST /api/attempts/{phaseId}/{bib}/penalty` | `{ "gate": number, "value": 0\|2\|50 }` | `202`, `Location: /api/writes/{writeId}`, body = `WriteRequest{status:'pending'}` | `200`, current `WriteRequest` | `404 attempt-not-found`; `400 validation-failed` (`value` not in `{0,2,50}`; `gate` outside the Phase's course gates; or the course not configured); `409 write-not-possible` with `reason: 'run-not-closed'`, `'team-boat'`, `'cross'` or `'upstream-disconnected'` (below) |
+| `POST /api/attempts/{phaseId}/{bib}/penalty` | `{ "gate": number, "value": 0\|2\|50\|null }` | `202`, `Location: /api/writes/{writeId}`, body = `WriteRequest{status:'pending'}` | `200`, current `WriteRequest` | `404 attempt-not-found`; `400 validation-failed` (`value` absent or not in `{0,2,50,null}`; `gate` outside the Phase's course gates; or the course not configured); `409 write-not-possible` with `reason: 'run-not-closed'`, `'team-boat'`, `'cross'` or `'upstream-disconnected'` (below) |
 | `GET /api/writes/{writeId}` | — | `200 WriteRequest` | — | `404 write-not-found` |
 
 ```ts
-type PenaltyWriteRequest = { gate: number; value: 0 | 2 | 50 }
+type PenaltyWriteRequest = { gate: number; value: 0 | 2 | 50 | null }
 ```
+
+**`value: null` clears the gate: the penalty entered there is cancelled, and the gate reads as not
+judged** (maintainer, 2026-12-06 and 2026-12-07; `RULINGS.md` R-38). A clear is not a write of `0`:
+`0` judges the gate clean, `null` leaves it unjudged (§1.3). It is the same one write, not a write
+of its own: the same route, `Idempotency-Key`, order of refusal, `202` and `200`, offered on the
+same Attempts as a correction and refused for the same reasons; `target.field` stays
+`'gate-penalty'` and `requestedValue` is `{ gate, value: null }`. The `value` key must be present: a
+body without it is `400 validation-failed`, since an absent key is no `null` here. While pending,
+the gate presents `penalty: null` under INV-2 rule 4 (§4); upstream's penalty sum and total move
+only with its own row, as for any correction. The life of the `WriteRequest` is §2.9's: `confirmed`
+with `confirmedValue: { gate, value: null }` when a row of the same generation carries the gate's
+cell blank in a `known` `gates`; `mismatched` with the other value when the cell arrives changed to
+one; `pending` while the old value is only delivered again; a retraction resolves it `mismatched`
+without `confirmedValue`, as any write. The server deletes no check and resolves no flag on the
+gate: a check's `status` follows the presented `null` (§2.10), and an open flag stays open.
 
 **Penalty-check writes only finished runs, never for an athlete on course** (maintainer, 2026-09-25,
 binding). The only upstream write command in this contract is the **correction command**, which
