@@ -104,7 +104,7 @@ No need to uninstall first. There is no update check; look at the [Releases](htt
 
 ### Back to the legacy release
 
-Venues that ran the legacy line use the tag `legacy-2026`. Quit the server, uninstall it (the data directory stays), and install the legacy release `legacy-2026` from the Releases page; it reads its own `settings.json` and is unaffected. The rehearsed checklist is the runbook's, not this page's.
+Venues that ran the legacy line use its newest release, `v0.12.2` (the git tag `legacy-2026` marks the legacy source; no release carries that name). Quit the server, uninstall it (the data directory stays), and install the `c123-server-setup-0.12.2.exe` asset of the `v0.12.2` release from the Releases page; it reads its own `settings.json` and is unaffected. The rehearsed checklist is the runbook's, not this page's.
 
 ## Uninstalling
 

@@ -145,8 +145,8 @@ jobs:
           ## Installation
           1. Download the `c123-server-setup-*.exe` asset below.
           2. Run it — UAC will prompt for admin privileges.
-          3. The admin dashboard opens automatically at http://localhost:27123.
-          4. The `C123Server` Windows service is registered and started.
+          3. On the last page you can tick **Open dashboard** (unchecked by default); the admin dashboard is at http://localhost:27123.
+          4. C123 Server is a tray application: start it from the Start Menu (**C123 Server**).
 
           ## Uninstall
           Settings → Apps → C123 Server → Uninstall.
