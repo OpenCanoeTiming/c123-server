@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.3.0...c123-contract-v0.4.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **contract:** events on live: creating them, keys, name, details, image and state; a Course's layout ([#519](https://github.com/OpenCanoeTiming/c123-server/issues/519))
+
+### Features
+
+* **contract:** events on live: creating them, keys, name, details, image and state; a Course's layout ([#519](https://github.com/OpenCanoeTiming/c123-server/issues/519)) ([3e350ab](https://github.com/OpenCanoeTiming/c123-server/commit/3e350abcfed439b814a64b15e0907569bd1a8e13))
+
 ## [0.3.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.2.0...c123-contract-v0.3.0) (2026-12-03)
 
 
