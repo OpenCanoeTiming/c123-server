@@ -11,7 +11,7 @@ that isn't has been cut.
 
 ```
 Organiser (cloud tenant only)
-  └─ Event (bridge- or, later, registry-assigned; stable across days and file layouts)
+  └─ Event (bridge- or, later, registry-assigned; one per timing XML file)
        ├─ Course (layout string; referenced by Phases)
        └─ Class (Canoe123 class, e.g. K1M; carries `discipline` and its age categories)
             ├─ Entry (one athlete, crew or team; 1..N members; keyed by Canoe123's `Id`, opaque)
@@ -302,22 +302,25 @@ Four Kayak Cross competitors on course at once, one heat of one Phase.
 
 ### E — The multi-day event, in either file layout
 
-Saturday: the operator starts c123-server. The on-site process mints an `eventId` for the weekend and keeps it in its data dir across restarts (c123-server#330). Each Phase
-gets its own `date` at first observation. Pushes go to live-mini under that `eventId`.
+Saturday: the operator starts c123-server. The on-site process mints an `eventId` for the first file's event and keeps it in its data dir across restarts (c123-server#330). Each Phase
+gets its own `date` at first observation. Pushes go to live-mini under that `eventId`. One timing XML file is one event (`RULINGS.md` R-32).
 
 - **One file for the whole weekend** (seen in every multi-day recording). Saturday's snapshot already
-  holds Sunday's races and start lists. Sunday's Phases simply have Sunday's date. The operator does
-  nothing.
+  holds Sunday's races and start lists. Sunday's Phases simply have Sunday's date, under the same
+  event. The operator does nothing.
 - **One file per race day** (the maintainer's own preference). On Sunday the operator points Canoe123
-  at a new file. The upstream event id in the snapshot changes, and the operational continuity check
-  notices. That check is the successor to `EVIDENCE.md` Exhibit 7's fingerprints. It uses that id as
-  an input, never as identity, and it **does not reset `eventId`**. Sunday's Phases get Sunday's date
-  under the same event. The operator does nothing.
-- **Either way, the spectator sees one calendar entry**, with results grouped by Phase date.
-- **Starting a genuinely different competition** on the same laptop needs one deliberate action in the
-  admin UI. That is never inferred from data.
-- **Nothing assumes either layout.** Day grouping comes only from Phase dates, never from the event's
-  own date range, which is operator-entered and was a day off at one recorded event.
+  at a new file and starts a new event in the admin UI ("start a new event"). The new event has its
+  own `eventId`, its own live event and its own token. The first day keeps its results under the first
+  event. Nothing is inferred from the changed file: the upstream event id in the snapshot is never an
+  identity, and a new file read under the running event is not a supported layout, because a race its
+  schedule does not name is removed (CONTRACTS §9.10). Nothing is built for several files in one
+  event (c123-live-mini#278).
+- **The spectator sees one calendar entry per file:** one for the whole-weekend file, one per day with
+  a file per day. Within an entry, results are grouped by Phase date.
+- **Starting a genuinely different competition** on the same laptop needs the same deliberate action
+  in the admin UI. That is never inferred from data.
+- **Nothing assumes the layout inside an event.** Day grouping comes only from Phase dates, never from
+  the event's own date range, which is operator-entered and was a day off at one recorded event.
 
 ### F — The re-run
 
