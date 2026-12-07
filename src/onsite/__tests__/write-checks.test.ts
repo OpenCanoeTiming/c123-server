@@ -55,6 +55,26 @@ describe('row 10: gate checks over REST (CONTRACTS §7.4)', () => {
     expect((await checksOf(env)).checks).toHaveLength(1);
   });
 
+  it('contract §7.3/§2.10 (R-38): a verified check on a gate the operator clears is pushed stale in the unit that presents null; the server deletes no check', async () => {
+    const { env } = await odp();
+    const checked = await put(env, CHECK(ODP.gate), {});
+    expect(checked.body).toMatchObject({ valueAtCheck: ODP.penaltyInXml, status: 'verified' });
+    const ws = await openWs(env);
+    await ws.barrier(); ws.take();
+    const w = await post(env, `/api/attempts/${ODP.phaseId}/56/penalty`, { gate: ODP.gate, value: null }, K('c1'));
+    expect(w.status).toBe(202);
+    await ws.barrier();
+    const got = ws.take();
+    const a = got.find((m) => m.type === 'attempt.updated')!;
+    const c = got.find((m) => m.type === 'check.updated');
+    expect(c, 'the check is pushed in the same unit as the null cell').toMatchObject({ attemptId: AID, gate: ODP.gate, check: { status: 'stale', valueAtCheck: ODP.penaltyInXml } });
+    expect(got.map((m) => m.seq).sort((x, y) => x - y), 'one unit: the check follows the cell in consecutive seqs').toEqual(Array.from({ length: got.length }, (_x, i) => a.seq + i));
+    expect(c!.seq).toBeGreaterThan(a.seq);
+    expect(await pen(env)).toBeNull();
+    expect((await checksOf(env)).checks).toHaveLength(1);
+    expect((await checksOf(env)).checks[0].status).toBe('stale');
+  });
+
   it('contract §7.4: DELETE …/checks/{gate} is 204 whether or not a check existed; the check is gone and check.updated carries check null', async () => {
     const { env } = await odp();
     const ws = await openWs(env);

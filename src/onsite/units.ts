@@ -182,7 +182,7 @@ async function adoptPending(cx: OnsiteContext): Promise<void> {
       cx,
       ws.map((w) => {
         const t = w['target'] as { run: number };
-        const v = w['requestedValue'] as { gate: number; value: number };
+        const v = w['requestedValue'] as { gate: number; value: number | null };
         return {
           ingestSeq: 0,
           attemptId: aid,

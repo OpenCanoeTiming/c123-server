@@ -156,12 +156,12 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     else {
       if (typeof b['gate'] !== 'number' || !Number.isInteger(b['gate']))
         issues.push({ field: 'gate', issue: 'must be an integer' });
-      if (b['value'] !== 0 && b['value'] !== 2 && b['value'] !== 50)
-        issues.push({ field: 'value', issue: 'must be 0, 2 or 50' });
+      if (!('value' in b) || (b['value'] !== null && b['value'] !== 0 && b['value'] !== 2 && b['value'] !== 50))
+        issues.push({ field: 'value', issue: 'must be 0, 2, 50 or null' });
     }
     if (issues.length > 0) return invalid(issues);
     const gate = (b as { gate: number }).gate;
-    const value = (b as { value: number }).value;
+    const value = (b as { value: 0 | 2 | 50 | null }).value;
     const outside = gateIssue(aid, gate);
     if (outside !== undefined) return invalid([outside]);
     if (cx.core.oncourse().attemptIds.includes(aid))

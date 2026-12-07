@@ -182,7 +182,7 @@ export function penaltyCorrectionCommand(c: {
   raceId: string;
   bib: string;
   gate: number;
-  value: number;
+  value: number | null;
 }): string {
-  return `<Canoe123 System="${c.system}"><PenaltyCorrection RaceId="${escapeAttr(c.raceId)}" Bib="${escapeAttr(c.bib)}" Gate="${c.gate}" Value="${c.value}" /></Canoe123>|`;
+  return `<Canoe123 System="${c.system}"><PenaltyCorrection RaceId="${escapeAttr(c.raceId)}" Bib="${escapeAttr(c.bib)}" Gate="${c.gate}" Value="${c.value ?? ''}" /></Canoe123>|`;
 }

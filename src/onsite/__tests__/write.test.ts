@@ -32,6 +32,7 @@ const KEY = (k: string): Record<string, string> => ({ 'Idempotency-Key': k });
 // `key: null` sends no Idempotency-Key header; `undefined` would take the default and send `k1`
 const write = (env: Env, body: unknown, key: string | null = 'k1', path = PATH): ReturnType<typeof post> => post(env, path, body, key === null ? {} : KEY(key));
 const GOOD = { gate: ODP.gate, value: 50 };
+const CLEAR = { gate: ODP.gate, value: null };
 
 /** The recorded stream through the closure of the run: bib 56 has finished and has left the on-course set. */
 async function closedRun(over: { xmlRec?: Parameters<typeof feed>[1]; recordedOrder?: boolean } = {}): Promise<Env> {
@@ -108,7 +109,7 @@ describe('row 3: validation (CONTRACTS §7.3, §1.4)', () => {
   it('contract §7.3: value outside {0, 2, 50}, a non-integer or mistyped gate, a gate outside the course, an unreadable body: 400 validation-failed with details [{field, issue}]; nothing is sent upstream', async () => {
     const env = await closedRun();
     const check = errorSchema();
-    for (const body of [{ gate: ODP.gate, value: 7 }, { gate: ODP.gate, value: '2' }, { gate: ODP.gate, value: null }, { gate: ODP.gate }, { value: 2 }, { gate: 99, value: 2 }, { gate: 0, value: 2 }, { gate: 1.5, value: 2 }, { gate: '13', value: 2 }, 'not json', []]) {
+    for (const body of [{ gate: ODP.gate, value: 7 }, { gate: ODP.gate, value: '2' }, { gate: ODP.gate, value: 'null' }, { gate: ODP.gate }, { value: 2 }, { gate: 99, value: 2 }, { gate: 0, value: 2 }, { gate: 1.5, value: 2 }, { gate: '13', value: 2 }, 'not json', []]) {
       const r = await write(env, body);
       expect(r.status, JSON.stringify(body)).toBe(400);
       expect(r.body.error.code).toBe('validation-failed');
@@ -116,6 +117,18 @@ describe('row 3: validation (CONTRACTS §7.3, §1.4)', () => {
       for (const d of r.body.error.details as J[]) { expect(typeof d.field).toBe('string'); expect(typeof d.issue).toBe('string'); }
     }
     expect(sent(env)).toEqual([]);
+  });
+
+  it('contract §7.3 (R-38): value null is a clear: 202, requestedValue { gate, value: null }; a body without the value key is 400 validation-failed naming value (an absent key is no null)', async () => {
+    const env = await closedRun();
+    const r = await write(env, CLEAR);
+    expect(r.status).toBe(202);
+    expect(r.body).toMatchObject({ requestedValue: { gate: ODP.gate, value: null }, status: 'pending', target: { field: 'gate-penalty' } });
+    const bad = await write(env, { gate: ODP.gate }, 'k2');
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe('validation-failed');
+    expect(bad.body.error.details.map((d: J) => d.field)).toContain('value');
+    expect(sent(env), 'only the clear was sent').toHaveLength(1);
   });
 
   it('contract §7.3: a missing Idempotency-Key is 400 validation-failed; nothing is sent', async () => {
@@ -862,4 +875,109 @@ describe('row 13 (#300 N4, DA ruling item 13): no "no run yet" refusal; an Attem
     await setInstance(env, 'Main');
     await expectAdmitted(env);
   });
+});
+
+describe('a clear: value null (CONTRACTS §7.3, §2.9, R-38)', () => {
+  const status = async (env: Env, id: string): Promise<J> => (await get(env, `/api/writes/${id}`)).body;
+  const lastWrite = (ws: { messages: J[] }): J => [...ws.messages].reverse().find((m) => m.type === 'write.updated')!.write;
+
+  it('the command is the correction command with the attribute Value present and empty, otherwise as for a value', async () => {
+    const env = await closedRun();
+    await setInstance(env, 'Main');
+    const r = await write(env, CLEAR);
+    expect(r.status).toBe(202);
+    expect(sent(env)).toHaveLength(1);
+    const c = cmd(sent(env)[0]!);
+    expect(sent(env)[0]).toContain(' Value=""');
+    expect(c.element).toBe('PenaltyCorrection');
+    expect(c.attrs).toEqual({ RaceId: ODP.phaseId, Bib: '56', Gate: String(ODP.gate), Value: '' });
+    expect(c.system).toBe('Main');
+  });
+
+  it('the creating step: the optimistic cell is null (not 0), provisional, source operator-write, pushed in the same unit as the WriteRequest', async () => {
+    const env = await closedRun();
+    const ws = await openWs(env);
+    await ws.barrier(); ws.take();
+    const r = await write(env, CLEAR);
+    await ws.barrier();
+    const got = ws.take();
+    const a = got.find((m) => m.type === 'attempt.updated' && m.attemptId === ODP.attemptId)!;
+    const w = got.find((m) => m.type === 'write.updated')!;
+    expect(w.write).toEqual(r.body);
+    expect(a, 'the optimistic cell is pushed').toBeDefined();
+    expect(a.fields.gates).toMatchObject({ state: 'known', source: 'operator-write', provisional: true });
+    expect(a.fields.gates.value.find((g: J) => g.number === ODP.gate).penalty).toBeNull();
+    expect(Math.abs(a.seq - w.seq), 'one unit').toBe(1);
+    const client = modelFrom(ws.messages);
+    expect(view(client)['attempts'].find((x: J) => x.attemptId === ODP.attemptId).gates).toEqual((await hydrate(env)).model.attempts.get(ODP.attemptId)!['gates']);
+  });
+
+  it('§9.7: a second clear of a gate whose clear is still pending pushes its WriteRequest alone', async () => {
+    const env = await closedRun();
+    await write(env, CLEAR, 'k1');
+    const ws = await openWs(env);
+    await ws.barrier(); ws.take();
+    const second = await write(env, CLEAR, 'k2');
+    expect(second.status).toBe(202);
+    await ws.barrier();
+    const got = ws.take();
+    expect(got.map((m) => m.type)).toEqual(['write.updated']);
+    expect(got[0]!.write).toEqual(second.body);
+  });
+
+  it('a row with the blank cell confirms it: confirmedValue { gate, value: null }, confirmedAt, pushed as write.updated', async () => {
+    const env = await closedRun();
+    const ws = await openWs(env);
+    const r = await write(env, CLEAR);
+    await feed(env, ODP.echo(null, env.clock.now() + 1000));
+    await ws.barrier();
+    const w = await status(env, r.body.writeId);
+    expect(w.status).toBe('confirmed');
+    expect(w.confirmedValue).toEqual({ gate: ODP.gate, value: null });
+    expect(w.confirmedAt).toEqual(expect.any(String));
+    expect(lastWrite(ws)).toEqual(w);
+    const a = (await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === ODP.attemptId);
+    expect(a.gates.value.find((g: J) => g.number === ODP.gate).penalty).toBeNull();
+  });
+
+  it('a re-delivery of the old value (2) leaves it pending, with no push; a row stating another value resolves it mismatched with it', async () => {
+    const env = await closedRun();
+    const ws = await openWs(env);
+    const r = await write(env, CLEAR);
+    await ws.barrier(); ws.take();
+    await feed(env, ODP.echo(2, env.clock.now() + 1000));
+    await ws.barrier();
+    expect((await status(env, r.body.writeId)).status).toBe('pending');
+    expect(ws.take().filter((m) => m.type === 'write.updated')).toEqual([]);
+    await feed(env, ODP.echo(0, env.clock.now() + 2000));
+    await ws.barrier();
+    const w = await status(env, r.body.writeId);
+    expect(w.status).toBe('mismatched');
+    expect(w.confirmedValue).toEqual({ gate: ODP.gate, value: 0 });
+  });
+
+  for (const kind of ['stop', 'kill'] as const) {
+    it(`a pending clear survives a ${kind} with its null (not 0, not a correction) and resumes waiting: the blank row then confirms it`, async () => {
+      const env1 = await closedRun();
+      await setInstance(env1, 'Main');
+      const first = await write(env1, CLEAR, 'durable-key');
+      expect(first.status).toBe(202);
+      let fs2 = env1.fs;
+      if (kind === 'stop') await env1.h.stop();
+      else { fs2 = env1.fs.afterKill(); env1.h.kill(); }
+      const env2 = await boot({ startAt: ODP.startAt, eventDate: ODP.day, fs: fs2, clock: virtualClock(env1.clock.now() + 60_000) });
+      const g = await get(env2, `/api/writes/${first.body.writeId as string}`);
+      expect(g.body).toEqual(first.body);
+      expect(g.body.requestedValue).toEqual({ gate: ODP.gate, value: null });
+      await setInstance(env2, 'Main');
+      for (const u of ODP.unitsXmlFirst()) await feed(env2, u);
+      await feed(env2, ODP.emptyAt(env2.clock.now() + 1000));
+      const a = (await get(env2, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === ODP.attemptId);
+      expect(a.gates.value.find((c: J) => c.number === ODP.gate).penalty, 'the resumed write presents null').toBeNull();
+      await feed(env2, ODP.echo(null, env2.clock.now() + 1000));
+      const w = (await get(env2, `/api/writes/${first.body.writeId as string}`)).body;
+      expect(w.status).toBe('confirmed');
+      expect(w.confirmedValue).toEqual({ gate: ODP.gate, value: null });
+    });
+  }
 });
