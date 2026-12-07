@@ -31,7 +31,6 @@ interface Record_ extends J {
   showResults?: boolean;
   scrollToFinished?: boolean;
   browseAfterHighlight?: boolean;
-  custom?: Record<string, string | number | boolean>;
   label?: string;
   lastSeen?: string;
   clientId?: string;
@@ -47,7 +46,6 @@ const PUSHED = [
   'showResults',
   'scrollToFinished',
   'browseAfterHighlight',
-  'custom',
   'label',
   'clientId',
 ] as const;
@@ -108,7 +106,11 @@ export async function openClients(opts: {
         raw.clients === null
       )
         throw new Error('not a version 1 clients file');
-      for (const [k, v] of Object.entries(raw.clients)) records.set(k, v as Record_);
+      for (const [k, v] of Object.entries(raw.clients)) {
+        const rec = { ...(v as Record_) };
+        delete rec['custom']; // a map written by an earlier version is dropped
+        records.set(k, rec);
+      }
       const d = raw.defaultAssets as Record<string, unknown> | null | undefined;
       if (typeof d === 'object' && d !== null)
         for (const k of ASSET_KEYS) if (typeof d[k] === 'string') defaults[k] = d[k] as string;
@@ -142,7 +144,7 @@ export async function openClients(opts: {
     if (rec !== undefined)
       for (const k of PUSHED)
         if (rec[k] != null)
-          out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : k === 'custom' ? { ...rec.custom } : rec[k];
+          out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : rec[k];
     // the client's own value wins, else the default
     const assets: Record<string, string | null> = {};
     for (const k of ASSET_KEYS) {
@@ -207,10 +209,10 @@ export async function openClients(opts: {
       });
   });
 
-  // ---- merge of a PUT body into a record: custom and assets merge key by key, a null asset clears it
+  // ---- merge of a PUT body into a record: assets merge key by key, a null asset clears it
   const merge = (existing: Record_ | undefined, patch: Record_): Record_ => {
     const merged: Record_ = { ...existing, ...patch };
-    if (patch.custom !== undefined) merged.custom = { ...existing?.custom, ...patch.custom };
+    delete merged['custom'];
     if (patch.assets !== undefined) {
       const assets = { ...existing?.assets, ...patch.assets };
       for (const k of ASSET_KEYS) if (assets[k] === null) delete assets[k];
@@ -245,7 +247,6 @@ export async function openClients(opts: {
               showResults: rec.showResults,
               scrollToFinished: rec.scrollToFinished,
               browseAfterHighlight: rec.browseAfterHighlight,
-              custom: rec.custom,
               clientId: rec.clientId,
               assets: rec.assets,
             },
