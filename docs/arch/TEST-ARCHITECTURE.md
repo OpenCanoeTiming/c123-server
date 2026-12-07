@@ -39,8 +39,8 @@ Testing follows `ARCHITECTURE.md` §2: the server owns any decision whose wrong 
   *ingest sequence*, ordered by INV-6 independently of wall-clock time. Given the same ordered
   inputs, it produces the same outputs.
 - **Some domain-layer facts are also a function of wall-clock *now* at read time.**
-  `CONTRACTS.md` §8.4's calendar `status` is the instance: `live`/`upcoming`/`past` depends on
-  whether a push arrived within 5 minutes of *now*. §3.1 covers it.
+  `CONTRACTS.md` §8.4's calendar `receiving` is the instance: it depends on whether a results push
+  arrived within 5 minutes of *now*. §3.1 covers it.
 - **The presentation layer** (`c123-scoreboard`, `c123-penalty-check`, `c123-live-mini`'s client) is
   a function of *a sequence of domain states plus elapsed time*: auto-scroll, highlight duration,
   grace periods before eviction, the departing timeout, how long a Kayak Cross heat stays shown.
@@ -80,9 +80,9 @@ satisfy the same data-defined contract without either depending on the other's c
 (`CONFORMANCE-VECTORS.md` §2). `live-mini-server`'s runner is part of its migration and does not
 exist yet.
 
-**Time-windowed reads: a second class of vector.** The calendar `status` is not a merge decision,
+**Time-windowed reads: a second class of vector.** The calendar `receiving` is not a merge decision,
 but it is as isolable: given fixed push timestamps and an injected "now", assert the derived
-`status` just under, exactly at and just over the 5-minute boundary, with no real clock and no
+`receiving` just under, exactly at and just over the 5-minute boundary, with no real clock and no
 recording. `live-mini-server`'s calendar computation reads "now" through an injected `Clock` (§5),
 never `Date.now()`. These vectors belong in this tier, beside the merge vectors. None is written
 yet; they are part of `live-mini-server`'s migration.
@@ -977,7 +977,7 @@ migration's definition of done:
 The fake `Clock` is not a global fake-timer patch.
 
 **On the server side, the same interface and the same discipline:** §3.1's time-windowed reads (the
-live-ingest calendar's `status`) need "now" to be injectable, because a test of "just under the
+live-ingest calendar's `receiving`) need "now" to be injectable, because a test of "just under the
 5-minute window" against "just over it" cannot wait 5 real minutes. `live-mini-server`'s calendar
 computation depends on this `Clock`, not on `Date.now()`.
 

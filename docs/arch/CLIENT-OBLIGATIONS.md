@@ -239,13 +239,15 @@ are the lines below.
 - [ ] Assemble standings as c123-server does, from the pushed `placement` and `ageCategoryId`, without the category-rank check and without the order-anomaly check; rank nothing; publish an age-category standing for each `ageCategoryId` the standing's entries carry, placed or unplaced, never for each id of `Class.ageCategories` (CONTRACTS §5 step 1); in an age-category standing number the placed entries by their position in class order and list the category's unplaced entries after them with `rank: null` (CONTRACTS §5 step 4); emit `standing.updated` only when the standing's serialised form changed, never for a running athlete's ticks (CONTRACTS §5, §8, §8.3; ADR-012; ADR-017).
 - [ ] Set each Standing's `asOf` to the ingest time of the latest observation behind any of its entries (CONTRACTS §5).
 - [ ] Accept `PUT /ingest/v2/phases/{phaseId}/classification` for a Phase of `kind: 'classification'`, replace its rows whole (`decidedIn: string | null`, relayed as pushed), assemble the `classification` Standing from them as delivered and emit `standing.updated`; refuse Attempts on a classification Phase, classifications pushed as Attempts, and `rows: []` (`400 validation-failed`: an emptied classification is never shown; the bridge keeps the last built Standing and never sends one) (CONTRACTS §2.4, §5, §8.3, §8.6; DERIVATIONS §4.10).
-- [ ] Recompute nothing else: retire `EventLifecycleService`'s independent judgement, the independent ranking and the second XML parser (ARCHITECTURE §3; CONTRACTS §8).
+- [ ] Recompute nothing else: retire `EventLifecycleService`'s independent judgement (the event's state follows only the rule of CONTRACTS §8.3), the independent ranking and the second XML parser (ARCHITECTURE §3; CONTRACTS §8, §8.3).
 - [ ] Store a second run's `outcome`, which is run 2's own, and its `pairTotal` and `countingRun` as pushed; never recombine the runs (CONTRACTS §2.6, §8).
 - [ ] Keep its own `seq` counter: one per server, strictly increasing, persisted, never regressing across a restart (CONTRACTS §1.6).
 
 **Authentication and tenancy**
-- [ ] Resolve `X-API-Key` to exactly one `(organiserId, eventId)`; the key is the scope, and no request names its event by a client-supplied id (CONTRACTS §8.1).
-- [ ] Fail writes with `401 unauthorized`, `403 forbidden`, or `429 rate-limited` with `Retry-After`; never fail public reads this way (CONTRACTS §1.4, §8.1).
+- [ ] Resolve `X-API-Key` to exactly one `(organiserId, eventId)`; the key is the scope, and no request names its event by a client-supplied id, the event resource and its image included (CONTRACTS §8.1, §8.3).
+- [ ] Fail a request made with the event's key with `401 unauthorized`, `403 forbidden`, or `429 rate-limited` with `Retry-After`; never fail public reads this way (CONTRACTS §1.4, §8.1).
+- [ ] Take the master credential as `X-Master-Key`, a secret of the service and no event's key; answer `401 unauthorized` on a master route when it is missing or wrong, and on every master route when no master secret is configured; allow each operation only to the credential the table of CONTRACTS §8.1 names, results pushes to the event's key alone (CONTRACTS §1.4, §8.1).
+- [ ] Implement the master routes under `/admin/v1`: create an event (live mints the `eventId`, the state starts `upcoming`, the answer carries the first key with `apiKey` in clear this once, and without `organiserId` a new organiser is minted), list and read events as `AdminEvent`, `PATCH` a non-empty subset (`organiserName` renaming the organiser for all its events), delete an event (everything stored under it and its keys gone, its open streams ended, its public reads `404 event-not-found`), issue a key and revoke one (`403 forbidden` from then on); `404 event-not-found` for an unknown `eventId` (CONTRACTS §2.1, §8.1).
 - [ ] Key every entity below Event by `(eventId, localId)`: class, phase, course, entry, attempt (CONTRACTS §8.1; ADR-005).
 - [ ] Treat `eventId` and `entryId` as opaque; give no field a meaning derived from how it was minted (CONTRACTS §1.1, §8.2; ADR-006).
 
@@ -263,10 +265,15 @@ are the lines below.
 - [ ] Wrap the bare values of Class, Phase, Entry and Course bodies as `known`, `source: 'bridge'`, `observedAt` the ingest time, `confidence: 'authoritative'`, `provisional: false`; keep the `source` the bridge states on Attempt fields (CONTRACTS §1.2, §8.3).
 - [ ] Store a `null` in a nullable body field (`club`, `nation`, `ageCategoryId`, `eventBib`, `courseId`, `scheduledStart`, `programmeOrder`, `title`) as `unavailable{reason:'not-applicable'}`; keep a member's `externalId: null` as `null` inside the `known` `members` value, never wrapped (CONTRACTS §2.5, §8.3).
 - [ ] Accept forward references: create a stub for a `classId` or `courseId` not yet pushed (CONTRACTS §8.3).
+- [ ] Accept `layout`, `slots` and `captions` as optional keys of the Course push: store a present one `known`, wrapped as every bare value, and an absent one `not-yet` (CONTRACTS §2.12, §8.3).
+- [ ] Expect no Course push for a course whose `gates` is not known on site, and hold the stub from the Phase's `courseId` until one comes (CONTRACTS §8.3).
+- [ ] Implement `PUT /ingest/v2/event` with any non-empty subset of `name`, `details` and `status`, answering `200 { event, status }`; set `details` whole, both dates required, stored `known` with `source: 'operator-write'` and the time of the request; count it as no results push, neither for the event's state nor for `receiving`; emit nothing on the stream (CONTRACTS §2.2, §8.3).
+- [ ] Store the event's state with the time it last changed, starting `upcoming`; without a person move it only by the three rules of CONTRACTS §8.3 (first data: `upcoming` to `live`; races over: `live` to `finished`, never on a push that creates a Phase; racing again: `finished` to `live`); let a request with either credential set any of the four states at any time; leave `official` only on a request; accept pushes in every state (CONTRACTS §8.3, §8.5).
+- [ ] Accept the event image at `PUT /ingest/v2/event/image` and `PUT /admin/v1/events/{eventId}/image` as `image/png`, `image/jpeg` or `image/webp` of at most 524,288 bytes, else `400 validation-failed` naming `image`; remove it with `DELETE` on the same paths; serve it without authentication at `GET /public/events/{eventId}/image` with its stored type, `404 image-not-found` for an event without one; give `imageUrl` a version that changes with the image, `null` without one (CONTRACTS §1.4, §8.1, §8.3, §8.4).
 - [ ] Expect no `format` token on a Phase; store `kind`, `scoringKind`, `pair` and `heats`, and serve `LivePhase` (CONTRACTS §8.3; ADR-007).
 - [ ] Take one resource changing as the unit of transfer, never a file, a day or an event (CONTRACTS §8.3; ADR-005).
 - [ ] When pushes stop, keep the last on-course set and the last running values; clear nothing by the passage of time (CONTRACTS §8.3).
-- [ ] Emit per push, one request being one ingest unit (CONTRACTS §1.6): `attempt.updated` for a partial Attempt push, `attempt.deleted` for an Attempt `DELETE`, `phase.deleted` for a Phase `DELETE` (with no `standing.updated` for the Standings it removes), `scope.replaced` for a Phase replace, the matching `*.updated` for Class, Phase, Entry and Course, `oncourse.updated` for the on-course set, then `standing.updated` for every affected Standing (CONTRACTS §8.3, §8.4).
+- [ ] Emit per push, one request being one ingest unit (CONTRACTS §1.6): `attempt.updated` for a partial Attempt push, `attempt.deleted` for an Attempt `DELETE`, `phase.deleted` for a Phase `DELETE` (with no `standing.updated` for the Standings it removes), `scope.replaced` for a Phase replace, the matching `*.updated` for Class, Phase, Entry and Course, `oncourse.updated` for the on-course set, then `standing.updated` for every affected Standing; nothing for the event resource or the image (CONTRACTS §8.3, §8.4).
 
 **Validation**
 - [ ] Reject a malformed body with `400 validation-failed` and `error.details: [{field, issue}]` naming each refused field (CONTRACTS §1.4, §8.3).
@@ -277,28 +284,28 @@ are the lines below.
 - [ ] Accept `birthDate` as optional and as entered, and keep whatever was pushed (CONTRACTS §8.3, §8.4).
 
 **Organiser corrections**
-- [ ] Accept a direct correction, authenticated for the event's organiser, with `source: 'operator-write'` and `provisional: false`, whether or not the bridge is online (CONTRACTS §8.5; ARCHITECTURE §3).
+- [ ] Accept a direct correction, with the event's key, with `source: 'operator-write'` and `provisional: false`, whether or not the bridge is online (CONTRACTS §8.5; ARCHITECTURE §3).
 - [ ] Present it immediately; let no routine bridge re-delivery displace it; displace it only by a later assertion of the same kind, or by a results-table observation that changes the bridge's retained value (CONTRACTS §4, §8.5; ADR-005).
 - [ ] Accept the correction of a mis-bibbed run as a re-pointed `entry` (CONTRACTS §4, §8.5).
 
 **Public read**
-- [ ] Serve `GET /public/events` with `status=live|upcoming|past|all`, `cursor`, `limit` (default 50, maximum 200), `nextCursor` (always present, `null` on the last page) and `asOfSeq` (CONTRACTS §8.4).
-- [ ] Derive calendar `status` only from ingest recency, `live` meaning a push within 5 minutes as a named constant; never from `Phase.status` (CONTRACTS §8.4).
-- [ ] Read "now" for the calendar through an injected `Clock`, never `Date.now()` (TEST-ARCHITECTURE §3.1, §5).
-- [ ] Compute `dateRange` from the event's Phase dates, `null` while it has none; order an unfiltered list live, then upcoming by soonest start with those lacking a `dateRange` last, then past by latest end; answer "no match" with an empty list, never `404` (CONTRACTS §8.4).
-- [ ] Provision `organiserName` out of band (CONTRACTS §8.4).
-- [ ] Serve the event, entries, standings and attempts reads with `asOfSeq` and their `404` codes, without authentication and without requiring the reader to know the owning organiser (CONTRACTS §2.1, §8.4).
+- [ ] Serve `GET /public/events` with `status=upcoming|live|finished|official|all`, `cursor`, `limit` (default 50, maximum 200), `nextCursor` (always present, `null` on the last page) and `asOfSeq` (CONTRACTS §8.4).
+- [ ] Serve each calendar entry's `status` as the event's stored state, never derived from push recency; serve `receiving` as `true` while a results push was accepted within the last 5 minutes, a named constant (CONTRACTS §8.3, §8.4).
+- [ ] Read "now" for `receiving` through an injected `Clock`, never `Date.now()` (TEST-ARCHITECTURE §3.1, §5).
+- [ ] Compute `dateRange` from the event's Phase dates once it has any, else from `details.startDate` and `details.endDate`, else `null`; serve `subtitle` and `venue` from `details`, `null` while it is not known or lacks the field; order an unfiltered list `live` by latest push, then `upcoming` by soonest start with those lacking a `dateRange` last, then `finished` and `official` together by latest end; answer "no match" with an empty list, never `404` (CONTRACTS §8.4).
+- [ ] Take `organiserName` and `birthDatePublication` from the event's creation or a master `PATCH` (CONTRACTS §8.1, §8.4).
+- [ ] Serve the event, entries, standings and attempts reads with `asOfSeq` and their `404` codes, the event read with `status`, `receiving` and `imageUrl` as on the calendar, without authentication and without requiring the reader to know the owning organiser (CONTRACTS §2.1, §8.4).
 - [ ] Serve `GET /public/events/{eventId}/oncourse`, and push `oncourse.updated`, each with the set as last pushed, in course order, `featuredByUpstream`, and `asOf` the push's ingest time, `null` on the read before the event's first on-course push (CONTRACTS §7.2, §8.4).
 - [ ] Serve every public `Standing`, in reads and on the stream, without `anomalies` (CONTRACTS §2.7, §8.4).
-- [ ] Apply the per-event `birthDatePublication` setting, provisioned out of band with the key: `'year'` by default, serving `birthYear` only, `null` where no `birthDate` was pushed; `'full'` serving `birthDate` as pushed, absent where none was; `'none'` serving neither key; the same in reads and on the stream (CONTRACTS §8.4).
+- [ ] Apply the per-event `birthDatePublication` setting, set with the master credential: `'year'` by default, serving `birthYear` only, `null` where no `birthDate` was pushed; `'full'` serving `birthDate` as pushed, absent where none was; `'none'` serving neither key; the same in reads and on the stream (CONTRACTS §8.4).
 - [ ] Serve `GET /public/events/{eventId}/stream` as `text/event-stream`, carrying `attempt.updated`, `attempt.deleted`, `phase.updated`, `phase.deleted`, `entry.updated`, `class.updated`, `course.updated`, `standing.updated`, `oncourse.updated` and `scope.replaced`, each with its `seq`, and a `heartbeat` `{ type: 'heartbeat', asOfSeq, serverTime }` at least every 15 s; every frame a default `message` event whose `data` is one JSON object carrying `type` (CONTRACTS §1.6, §8.4).
 - [ ] Never send `write.updated`, `sources.updated`, `check.updated`, `flag.updated`, `event.changed` or `diagnostics.updated` on the stream (CONTRACTS §2.10, §4, §8.4).
 - [ ] Encode every envelope as the wire encoding requires, `eventTime` omitted rather than `null`, so that every envelope and error validates against the two wire schemas (CONTRACTS §1.2, §1.7).
 
 **Tests**
 - [ ] Run, through a thin adapter into its own merge function, the 24 tier-1 vectors CONFORMANCE-VECTORS §1 lists for the live tier, applying each vector's ingest units as §1 defines them, one ingest request being one unit, resolving each field name and `scope` to the Attempt, its Entry or its Phase as §1 defines ("Scope of a field"), matching `expect` as §1 defines (a `not-yet` or `unavailable` envelope whole, a `known` one as a subset), and asserting that count: `INV-1` except the two scope-snapshot ones, `INV-3`, `trichotomy`, `INV-4`, `INV-5`, `INV-6`, `under-review`, `phase-status-transition`, `live-ingest`, the two `operator-correction-*` vectors, and `standing-assembly` except the three anomaly vectors (CONFORMANCE-VECTORS §1, §2; CONTRACTS §1.6; TEST-ARCHITECTURE §3.1).
-- [ ] Add tier-1 time-window vectors for calendar `status`: just under, exactly at and just over 5 minutes (TEST-ARCHITECTURE §3.1).
-- [ ] Verify tenant isolation with the store's own integration tests: no leakage between two keys with equal local ids, no cross-event access, `403` for a revoked key, `404` for an unknown `eventId` (TEST-ARCHITECTURE §3.5; CONFORMANCE-VECTORS §3).
+- [ ] Add tier-1 time-window vectors for the calendar's `receiving`: just under, exactly at and just over 5 minutes (TEST-ARCHITECTURE §3.1).
+- [ ] Verify tenant isolation with the store's own integration tests: no leakage between two keys with equal local ids, no cross-event access, the event resource and its image reaching only the key's event, a master route refusing an event's key and a results push refusing the master credential, `403` for a revoked key, `404` for an unknown `eventId` (TEST-ARCHITECTURE §3.5; CONFORMANCE-VECTORS §3; CONTRACTS §8.1).
 
 ---
 
@@ -308,12 +315,13 @@ are the lines below.
 - [ ] Provide the on-course view, with running time and penalties as they come in (ARCHITECTURE §3; CONTRACTS §8.3).
 - [ ] Hydrate from the public reads, including `/public/events/{eventId}/oncourse`, and take updates from the SSE stream, branching on `data.type` of default `message` events; apply nothing from `heartbeat`, which carries `asOfSeq` and no `seq` (CONTRACTS §8.4; ARCHITECTURE §8).
 - [ ] Handle `404 event-not-found`, `class-not-found` and `phase-not-found` (CONTRACTS §1.4, §8.4).
-- [ ] Render the calendar from the delivered `status`; page with `cursor` and `nextCursor`, stopping at `null`; treat an empty list as "no events match" (CONTRACTS §8.4).
+- [ ] Render the calendar from the delivered `status` (`upcoming`, `live`, `finished`, `official`), with `subtitle`, `venue`, `dateRange` and `imageUrl` as delivered; page with `cursor` and `nextCursor`, stopping at `null`; treat an empty list as "no events match" (CONTRACTS §8.4).
+- [ ] Take a changed name, details, state or image from a re-read of the calendar or of the event, at an interval of its own; the stream carries none of them (CONTRACTS §8.4).
 - [ ] Show an event (one timing file, which may span days) as one calendar entry, with results grouped by Phase `date` (ARCHITECTURE §6.E; CONTRACTS §2.2).
 - [ ] Order the on-course view by the pushed set; treat an Attempt's `courseOrder` as informational, since it may lag (CONTRACTS §8.3, §8.4).
 - [ ] Take the on-course set's age from `asOf` on the on-course read (`null` before any push) and on `oncourse.updated` (CONTRACTS §2.6, §7.2, §8.4).
 - [ ] Show a `running` value from a read (hydration, the re-read after a reconnect or after the stream ends) frozen and stale from the start, without an age; tick only a `running` value received in a stream message, for at most `runningStaleAfterSeconds` past its receipt (`RULINGS.md` R-31) (CONTRACTS §2.6, §8.4).
-- [ ] Show no on-course display while the event's calendar `status` is not `live` (`RULINGS.md` R-31) (CONTRACTS §8.4).
+- [ ] Show no on-course display unless the event's `status` is `live` and `receiving` is `true` (`RULINGS.md` R-31) (CONTRACTS §8.4).
 - [ ] Feature by default the first Attempt of the on-course set; offer `featuredByUpstream` only as the optional alternative (CONTRACTS §8.4; ARCHITECTURE §2).
 - [ ] Take each on-course athlete's `status`, `running` outcome, judged `gates` and `timeToBeat` from `attempt.updated` (CONTRACTS §8.3).
 - [ ] Show a listed Attempt whose `status` is `finished` or a mark as a finisher still on upstream's list; how long it stays visible is the client's own policy (CONTRACTS §8.3, §8.4; ARCHITECTURE §2).
@@ -328,9 +336,7 @@ are the lines below.
 
 ## Gaps and conflicts
 
-Open since 2026-11-05 (round 13), returned to the maintainer: no §8.3 push carries `Event.name`,
-`Event.details` or a Course's `layout`, `slots` and `captions`, yet §8.4 serves `Event` and `Course`
-whole. Until settled, live-mini-server has no stated source for those fields (CONTRACTS §8.3, §8.4).
+None open.
 
 ---
 

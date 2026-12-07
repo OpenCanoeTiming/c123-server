@@ -211,17 +211,18 @@ reworded at any time without a breaking change, and no client may parse it. Code
 
 | `code` | HTTP status | Where |
 |---|---|---|
-| `event-not-found` | 404 | §7 (no event configured yet), §8.4 |
+| `event-not-found` | 404 | §7 (no event configured yet), §8.1 master routes, §8.4 |
 | `class-not-found` | 404 | §7, §8.4 |
 | `course-not-found` | 404 | §7, §8.4 |
 | `phase-not-found` | 404 | §7, §8.4 |
 | `attempt-not-found` | 404 | §7 writes — `phaseId`/`bib` don't resolve to a known Attempt |
 | `write-not-found` | 404 | §7 |
 | `flag-not-found` | 404 | §7.4 |
+| `image-not-found` | 404 | §8.4 — the event has no image |
 | `write-not-possible` | 409 | §7.3, §7.4 — the write is well-formed but upstream offers no safe path for it now; `error.details: { reason: WriteNotPossibleReason }` says why |
 | `validation-failed` | 400 | both — malformed body; carries `error.details: [{field, issue}]`, one element per refused field |
 | `vendor-payload-rejected` | 400 | §8.6 — a raw vendor export where a structured resource was required |
-| `unauthorized` | 401 | §8 — missing or unrecognised `X-API-Key` |
+| `unauthorized` | 401 | §8 — missing or unrecognised `X-API-Key`; on a master route, missing or wrong `X-Master-Key` (§8.1) |
 | `forbidden` | 403 | §8 — key recognised but revoked or suspended |
 | `rate-limited` | 429 | §8.3 — carries an HTTP `Retry-After` header, seconds |
 | `source-unavailable` | 409 | §7.1 re-baseline — the XML snapshot is not configured, not readable, or did not validate; `error.details: { reason: SourceUnavailableReason }` says which |
@@ -232,7 +233,7 @@ code the key is absent, never `null`. `error.schema.json` (§1.7) enforces this 
 ```ts
 type ErrorCode =
   | 'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found'
-  | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'write-not-possible'
+  | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'image-not-found' | 'write-not-possible'
   | 'validation-failed' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden'
   | 'rate-limited' | 'source-unavailable'
 type WriteNotPossibleReason = 'run-not-closed' | 'team-boat' | 'cross' | 'upstream-disconnected'   // §7.3, §7.4
@@ -377,9 +378,10 @@ deployment is single-tenant.
 type Organiser = { organiserId: string; name: string }
 ```
 
-**Invariant:** every `Event` belongs to exactly one `Organiser`. Every write to an event's data is
-authorised by a credential that resolves to that organiser (§8.1). The public read contract (§8.4)
-never requires knowing which organiser owns an event.
+**Invariant:** every `Event` belongs to exactly one `Organiser`. An organiser is created with its
+first event on live, and later events join it by its `organiserId` (§8.1). Every write to an event's
+data is authorised by that event's key or by the service's master credential (§8.1). The public read
+contract (§8.4) never requires knowing which organiser owns an event.
 
 ### 2.2 Event
 
@@ -412,6 +414,11 @@ across restarts; one timing XML file is one event (Scenario E, `ARCHITECTURE.md`
   leaves its optional field absent.
   *Default for a date part that is not a calendar date, and for a missing or unparseable date: §9.11.*
 - **Upstream's own event id** in the snapshot is **not** exposed and is never an identity.
+
+**On live, the bridge sends neither `name` nor `details`** (`RULINGS.md` R-33). Whoever creates or
+configures the event in live sets them through live's API (§8.1, §8.3). There `details` is `not-yet`
+until it is set, then `known` with `source: 'operator-write'`. The on-site title and `details` above
+stay on site.
 
 **Both file layouts work,** one Canoe123 file for a whole multi-day event, or one per race day with
 a new event started for each file (`RULINGS.md` R-32); nothing in this contract builds for several
@@ -692,7 +699,7 @@ and the run is raced again. Meanwhile, it looks as if the athlete never did that
   timestamp, not used in arithmetic against a different clock. The rule is the same on both tiers:
   a TCP outage on site, or a quiet bridge on live (a value from a read on live: below). The value is never cleared by time, and it never
   runs on as if the athlete were still moving. On site, `SourceStatus.tcp` says why; on live,
-  `oncourse.updated`'s `asOf` and the calendar's status do.
+  `oncourse.updated`'s `asOf` and the calendar's `receiving` do.
   **On live, a read is not a receipt** (`RULINGS.md` R-31). A `running` value the live client got
   from a read (the hydration, the re-read after a reconnect or after the host ends the stream,
   §1.6, §8.4) is shown frozen and stale from the start, without an age, because the read cannot say
@@ -1711,7 +1718,59 @@ recomputes nothing else** (`DECISIONS/ADR-012`).
 `X-API-Key` resolves to exactly one `(organiserId, eventId)` pair. **The key is the scope.** No request
 names its target event by a client-supplied id checked against the key.
 
-Every write in §8.3 and §8.5 can fail with:
+**Beside the event's key there is a master credential** (`RULINGS.md` R-33): a secret of the
+service, sent as `X-Master-Key`. It is no event's key. A master route answers `401 unauthorized`
+when it is missing or wrong, and on every request when the service has no master secret configured.
+
+| What | master | the event's key |
+|---|---|---|
+| create or delete an event; issue, list and revoke its keys | yes | no |
+| `organiserName`, `birthDatePublication` | yes | no |
+| `name`, `details`, the image, the state (§8.3) | yes | yes |
+| results data: every push of §8.3 other than the event resource and its image | no | yes |
+
+The master routes. An unknown `eventId` is `404 event-not-found`; a malformed body is
+`400 validation-failed`.
+
+| Method & path | Body | Answer |
+|---|---|---|
+| `POST /admin/v1/events` | `AdminEventCreate` | `201 AdminEventCreateResponse` |
+| `GET /admin/v1/events` | none | `200 AdminEventsResponse` |
+| `GET /admin/v1/events/{eventId}` | none | `200 AdminEventResponse` |
+| `PATCH /admin/v1/events/{eventId}` | `AdminEventPatch`, non-empty | `200 AdminEventResponse` |
+| `DELETE /admin/v1/events/{eventId}` | none | `204` |
+| `POST /admin/v1/events/{eventId}/keys` | none | `201 AdminKey` |
+| `DELETE /admin/v1/events/{eventId}/keys/{keyId}` | none | `204` |
+| `PUT`, `DELETE /admin/v1/events/{eventId}/image` | the image (§8.3) | as `/ingest/v2/event/image` |
+
+- **Creating an event.** Live mints the `eventId`; the state starts `upcoming` (§8.3). The answer
+  carries the event's first key, `apiKey` in clear this once and never again. Without `organiserId`
+  a new organiser is minted (§2.1). `organiserName` is the organiser's name: setting it, at creation
+  or by `PATCH`, renames that organiser for all its events.
+- **`PATCH`** sets only the keys it carries. `details` is set whole, as on the event resource
+  (§8.3); `status` is a request of §8.3's state rule.
+- **Deleting an event** removes it, everything stored under it and its keys. Its open streams end,
+  and its public reads answer `404 event-not-found`.
+- **A revoked key** answers `403 forbidden` from then on.
+
+```ts
+type EventStatus = 'upcoming' | 'live' | 'finished' | 'official'
+type AdminEvent = { eventId: string; organiserId: string; organiserName: string; name: string;
+                    details: Observed<EventDetails>; birthDatePublication: 'none' | 'year' | 'full';
+                    status: EventStatus; statusChangedAt: Timestamp; imageUrl: string | null;
+                    lastPushAt: Timestamp | null; createdAt: Timestamp;
+                    keys: { keyId: string; createdAt: Timestamp; revokedAt: Timestamp | null }[] }
+type AdminEventCreate = { organiserName: string; name: string; details?: EventDetails;
+                          birthDatePublication?: 'none' | 'year' | 'full'; organiserId?: string }
+type AdminEventPatch = { organiserName?: string; name?: string; details?: EventDetails;
+                         birthDatePublication?: 'none' | 'year' | 'full'; status?: EventStatus }   // non-empty at runtime
+type AdminKey = { keyId: string; apiKey: string }
+type AdminEventCreateResponse = { event: AdminEvent; key: AdminKey }
+type AdminEventResponse = { event: AdminEvent }
+type AdminEventsResponse = { events: AdminEvent[] }
+```
+
+Every request with the event's key, in §8.3 and §8.5, can fail with:
 - `401 unauthorized`: the key is missing or unrecognised;
 - `403 forbidden`: the key is revoked;
 - `429 rate-limited`: sent with `Retry-After`.
@@ -1726,8 +1785,8 @@ the compound `(eventId, localId)`. An implementation that keys on a bare `classI
 
 ### 8.2 Identity provenance invariance
 
-`eventId` and `entryId` are opaque strings to this contract. Today the on-site bridge mints both. A
-future central registry could issue them. The shape of every endpoint below is the same either way
+`eventId` and `entryId` are opaque strings to this contract. Today live mints the `eventId` (§8.1) and
+the on-site bridge mints the `entryId`. A future central registry could issue them. The shape of every endpoint below is the same either way
 (`DECISIONS/ADR-006`).
 
 ### 8.3 Push — resource-based, Attempt-level
@@ -1741,7 +1800,7 @@ setting applies to public reads and the stream, not to this response, so `EntryP
 | Method & path | Body |
 |---|---|
 | `PUT /ingest/v2/classes/{classId}` | `{ "code": string, "name": string, "discipline": "slalom"\|"cross", "ageCategories": [{ "ageCategoryId": string, "name": string }] }` |
-| `PUT /ingest/v2/courses/{courseId}` | `{ "gates": [{ "number": number, "kind": "downstream"\|"upstream" }], "sectorEndsAfterGate": number[], "splitsAfterGate": number[] }` |
+| `PUT /ingest/v2/courses/{courseId}` | `{ "gates": [{ "number": number, "kind": "downstream"\|"upstream" }], "sectorEndsAfterGate": number[], "splitsAfterGate": number[], "layout"?: string, "slots"?: [...], "captions"?: string[] }`, `slots` as §2.12's |
 | `PUT /ingest/v2/phases/{phaseId}` | `{ "classId": string, "kind": "race"\|"classification", "stage": Stage, "scoringKind": "duration"\|"ordinal", "pair": { "role": "first"\|"second", "siblingPhaseId": string \| null, "combination": "best"\|"sum" } \| null, "heats": boolean, "date": "YYYY-MM-DD", "courseId": string \| null, "scheduledStart": Timestamp \| null, "programmeOrder": number \| null, "title": string \| null, "status": PhaseStatus }` |
 | `PUT /ingest/v2/entries/{entryId}` | `{ "classId": string, "displayName": string, "isTeam": boolean, "club": string \| null, "nation": string \| null, "ageCategoryId": string \| null, "eventBib": string \| null, "members": [{ "givenName": string, "familyName": string, "birthDate"?: "YYYY-MM-DD", "externalId": { "scheme": string, "value": string } \| null }] }` |
 | `PUT /ingest/v2/attempts/{phaseId}/{bib}` | any non-empty subset of the `Observed` fields of §2.6, each wrapped per §1.2. **An explicit `{ "state": "not-yet" }` resets that field** |
@@ -1750,6 +1809,9 @@ setting applies to public reads and the stream, not to this response, so `EntryP
 | `DELETE /ingest/v2/attempts/{phaseId}/{bib}` | no body. `204` whether or not the Attempt existed; the Attempt and its standing entries are removed. The bridge sends it for every Attempt the on-site domain layer removes (§2.6, §4 INV-7), in its ingest order |
 | `DELETE /ingest/v2/phases/{phaseId}` | no body. `204` whether or not the Phase existed; the Phase, every Attempt of it, its classification rows and every Standing whose scope names it are removed. The bridge sends it for every Phase the on-site domain layer removes (§2.4, §4 INV-7), in its ingest order, and no Attempt `DELETE` for that Phase's Attempts. A later `PUT` of the Phase creates it again |
 | `PUT /ingest/v2/phases/{phaseId}/attempts` | `{ "attempts": [ { "bib": string, ...the Observed fields of §2.6 } ] }`: **replaces every Attempt of the Phase**; Attempts absent from the body are removed. This is what an on-site re-baseline (§4) emits |
+| `PUT /ingest/v2/event` | any non-empty subset of `{ "name": string, "details": EventDetails, "status": EventStatus }`: **the event resource**, below. Answers `200 EventPutResponse` |
+| `PUT /ingest/v2/event/image` | the image itself, below. Answers `200 EventImagePutResponse` |
+| `DELETE /ingest/v2/event/image` | no body. `204` whether or not the event had an image |
 
 The bodies and the `200` responses, normatively. `LivePhase` is §2.4's `Phase` without `format`, the
 shape every live read and push carries.
@@ -1759,7 +1821,9 @@ type LivePhase = Omit<Phase, 'format'>   // no format token on the live tier —
 
 type ClassPut = { code: string; name: string; discipline: 'slalom' | 'cross'; ageCategories: AgeCategory[] }
 type CoursePut = { gates: { number: number; kind: 'downstream' | 'upstream' }[]; sectorEndsAfterGate: number[];
-                   splitsAfterGate: number[] }
+                   splitsAfterGate: number[]; layout?: string;
+                   slots?: { slot: number; kind: 'gate' | 'start-ramp' | 'roll-zone'; gateNumber?: number; caption?: string }[];
+                   captions?: string[] }
 type PhasePut = { classId: string; kind: 'race' | 'classification'; stage: Stage; scoringKind: 'duration' | 'ordinal';
                   pair: PairRole | null; heats: boolean; date: string; courseId: string | null;
                   scheduledStart: Timestamp | null; programmeOrder: number | null; title: string | null;
@@ -1772,6 +1836,7 @@ type ClassificationRow = { entryId: string; bib: string; rank: number | null; or
 type ClassificationPut = { rows: ClassificationRow[]; asOf: Timestamp }
 type OnCoursePut = { attemptIds: string[]; featuredByUpstream: string | null }
 type PhaseAttemptsPut = { attempts: ({ bib: string } & AttemptPut)[] }
+type EventPut = { name?: string; details?: EventDetails; status?: EventStatus }   // non-empty at runtime; the key is the scope
 
 type ClassPutResponse = { class: Class }
 type CoursePutResponse = { course: Course }
@@ -1781,6 +1846,8 @@ type AttemptPutResponse = { attempt: Attempt }
 type ClassificationPutResponse = { standing: PublicStanding }  // the classification Standing assembled from the rows
 type OnCoursePutResponse = { attemptIds: string[]; featuredByUpstream: string | null; asOf: Timestamp }
 type PhaseAttemptsPutResponse = { attempts: Attempt[] }
+type EventPutResponse = { event: Event; status: EventStatus }
+type EventImagePutResponse = { imageUrl: string }
 ```
 
 - **No format token on `Phase`.** The live contract carries only the structural properties of the
@@ -1825,7 +1892,7 @@ type PhaseAttemptsPutResponse = { attempts: Attempt[] }
   status change or a gate judgement; upstream sends about two on-course messages per competitor per
   second, and a spectator gains nothing from the second. The live client ticks locally between
   pushes (§2.6). **Stale over flicker:** when pushes stop, the store keeps the last set and the last
-  running values, ageing; the calendar's `status` (§8.4) and each envelope's `observedAt` say how
+  running values, ageing; the calendar's `receiving` (§8.4) and each envelope's `observedAt` say how
   old they are, and nothing is cleared by the passage of time.
 - **Merge on the live tier** is §4 reduced to what the wire carries. The wire brings resolved
   observations from one automated source, the bridge, plus operator writes (§8.5). So the store
@@ -1843,7 +1910,7 @@ type PhaseAttemptsPutResponse = { attempts: Attempt[] }
   `phase.deleted`, with no `standing.updated` for the Standings it removes; the whole-Phase `PUT` emits `scope.replaced`
   with `{ kind: 'phase' }`; Class, Phase, Entry and Course `PUT`s emit their `*.updated`; the on-course
   `PUT` emits `oncourse.updated`; every affected Standing follows as `standing.updated`, only where
-  its serialised form changed (§5).
+  its serialised form changed (§5). The event resource and the image emit nothing.
 - **Naming a round on the live tier.** With no format token, a client labels a Phase from its
   organiser-authored `title` when present, else from the structural fields: `stage` ("time trial",
   "semi-final", "final"…), `pair.role` and `combination` ("run 1", "run 2", "best of two", "sum of
@@ -1852,47 +1919,86 @@ type PhaseAttemptsPutResponse = { attempts: Attempt[] }
 - **Forward references are allowed.** A Phase may name a `classId` or `courseId` not yet pushed. The
   store creates a stub. A bridge cannot guarantee discovery order under upstream's unsynchronised
   cadences.
+- **A Course is results data, and the venue sends it whole** (`RULINGS.md` R-34). `layout`, `slots`
+  and `captions` are optional keys: a present one is stored `known`, wrapped like every bare value,
+  and an absent one is stored `not-yet`. The bridge sends each of them while the on-site core
+  presents it `known`. **A Course whose `gates` is not known on site is not pushed**, and live holds
+  the stub from the Phase's `courseId` until it is (`RULINGS.md` R-37).
+- **The event resource** is `name`, `details` and `status` under the event's key; its path names no
+  event, because the key is the scope. `details` is set whole, both dates required, and stored `known` with
+  `source: 'operator-write'` and the time of the request. The request is idempotent. It is not results
+  data: it does not move the event's state by the rules below, and it does not move `receiving`
+  (§8.4). **The bridge does not call it** (`RULINGS.md` R-33).
+- **The image.** The body of `PUT /ingest/v2/event/image` (and of its master twin, §8.1) is the image
+  itself, with `Content-Type` `image/png`, `image/jpeg` or `image/webp`, at most 524,288 bytes
+  (512 KiB). Anything else is `400 validation-failed` naming `image`. It is served at
+  `GET /public/events/{eventId}/image` (§8.4), and `imageUrl` is that path with a version that
+  changes whenever the image changes, `null` while there is none (`RULINGS.md` R-36).
+- **The event's state** (`EventStatus`, §8.1) is stored with the time it last changed
+  (`RULINGS.md` R-35). It starts `upcoming`. Without a person, only these move it:
+  - **First data:** an accepted results push, any push of this section other than the event
+    resource and its image, while the state is `upcoming` makes it `live`.
+  - **Races over:** while the state is `live`, a push that changes the `status` of a Phase of
+    `kind: 'race'` live already holds, or removes such a Phase, makes it `finished` if the event then
+    has at least one race Phase and none of them is `scheduled`, `running` or `paused`. Creating a
+    Phase is no such change, so the first burst into a new event cannot finish it, in whatever
+    order its Phases arrive. Recorded: at the end of `2026-09-20-2026-nkz-20ne` every race of the
+    file is `official`, so the event becomes `finished`; at the end of the first day of the same file
+    (`2026-09-19-2026-nkz-19so`) the ten races of the second day are still `scheduled`, so the
+    event stays `live` overnight.
+  - **Racing again:** a push that makes a race Phase `running` while the state is `finished` makes
+    it `live`.
+
+  A request, with the master credential or the event's key, may set any of the four states at any
+  time; the rules then go on from it. `official` is set only by a request, and only a request
+  leaves it. Pushes are accepted in every state (§8.5). The bridge sends no state: the Phase push
+  already carries `status`.
 - **The unit of transfer is one resource changing.** It is never a file, a day or an event. Saturday's
   and Sunday's races of one file push independently under the same `eventId`; a file per day is an
   event per file (Scenario E, `RULINGS.md` R-32).
 
 ### 8.4 Read — public, unauthenticated
 
-**`GET /public/events?status=live|upcoming|past|all&cursor=&limit=`** is the calendar: several
-organisers' events, running in parallel, each visibly carrying live results.
+**`GET /public/events?status=upcoming|live|finished|official|all&cursor=&limit=`** is the calendar:
+several organisers' events, running in parallel, each visibly carrying live results.
 
 ```json
 { "asOfSeq": 88213,
   "events": [
     { "eventId": "evt_9f2a", "organiserName": "TJ Slalom Praha", "name": "Jarní pohár 2026",
-      "dateRange": { "start": "2026-09-19", "end": "2026-09-20" }, "status": "live" } ],
+      "subtitle": "Český pohár", "venue": "Praha Troja",
+      "dateRange": { "start": "2026-09-19", "end": "2026-09-20" }, "status": "live", "receiving": true,
+      "imageUrl": "/public/events/evt_9f2a/image?v=3" } ],
   "nextCursor": "eyJvZmZzZXQiOjUwfQ==" }
 ```
 
-`status` is derived purely from ingest recency, never from `Phase.status`:
-- `live`: at least one push in the last 5 minutes (a named constant);
-- `past`: at least one push ever, but none in the last 5 minutes;
-- `upcoming`: none ever.
+- **`status` is the event's stored state** (§8.3), never derived from push recency.
+- **`receiving` is `true` while a results push (§8.3) was accepted in the last 5 minutes**, a named
+  constant, with "now" read through an injected clock.
+- **`dateRange`** spans the dates of the event's Phases once it has any; before that it is
+  `details.startDate` to `details.endDate`; with neither it is `null`. Results stay grouped by
+  `Phase.date` (§2.2).
+- **`subtitle` and `venue`** are those of `details`, `null` while `details` is not known or lacks
+  the field. `imageUrl` is as §8.3 says.
+- **`organiserName` and `birthDatePublication`** are set with the master credential (§8.1).
 
-**The live client shows no on-course display while the event's `status` is not `live`**
-(`RULINGS.md` R-31): the on-course set as last pushed stays in the store and in the on-course read,
-since nothing clears it by time, but it says nothing current once the pushes have stopped.
+**The live client shows no on-course display unless the event's `status` is `live` and `receiving`
+is `true`** (`RULINGS.md` R-31): the on-course set as last pushed stays in the store and in the
+on-course read, since nothing clears it by time, but it says nothing current once the pushes have
+stopped.
 
-`dateRange` spans the dates of the event's Phases, and is `null` while the event has none, which is
-every `upcoming` event (no push ever). `limit` defaults to 50, with a maximum of 200.
-`nextCursor` is always present: an opaque string while more events follow, `null` on the last page.
-Omitting `status` returns every event:
-- live events first;
-- then upcoming ones, soonest start first, those without a `dateRange` after them (their relative
-  order is unspecified until the provisioning gap recorded in `CLIENT-OBLIGATIONS.md` is settled);
-- then past ones, most recent end first.
+`limit` defaults to 50, with a maximum of 200. `nextCursor` is always present: an opaque string while
+more events follow, `null` on the last page. Omitting `status` returns every event:
+- `live` events first, latest push first;
+- then `upcoming` ones, soonest start first, those without a `dateRange` after them;
+- then `finished` and `official` ones together, most recent end first.
 
-An empty list is the answer to "no events match", never a `404`. `organiserName` is provisioned
-out-of-band.
+An empty list is the answer to "no events match", never a `404`.
 
 | Method & path | 200 body | Error |
 |---|---|---|
-| `GET /public/events/{eventId}` | `{ asOfSeq, event: Event, classes: Class[], phases: LivePhase[], courses: Course[] }` | `404 event-not-found` |
+| `GET /public/events/{eventId}` | `{ asOfSeq, event: Event, status, receiving, imageUrl, classes: Class[], phases: LivePhase[], courses: Course[] }`, the three middle keys as on the calendar | `404 event-not-found` |
+| `GET /public/events/{eventId}/image` | the event's image, with the `Content-Type` it was stored with | `404 event-not-found`, else `404 image-not-found` |
 | `GET /public/events/{eventId}/classes/{classId}/entries` | `{ asOfSeq, entries: Entry[] }`, birth data per the publication setting below | `404 event-not-found`, else `404 class-not-found` |
 | `GET /public/events/{eventId}/classes/{classId}/standings` | `{ asOfSeq, standings: Standing[] }`, each `Standing` **without `anomalies`** (§2.7) | as above |
 | `GET /public/events/{eventId}/phases/{phaseId}/attempts` | `{ asOfSeq, attempts: Attempt[] }` | `404 event-not-found`, else `404 phase-not-found` |
@@ -1900,8 +2006,8 @@ out-of-band.
 
 **Birth-date publication is a live-mini-server setting, per event.** The store keeps whatever the
 bridge pushed, so the setting can change later without a re-push. The setting,
-`birthDatePublication: 'none' | 'year' | 'full'`, is provisioned out-of-band with the event's key
-(§8.1, like `organiserName`) and **defaults to `'year'`**: each member is served with `birthYear`
+`birthDatePublication: 'none' | 'year' | 'full'`, is set with the master credential (§8.1) and
+**defaults to `'year'`**: each member is served with `birthYear`
 only, `null` where no `birthDate` was pushed, as on-site (§7). `'full'` serves `birthDate` as pushed,
 absent where none was; `'none'` serves neither key. Public reads and the stream apply the same
 setting.
@@ -1923,17 +2029,21 @@ exactly as the WebSocket client does. The heartbeat is a member of that same uni
 `{ kind: 'phase' }` (§8.3).
 The stream never carries `write.updated`, `sources.updated`, `check.updated`, `flag.updated`,
 `diagnostics.updated` or `event.changed`. §1.6's subscribe-before-snapshot and reconnection rules
-apply.
+apply. A changed name, details, state or image reaches an open page only by a re-read of the calendar
+or of the event; how often a client re-reads is its own.
 
 The public shapes, normatively (`PublicStanding` is §2.7's `Standing` without `anomalies`, in reads
 and on the stream alike):
 
 ```ts
-type PublicEventsQuery = { status?: 'live' | 'upcoming' | 'past' | 'all'; cursor?: string; limit?: number }
+type PublicEventsQuery = { status?: EventStatus | 'all'; cursor?: string; limit?: number }
 type PublicEventSummary = { eventId: string; organiserName: string; name: string;
-                            dateRange: { start: string; end: string } | null; status: 'live' | 'upcoming' | 'past' }
+                            subtitle: string | null; venue: string | null;
+                            dateRange: { start: string; end: string } | null;
+                            status: EventStatus; receiving: boolean; imageUrl: string | null }
 type PublicEventsResponse = { asOfSeq: number; events: PublicEventSummary[]; nextCursor: string | null }
-type PublicEventResponse = { asOfSeq: number; event: Event; classes: Class[]; phases: LivePhase[]; courses: Course[] }
+type PublicEventResponse = { asOfSeq: number; event: Event; status: EventStatus; receiving: boolean; imageUrl: string | null;
+                             classes: Class[]; phases: LivePhase[]; courses: Course[] }
 type PublicPerson = Omit<Person, 'birthDate'> & { birthYear?: number | null; birthDate?: string }   // per birthDatePublication
 type PublicEntry = Omit<Entry, 'members'> & { members: Observed<PublicPerson[]> }
 type PublicEntriesResponse = { asOfSeq: number; entries: PublicEntry[] }
@@ -1960,7 +2070,7 @@ type PublicStreamMessage =
 ### 8.5 Corrections after the on-site session has ended
 
 A correction can surface up to a week later (maintainer answer A7), when the on-site laptop is long
-gone. Any request authenticated for the event's organiser may `PUT` a correction directly, using
+gone. Any request with the event's key (§8.1) may `PUT` a correction directly, using
 §8.3's shapes, with `source: 'operator-write'` and `provisional: false`.
 - It is presented immediately.
 - A routine bridge push of the same content does not displace it (§4 INV-2, rule 4).

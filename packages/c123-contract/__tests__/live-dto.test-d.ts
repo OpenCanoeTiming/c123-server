@@ -2,8 +2,9 @@
 // stream and the heartbeat's missing seq (§8.4), and null-versus-absent on the live reads.
 import { expectTypeOf, test } from 'vitest'
 import type {
-  AttemptPut, PublicEventSummary, PublicEventsResponse, PublicHeartbeat, PublicOnCourseResponse,
-  PublicPerson, PublicStanding, PublicStreamMessage, Timestamp,
+  AdminEventCreateResponse, AttemptPut, CoursePut, EventPut, EventStatus, PublicEventResponse, PublicEventSummary,
+  PublicEventsQuery, PublicEventsResponse, PublicHeartbeat, PublicOnCourseResponse, PublicPerson, PublicStanding,
+  PublicStreamMessage, Timestamp,
 } from '../index.js'
 
 type StreamType = PublicStreamMessage['type']
@@ -72,4 +73,32 @@ test('null versus absent on the live reads (§8.3, §8.4)', () => {
   // @ts-expect-error identity is the path, never the body
   const withId: AttemptPut = { attemptId: 'x:1' }
   void withId
+})
+
+test("the calendar's status is the event's stored state; recency is receiving (§8.3, §8.4)", () => {
+  expectTypeOf<EventStatus>().toEqualTypeOf<'upcoming' | 'live' | 'finished' | 'official'>()
+  expectTypeOf<Extract<PublicEventSummary['status'], 'past'>>().toBeNever()
+  expectTypeOf<PublicEventSummary['status']>().toEqualTypeOf<EventStatus>()
+  expectTypeOf<PublicEventSummary['receiving']>().toEqualTypeOf<boolean>()
+  expectTypeOf<PublicEventSummary['subtitle']>().toEqualTypeOf<string | null>()
+  expectTypeOf<PublicEventSummary['imageUrl']>().toEqualTypeOf<string | null>()
+  expectTypeOf<PublicEventResponse['receiving']>().toEqualTypeOf<boolean>()
+  expectTypeOf<NonNullable<PublicEventsQuery['status']>>().toEqualTypeOf<EventStatus | 'all'>()
+})
+
+test('a Course push may carry layout, slots and captions, each optional (§2.12, §8.3)', () => {
+  const bare: CoursePut = { gates: [], sectorEndsAfterGate: [], splitsAfterGate: [] }
+  const full: CoursePut = {
+    gates: [{ number: 1, kind: 'downstream' }], sectorEndsAfterGate: [], splitsAfterGate: [], layout: 'N',
+    slots: [{ slot: 1, kind: 'gate', gateNumber: 1 }], captions: ['1'],
+  }
+  void [bare, full]
+})
+
+test('the event resource and the master answer (§8.1, §8.3)', () => {
+  const nameOnly: EventPut = { name: 'Jarní pohár 2026' }
+  // @ts-expect-error the key is the scope: the event resource names no event
+  const withId: EventPut = { eventId: 'evt_9f2a' }
+  void [nameOnly, withId]
+  expectTypeOf<AdminEventCreateResponse['key']>().toEqualTypeOf<{ keyId: string; apiKey: string }>()
 })

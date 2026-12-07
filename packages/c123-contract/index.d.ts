@@ -13,7 +13,7 @@ export type Timestamp = string   // ISO-8601 with an explicit offset or Z
 
 export type ErrorCode =
   | 'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found'
-  | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'write-not-possible'
+  | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'image-not-found' | 'write-not-possible'
   | 'validation-failed' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden'
   | 'rate-limited' | 'source-unavailable'
 export type WriteNotPossibleReason = 'run-not-closed' | 'team-boat' | 'cross' | 'upstream-disconnected'   // §7.3, §7.4
@@ -274,11 +274,28 @@ export type GateCheckRequest = { checkedBy?: string }
 export type GateFlagCreateRequest = { gate: number; comment: string; suggestedValue?: number; createdBy?: string }
 export type FlagResolutionRequest = { note?: string; resolvedBy?: string }
 
+export type EventStatus = 'upcoming' | 'live' | 'finished' | 'official'
+export type AdminEvent = { eventId: string; organiserId: string; organiserName: string; name: string;
+                    details: Observed<EventDetails>; birthDatePublication: 'none' | 'year' | 'full';
+                    status: EventStatus; statusChangedAt: Timestamp; imageUrl: string | null;
+                    lastPushAt: Timestamp | null; createdAt: Timestamp;
+                    keys: { keyId: string; createdAt: Timestamp; revokedAt: Timestamp | null }[] }
+export type AdminEventCreate = { organiserName: string; name: string; details?: EventDetails;
+                          birthDatePublication?: 'none' | 'year' | 'full'; organiserId?: string }
+export type AdminEventPatch = { organiserName?: string; name?: string; details?: EventDetails;
+                         birthDatePublication?: 'none' | 'year' | 'full'; status?: EventStatus }   // non-empty at runtime
+export type AdminKey = { keyId: string; apiKey: string }
+export type AdminEventCreateResponse = { event: AdminEvent; key: AdminKey }
+export type AdminEventResponse = { event: AdminEvent }
+export type AdminEventsResponse = { events: AdminEvent[] }
+
 export type LivePhase = Omit<Phase, 'format'>   // no format token on the live tier — ADR-007
 
 export type ClassPut = { code: string; name: string; discipline: 'slalom' | 'cross'; ageCategories: AgeCategory[] }
 export type CoursePut = { gates: { number: number; kind: 'downstream' | 'upstream' }[]; sectorEndsAfterGate: number[];
-                   splitsAfterGate: number[] }
+                   splitsAfterGate: number[]; layout?: string;
+                   slots?: { slot: number; kind: 'gate' | 'start-ramp' | 'roll-zone'; gateNumber?: number; caption?: string }[];
+                   captions?: string[] }
 export type PhasePut = { classId: string; kind: 'race' | 'classification'; stage: Stage; scoringKind: 'duration' | 'ordinal';
                   pair: PairRole | null; heats: boolean; date: string; courseId: string | null;
                   scheduledStart: Timestamp | null; programmeOrder: number | null; title: string | null;
@@ -291,6 +308,7 @@ export type ClassificationRow = { entryId: string; bib: string; rank: number | n
 export type ClassificationPut = { rows: ClassificationRow[]; asOf: Timestamp }
 export type OnCoursePut = { attemptIds: string[]; featuredByUpstream: string | null }
 export type PhaseAttemptsPut = { attempts: ({ bib: string } & AttemptPut)[] }
+export type EventPut = { name?: string; details?: EventDetails; status?: EventStatus }   // non-empty at runtime; the key is the scope
 
 export type ClassPutResponse = { class: Class }
 export type CoursePutResponse = { course: Course }
@@ -300,12 +318,17 @@ export type AttemptPutResponse = { attempt: Attempt }
 export type ClassificationPutResponse = { standing: PublicStanding }  // the classification Standing assembled from the rows
 export type OnCoursePutResponse = { attemptIds: string[]; featuredByUpstream: string | null; asOf: Timestamp }
 export type PhaseAttemptsPutResponse = { attempts: Attempt[] }
+export type EventPutResponse = { event: Event; status: EventStatus }
+export type EventImagePutResponse = { imageUrl: string }
 
-export type PublicEventsQuery = { status?: 'live' | 'upcoming' | 'past' | 'all'; cursor?: string; limit?: number }
+export type PublicEventsQuery = { status?: EventStatus | 'all'; cursor?: string; limit?: number }
 export type PublicEventSummary = { eventId: string; organiserName: string; name: string;
-                            dateRange: { start: string; end: string } | null; status: 'live' | 'upcoming' | 'past' }
+                            subtitle: string | null; venue: string | null;
+                            dateRange: { start: string; end: string } | null;
+                            status: EventStatus; receiving: boolean; imageUrl: string | null }
 export type PublicEventsResponse = { asOfSeq: number; events: PublicEventSummary[]; nextCursor: string | null }
-export type PublicEventResponse = { asOfSeq: number; event: Event; classes: Class[]; phases: LivePhase[]; courses: Course[] }
+export type PublicEventResponse = { asOfSeq: number; event: Event; status: EventStatus; receiving: boolean; imageUrl: string | null;
+                             classes: Class[]; phases: LivePhase[]; courses: Course[] }
 export type PublicPerson = Omit<Person, 'birthDate'> & { birthYear?: number | null; birthDate?: string }   // per birthDatePublication
 export type PublicEntry = Omit<Entry, 'members'> & { members: Observed<PublicPerson[]> }
 export type PublicEntriesResponse = { asOfSeq: number; entries: PublicEntry[] }
