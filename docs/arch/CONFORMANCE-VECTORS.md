@@ -5,8 +5,8 @@ before any server code exists. They are also the outside authority that Tier 2's
 checks a captured fixture against. The data lives in `vectors/tier1-conformance.json`. It is
 hand-authored, with no shared runtime code (`DECISIONS/ADR-002`/`ADR-003`).
 
-**121 vectors:** 107 merge vectors, 9 standing-assembly vectors and 5 workflow-state vectors. The number is what the coverage
-needed, not a target. **c123-server runs 115 of them, live-mini-server 24** (§1, "Which vectors each
+**122 vectors:** 108 merge vectors, 9 standing-assembly vectors and 5 workflow-state vectors. The number is what the coverage
+needed, not a target. **c123-server runs 116 of them, live-mini-server 24** (§1, "Which vectors each
 component runs"); 18 run in both suites.
 
 §1 states the format and §2 lists every vector. How the set grew, round by round, is in git under
@@ -198,7 +198,7 @@ Each vector has:
 **Which vectors each component runs.** Each component feeds its own merge function through a thin
 adapter (`TEST-ARCHITECTURE.md` §3.1); the sets overlap, and each suite asserts its own count.
 
-**c123-server runs 115: every vector not tagged `live-ingest`.** The tag is the rule; apart from it,
+**c123-server runs 116: every vector not tagged `live-ingest`.** The tag is the rule; apart from it,
 every merge vector is on-site material (`tcp`, `xml` and `operator-write` observations, the
 source-less `unavailable` observation, connection and operator events, scope snapshots and
 on-course listings), and all 9 `standing-assembly` and all 5 `workflow-state` vectors are the
@@ -330,7 +330,7 @@ check, readable under its own `run`) is not asserted.
 | No standing re-send on a running tick | `standing-not-resent-on-running-tick` | 1 |
 | Workflow state (§2.10): what `stale` compares against (`null` vs `0`, team sums, `gates` not known), the re-run and re-bib interplay | `check-stale-definition`, `check-null-vs-zero-distinct`, `check-team-sum-compared`, `check-not-carried-to-new-generation`, `check-stays-with-bib-when-result-moves` | 5 |
 | INV-2 rule 3 (single-source fields) | `inv2-rule3-single-source-field` | 1 |
-| INV-2 rule 4 (operator writes) | the six `operator-write-*` and `operator-correction-*` vectors, including `superseded`, plus `operator-write-confirmed-then-changed-upstream` | 7 |
+| INV-2 rule 4 (operator writes) | the six `operator-write-*` and `operator-correction-*` vectors, including `superseded`, plus `operator-write-confirmed-then-changed-upstream`; a clear, the write with `value: null`, confirmed by the blank cell: `operator-write-clear-confirmed-by-blank-cell` | 8 |
 | INV-2b (surfaced, never adopted) | `inv2b-disagreement-surfaced-not-adopted` | 1 |
 | INV-2c (content age across sources; the same source always supersedes) | `inv2c-snapshot-older-than-push-refused-during-outage`, `inv2c-same-source-earlier-finish-supersedes`, `inv2c-first-read-unknown-age-refused` | 3 |
 | INV-3 and the trichotomy | `trichotomy-known-zero-not-confused-with-absence`, `trichotomy-unavailable-persists-explicitly`, `inv3-not-applicable-external-id` | 3 |
@@ -345,7 +345,7 @@ check, readable under its own `run`) is not asserted.
 | Standing assembly (§5) | relayed order and single-run tie; combined tie with no anomaly; unplaced entries; age-category assembly; age-category unplaced entries; category-rank disagreement; order disagreement; Cross never checked; behind and flags | 9 |
 
 **Expected red.** The ledger `src/__tests__/conformance/expected-red.json` is empty: the server's
-core passes all 115 vectors it runs. An entry would be the id of a vector that asserts a rule the
+core passes all 116 vectors it runs. An entry would be the id of a vector that asserts a rule the
 core does not implement yet, landed before the code that passes it (test-first). A listed id runs
 as an expected failure (`it.fails`): it reads green while it fails and red once it passes, which
 forces its removal from the ledger; `VECTORS_STRICT=1` ignores the ledger, so a listed vector

@@ -178,7 +178,9 @@ are the lines below.
 ## c123-penalty-check
 
 **The penalty write and gates**
-- [ ] Write only through `POST /api/attempts/{phaseId}/{bib}/penalty`, body `{ gate, value }` with `value` in {0, 2, 50}; it is the only write (CONTRACTS §2.9, §7.3).
+- [ ] Write only through `POST /api/attempts/{phaseId}/{bib}/penalty`, body `{ gate, value }` with `value` in {0, 2, 50, null}, the `value` key always present; it is the only write (CONTRACTS §2.9, §7.3).
+- [ ] Cancel a penalty entered by mistake only with `value: null`, never with `0`: `0` judges the gate clean, `null` leaves it not judged (CONTRACTS §1.3, §7.3).
+- [ ] Offer the clear wherever a correction is offered, and nowhere else: a finished single boat whose run is closed, in a Phase with a configured course, closed Phases included; its refusals are a correction's (CONTRACTS §7.3).
 - [ ] Offer no status or mark write; the operator sets and clears marks in Canoe123 (CONTRACTS §2.9, §7.3; ADR-010).
 - [ ] Write only finished runs; never write for an athlete on course (CONTRACTS §7.3; ARCHITECTURE §6.B).
 - [ ] Offer no penalty write and no check on an Attempt of a Kayak Cross Phase; show `faults`, `placement` and `underReview` read-only; a flag may still be raised; treat `409 write-not-possible` with `reason: 'cross'` as the backstop (CONTRACTS §7.3, §7.4; ARCHITECTURE §3).
@@ -188,13 +190,15 @@ are the lines below.
 - [ ] Retry a write refused as `run-not-closed` on the first `oncourse.updated` whose `attemptIds` no longer contain the Attempt; reusing the `Idempotency-Key` or taking a new one are both correct, since a `409` creates no `WriteRequest` (CONTRACTS §1.5, §7.3).
 - [ ] On `409 write-not-possible` with `reason: 'upstream-disconnected'` tell the judge the server has no connection to Canoe123 and let them retry later; nothing was sent, created or bound (CONTRACTS §1.4, §7.3).
 - [ ] Hide or disable the penalty write up front for an Attempt whose Entry has `isTeam: true`, since the operator corrects team boats in Canoe123; treat `409 write-not-possible` with `reason: 'team-boat'` only as the backstop (CONTRACTS §2.5, §7.3; ARCHITECTURE §6.B).
-- [ ] Handle `404 attempt-not-found` and `400 validation-failed` with `error.details: [{field, issue}]`: a value outside {0, 2, 50}, a gate outside the course, a course not configured; and `409 write-not-possible` with `error.details.reason` from `run-not-closed`, `team-boat`, `cross`, `upstream-disconnected`; a missing `Idempotency-Key` is `400` with `field: 'Idempotency-Key'` (CONTRACTS §1.4, §1.5, §7.3, §7.4).
+- [ ] Handle `404 attempt-not-found` and `400 validation-failed` with `error.details: [{field, issue}]`: a body without `value` or a value outside {0, 2, 50, null}, a gate outside the course, a course not configured; and `409 write-not-possible` with `error.details.reason` from `run-not-closed`, `team-boat`, `cross`, `upstream-disconnected`; a missing `Idempotency-Key` is `400` with `field: 'Idempotency-Key'` (CONTRACTS §1.4, §1.5, §7.3, §7.4).
 - [ ] Allow writes against closed Phases; they are tracked identically (CONTRACTS §2.9, §7.3; ARCHITECTURE §3).
 - [ ] Send every write through the server and keep no terminal channel; nothing reacts to the operator's "reset scoring terminals" (CONTRACTS §7.3; ARCHITECTURE §3; ADR-011).
 - [ ] Read penalties only from `Attempt.gates`; delete its own gate parser, including the REST trim path (ARCHITECTURE §3; CONTRACTS §2.6).
 
 **Write confirmation**
 - [ ] Show no value of its own before the server's push; render the server's optimistic value (CONTRACTS §2.9; ARCHITECTURE §6.B).
+- [ ] Show a pending clear as a pending correction: the gate carries the server's optimistic `null` with the pending marker, and the write is listed with its age like any other (CONTRACTS §2.9, §4, §7.3).
+- [ ] Read `value: null` in `requestedValue` and `confirmedValue` as an empty gate, not judged, never as `0` or as a missing value; a clear `confirmed` means Canoe123's row carries the gate blank (CONTRACTS §2.9, §7.3).
 - [ ] Track each write through `write.updated`, which carries the whole `WriteRequest` under `write`, or `GET /api/writes/{writeId}` (CONTRACTS §7.2, §7.3).
 - [ ] Show a write as `pending`, distinctly, until it resolves; never show it as settled and never clear it on the client's own (CONTRACTS §2.9; ARCHITECTURE §2).
 - [ ] Render all four statuses: `pending`, `confirmed`, `mismatched` with `confirmedValue` or — when a retraction removed the result the write targeted — without one, and `superseded` (CONTRACTS §2.9, §4, §7.3; ADR-010).
