@@ -11,6 +11,7 @@ A row is cited by its id, R-n.
 |---|---|---|---|
 | R-1 | 2026-11-12 | "Canoe123's results are the truth; the printed results come from there." Where the contract assembles or numbers what a result list prints (a rank, an order, which entries a list shows), it follows what Canoe123 prints, and a difference is a defect of the assembly. | `README.md`, ground rules; CONTRACTS §5 |
 | R-2 | 2026-11-12 | "The bib is the key of a run's data; the competitor's identity under a bib may change." Times, penalties and the fact that penalties were checked are recorded against the bib, and a different competitor later under a bib is no error. | `README.md`, ground rules; CONTRACTS §2.6, §4 INV-4 |
+| R-32 | 2026-12-07 | One timing XML file is one live event, with its own `eventId`, live event and token. A new file for the next race day is a new event, started by the operator ("start a new event"); the first file's results stay under the first event. Nothing is built for several files in one event (c123-live-mini#278). | ARCHITECTURE §6.E; CONTRACTS §2.2; c123-server#515; c123-live-mini#268 |
 
 ## Retraction, removal, re-baseline
 

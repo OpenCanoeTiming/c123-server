@@ -309,7 +309,7 @@ are the lines below.
 - [ ] Hydrate from the public reads, including `/public/events/{eventId}/oncourse`, and take updates from the SSE stream, branching on `data.type` of default `message` events; apply nothing from `heartbeat`, which carries `asOfSeq` and no `seq` (CONTRACTS §8.4; ARCHITECTURE §8).
 - [ ] Handle `404 event-not-found`, `class-not-found` and `phase-not-found` (CONTRACTS §1.4, §8.4).
 - [ ] Render the calendar from the delivered `status`; page with `cursor` and `nextCursor`, stopping at `null`; treat an empty list as "no events match" (CONTRACTS §8.4).
-- [ ] Show a multi-day event as one calendar entry, with results grouped by Phase `date` (ARCHITECTURE §6.E; CONTRACTS §2.2).
+- [ ] Show an event (one timing file, which may span days) as one calendar entry, with results grouped by Phase `date` (ARCHITECTURE §6.E; CONTRACTS §2.2).
 - [ ] Order the on-course view by the pushed set; treat an Attempt's `courseOrder` as informational, since it may lag (CONTRACTS §8.3, §8.4).
 - [ ] Take the on-course set's age from `asOf` on the on-course read (`null` before any push) and on `oncourse.updated` (CONTRACTS §2.6, §7.2, §8.4).
 - [ ] Show a `running` value from a read (hydration, the re-read after a reconnect or after the stream ends) frozen and stale from the start, without an age; tick only a `running` value received in a stream message, for at most `runningStaleAfterSeconds` past its receipt (`RULINGS.md` R-31) (CONTRACTS §2.6, §8.4).

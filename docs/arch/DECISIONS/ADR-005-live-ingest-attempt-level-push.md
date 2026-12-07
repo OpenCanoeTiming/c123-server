@@ -49,7 +49,8 @@ per-event visibility. Isolation still applies fully to *writes*: the `X-API-Key`
 
 Multi-day separation (`ARCHITECTURE.md` Scenario E) falls out of this for free: a Phase's `date` is
 fixed once, independent of when any particular push happens to arrive, so Saturday's and Sunday's
-races push under the same `eventId` throughout, without the operator creating two events.
+races of one file push under the same `eventId` throughout, without the operator creating two events.
+(A file per day is an event per file, started by the operator: `RULINGS.md` R-32.)
 
 ## What it costs
 

@@ -397,7 +397,7 @@ type EventDetails = {
 ```
 
 **Event identity is asserted, never discovered.** The on-site bridge mints `eventId` and persists it
-across days (Scenario E, `ARCHITECTURE.md`).
+across restarts; one timing XML file is one event (Scenario E, `ARCHITECTURE.md`; `RULINGS.md` R-32).
 
 - **The event title** is the name the operator entered, at boot or in the "start a new event"
   action; the snapshot's title never displaces it. Where the operator entered none (an empty or
@@ -413,8 +413,9 @@ across days (Scenario E, `ARCHITECTURE.md`).
   *Default for a date part that is not a calendar date, and for a missing or unparseable date: §9.11.*
 - **Upstream's own event id** in the snapshot is **not** exposed and is never an identity.
 
-**Both file layouts work,** one Canoe123 file per race day or one for a whole multi-day event;
-nothing in this contract assumes either.
+**Both file layouts work,** one Canoe123 file for a whole multi-day event, or one per race day with
+a new event started for each file (`RULINGS.md` R-32); nothing in this contract builds for several
+files in one event.
 
 - **Day grouping** comes from each Phase's own `date` (§2.4), never from `details.startDate`/`endDate`,
   which are operator-entered and fallible.
@@ -1852,7 +1853,8 @@ type PhaseAttemptsPutResponse = { attempts: Attempt[] }
   store creates a stub. A bridge cannot guarantee discovery order under upstream's unsynchronised
   cadences.
 - **The unit of transfer is one resource changing.** It is never a file, a day or an event. Saturday's
-  and Sunday's races push independently under the same `eventId` (Scenario E).
+  and Sunday's races of one file push independently under the same `eventId`; a file per day is an
+  event per file (Scenario E, `RULINGS.md` R-32).
 
 ### 8.4 Read — public, unauthenticated
 
