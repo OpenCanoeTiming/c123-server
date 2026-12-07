@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.4.0...c123-contract-v0.5.0) (2026-12-07)
+
+
+### Features
+
+* **contract:** a penalty write with value null clears the gate ([#524](https://github.com/OpenCanoeTiming/c123-server/issues/524)) ([2a28c3e](https://github.com/OpenCanoeTiming/c123-server/commit/2a28c3e7bb72869da2a7852862362240058a1d86))
+
 ## [0.4.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.3.0...c123-contract-v0.4.0) (2026-12-07)
 
 
