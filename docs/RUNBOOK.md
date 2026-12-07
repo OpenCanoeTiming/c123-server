@@ -79,7 +79,7 @@ It is never created by itself. A change of the XML file, of the day or of the ra
 
 ### Next race day (new file)
 
-One Canoe123 XML file is one live event, with its own key and token. When the timing opens a new file for the next race day, the operator starts a new event in the admin UI (**Start a new event**, see above) **before loading the new file**. The first day keeps its results under the first event; live shows one calendar entry per file. Several files feeding one event is not supported.
+One Canoe123 XML file is one live event, with its own key and token. When the timing opens a new file for the next race day, the operator starts a new event in the admin UI (**Start a new event**, see above) **before the timing opens the new file in Canoe123**: the server reads a changed file within 30 s, and a new file read under the running event removes the first day's races from it. The first day keeps its results under the first event; live shows one calendar entry per file. Until the timing opens the new file, the new event shows the first day's races read again from the old file; they disappear when the new file is read. Several files feeding one event is not supported.
 
 ### Rename
 

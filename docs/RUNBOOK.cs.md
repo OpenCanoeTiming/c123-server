@@ -79,7 +79,7 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 
 ### Další den závodu (nový soubor)
 
-Jeden XML soubor Canoe123 je jeden živý event s vlastním klíčem a tokenem. Když měření pro další den závodu otevře nový soubor, operátor **před načtením nového souboru** založí nový event na admin stránce (**Start a new event**, viz výše). První den si ponechá své výsledky pod prvním eventem; live ukazuje jednu položku kalendáře na soubor. Více souborů do jednoho eventu se nepodporuje.
+Jeden XML soubor Canoe123 je jeden živý event s vlastním klíčem a tokenem. Když měření pro další den závodu otevře nový soubor, operátor založí nový event na admin stránce (**Start a new event**, viz výše) **dřív, než měření otevře nový soubor v Canoe123**: server změněný soubor načte do 30 s a nový soubor načtený pod běžícím eventem z něj odstraní závody prvního dne. První den si ponechá své výsledky pod prvním eventem; live ukazuje jednu položku kalendáře na soubor. Dokud měření nový soubor neotevře, nový event ukazuje závody prvního dne znovu načtené ze starého souboru; zmizí, jakmile se načte nový soubor. Více souborů do jednoho eventu se nepodporuje.
 
 ### Přejmenovat
 
