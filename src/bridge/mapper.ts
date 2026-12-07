@@ -60,17 +60,25 @@ function classPut(c: J): ClassPut | undefined {
   };
 }
 
-/** A course whose layout is not configured has no known `gates` (§2.12): it is not pushed until it has. */
+/**
+ * A course whose layout is not configured has no known `gates` (§2.12): it is not pushed until it has. `layout`, `slots` and `captions`
+ * go while the core presents them `known` and are left out otherwise (§8.3, R-34).
+ */
 function coursePut(c: J): CoursePut | undefined {
   const gates = known(c['gates']);
   const sectors = known(c['sectorEndsAfterGate']);
   const splits = known(c['splitsAfterGate']);
   if (gates === undefined || sectors === undefined || splits === undefined) return undefined;
-  return {
+  const body: CoursePut = {
     gates: gates.value as CoursePut['gates'],
     sectorEndsAfterGate: sectors.value as number[],
     splitsAfterGate: splits.value as number[],
   };
+  for (const k of ['layout', 'slots', 'captions'] as const) {
+    const v = known(c[k]);
+    if (v !== undefined) (body as J)[k] = v.value;
+  }
+  return body;
 }
 
 /** `LivePhase` has no `format` (ADR-007). */
