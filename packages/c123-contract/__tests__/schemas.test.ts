@@ -106,7 +106,7 @@ describe('row 11 error schema enforces §1.4', () => {
   const WITH_DETAILS = ['validation-failed', 'write-not-possible', 'source-unavailable']
   const WITHOUT_DETAILS = [
     'event-not-found', 'class-not-found', 'course-not-found', 'phase-not-found', 'attempt-not-found',
-    'write-not-found', 'flag-not-found', 'vendor-payload-rejected', 'unauthorized', 'forbidden', 'rate-limited',
+    'write-not-found', 'flag-not-found', 'image-not-found', 'vendor-payload-rejected', 'unauthorized', 'forbidden', 'rate-limited',
   ]
   const err = (code: string, extra: object = {}) => ({ error: { code, message: 'm', ...extra } })
 
@@ -170,7 +170,7 @@ describe('row 11 error schema enforces §1.4', () => {
     expect(validate({ error: { code: 'PhaseNotFound', message: 'x' } })).toBe(false)
     expect(validate({ error: { code: 'phase-not-found' } })).toBe(false)
     expect(validate({ code: 'phase-not-found', message: 'x' })).toBe(false)
-    expect(WITH_DETAILS.length + WITHOUT_DETAILS.length).toBe(14)
+    expect(WITH_DETAILS.length + WITHOUT_DETAILS.length).toBe(15)
   })
 })
 

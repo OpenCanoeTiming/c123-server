@@ -32,7 +32,7 @@ test('ErrorEnvelope narrows details by code (§1.4)', () => {
 test('ErrorEnvelope: details is required on its three codes and absent on every other (§1.4)', () => {
   // every code without details is valid bare, and refused with details (fresh literals: excess keys are errors)
   expectTypeOf<{ code: NoDetails; message: string }>().toExtend<Err>()
-  expectTypeOf<NoDetails>().toEqualTypeOf<'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found' | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden' | 'rate-limited'>()
+  expectTypeOf<NoDetails>().toEqualTypeOf<'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found' | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'image-not-found' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden' | 'rate-limited'>()
   // @ts-expect-error details is absent on event-not-found
   const d_event_not_found: Err = { code: 'event-not-found', message: 'm', details: [] }
   void d_event_not_found

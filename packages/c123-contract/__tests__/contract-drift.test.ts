@@ -69,6 +69,14 @@ const EXPECTED_NAMES = [
   'GateCheckRequest',
   'GateFlagCreateRequest',
   'FlagResolutionRequest',
+  'EventStatus',
+  'AdminEvent',
+  'AdminEventCreate',
+  'AdminEventPatch',
+  'AdminKey',
+  'AdminEventCreateResponse',
+  'AdminEventResponse',
+  'AdminEventsResponse',
   'LivePhase',
   'ClassPut',
   'CoursePut',
@@ -80,6 +88,7 @@ const EXPECTED_NAMES = [
   'ClassificationPut',
   'OnCoursePut',
   'PhaseAttemptsPut',
+  'EventPut',
   'ClassPutResponse',
   'CoursePutResponse',
   'PhasePutResponse',
@@ -88,6 +97,8 @@ const EXPECTED_NAMES = [
   'ClassificationPutResponse',
   'OnCoursePutResponse',
   'PhaseAttemptsPutResponse',
+  'EventPutResponse',
+  'EventImagePutResponse',
   'PublicEventsQuery',
   'PublicEventSummary',
   'PublicEventsResponse',
@@ -161,8 +172,8 @@ describe('CONTRACTS drift (rows 1-3)', () => {
   test('extraction finds the full named list', () => {
     const { decls, skippedBlocks } = extractDecls(readFileSync(CONTRACTS_MD, 'utf8'))
     expect(decls.map((d) => d.name)).toEqual(EXPECTED_NAMES)
-    expect(EXPECTED_NAMES).toHaveLength(92)
-    expect(new Set(EXPECTED_NAMES).size).toBe(92)
+    expect(EXPECTED_NAMES).toHaveLength(103)
+    expect(new Set(EXPECTED_NAMES).size).toBe(103)
     expect(skippedBlocks).toBe(1)
   })
 
