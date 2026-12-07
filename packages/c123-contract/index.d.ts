@@ -268,7 +268,7 @@ export type WsPayload =
   | { type: 'event.changed'; event: OnsiteEvent }
   | { type: 'scope.replaced'; scope: RebaselineScope; attempts: Attempt[]; standings: Standing[] }
 
-export type PenaltyWriteRequest = { gate: number; value: 0 | 2 | 50 }
+export type PenaltyWriteRequest = { gate: number; value: 0 | 2 | 50 | null }   // null clears the gate: no penalty entered
 
 export type GateCheckRequest = { checkedBy?: string }
 export type GateFlagCreateRequest = { gate: number; comment: string; suggestedValue?: number; createdBy?: string }
