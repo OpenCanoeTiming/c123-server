@@ -196,6 +196,28 @@ describe('#494 the bridge per event: settings, routes, SourceStatus.live', () =>
     expect([...putPaths(third)]).toEqual(expect.arrayContaining(await servedPaths(env)));
   });
 
+  it('a disabled entry stays off after an event change and after a restart: no request leaves, `live` is not-configured (#527)', async () => {
+    const stub = await stubLive();
+    const env = await startEnv({ eventId: 'ev-1' });
+    expect((await put(env, '/api/admin/live', { url: stub.base, apiKey: 'k-off', enabled: false })).status).toBe(200);
+    await replay(env);
+    expect((await post(env, '/api/admin/events', { name: 'Second', eventId: 'ev-2' })).status).toBe(201);
+    expect((await post(env, '/api/admin/events', { name: 'First', eventId: 'ev-1' })).status).toBe(201);
+    expect((await get(env, '/api/admin/live')).body, 'precondition: the return reopened the disabled entry').toMatchObject({ url: stub.base, enabled: false, keySet: true });
+    await env.clock.advance(5_000); // the reader of the reopened event reads the snapshot
+    await settle();
+    expect((await liveOf(env)).state).toBe('not-configured');
+    expect(stub.reqs, 'nothing leaves after the event change').toEqual([]);
+
+    await env.h.stop();
+    const env2 = await startEnv({ fs: env.fs, clock: virtualClock(env.clock.now() + 60_000) });
+    expect((await get(env2, '/api/admin/live')).body, 'precondition: the restart kept the disabled entry').toMatchObject({ url: stub.base, enabled: false, keySet: true });
+    await replay(env2);
+    await settle();
+    expect((await liveOf(env2)).state).toBe('not-configured');
+    expect(stub.reqs, 'nothing leaves after the restart').toEqual([]);
+  });
+
   it('a saved change of `url` or `apiKey` re-pushes the whole state, not only what waited (orchestrator comment on #494, point 2)', async () => {
     const stub = await stubLive();
     const env = await startEnv();

@@ -125,6 +125,17 @@ describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L
     expect(mapUnit(quiet, seen.at(-1)!.core)).toEqual([]);
   });
 
+  it('odp listings: the on-course set is pushed in course order, not by id (C §8.3 L1823 "in course order"; #527)', async () => {
+    const seen = capture();
+    const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
+    for (const u of ODP.listings(['2', '1'], [21, 22], [41, 42])) await feed(env, u);
+    const last = pushes(seen).filter((d) => d.key === 'oncourse').at(-1)!;
+    const order = [`${ODP.phaseId}:22`, `${ODP.phaseId}:21`]; // Position 1 (closest to the finish) first; by id bib 21 would lead
+    const served = ((await get(env, '/api/oncourse')).body.attempts as J[]).map((a) => a.attemptId as string);
+    expect(served, 'precondition: course order is not id order').toEqual(order);
+    expect((last.body as OnCoursePut).attemptIds).toEqual(order);
+  });
+
   it('odp: every attempt.updated carrying gates reaches live with them (Exhibit 9)', async () => {
     const { seen } = await odp();
     const withGates = seen.flatMap((s) => s.messages).filter((m) => m.type === 'attempt.updated' && 'gates' in m.fields);
