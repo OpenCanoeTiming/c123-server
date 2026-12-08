@@ -72,13 +72,13 @@ Data directory: `%APPDATA%\c123-server\onsite` (paste this path, including `%APP
 
 It is never created by itself. A change of the XML file, of the day or of the race does not start a new event.
 
+**Before clicking, write down or copy the current Event id** (see "Going back" below).
+
 **What you do.** Type a name into the *Name of the new event* field, **Start a new event**.
 **How you know:** the message `New event started: <name>` with a new **Event id**; the **Event** card shows the new event. The server rebuilds its state from Canoe123; the checks and flags of the old event stay in its files, nothing is merged.
 
 **Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back.
 A new timing file for the next race day needs a new live event and its key (see "Next race day" below): create them on the live service ahead, so that they are at hand when you start the new event.
-
-**Before clicking, write down or copy the current Event id** (see "Going back" below).
 
 ### Next race day (new file)
 
