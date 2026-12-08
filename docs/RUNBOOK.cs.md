@@ -72,13 +72,13 @@ Datový adresář: `%APPDATA%\c123-server\onsite` (do Průzkumníka vložte tuto
 
 Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nový event nezaloží.
 
+**Před kliknutím si opište nebo zkopírujte současné Event id** (viz „Vrátit se" níže).
+
 **Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
 **Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
 
 **Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč.
 Nový soubor měření pro další den závodu potřebuje nový živý event a jeho klíč (viz „Další den závodu" níže): založte je na live službě předem, ať je máte po ruce, když zakládáte nový event.
-
-**Před kliknutím si opište nebo zkopírujte současné Event id** (viz „Vrátit se" níže).
 
 ### Další den závodu (nový soubor)
 
