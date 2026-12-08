@@ -131,9 +131,12 @@ function entryPut(e: J): EntryPut | undefined {
 
 /**
  * A pending push a later descriptor makes void: a Phase `DELETE` drops every push of that Phase's Attempts (§8.3), their whole-Phase replace,
- * and its classification rows, which the `DELETE` removes on live too (#493).
+ * and its classification rows, which the `DELETE` removes on live too (#493). A whole-Phase replace drops every pending push of that Phase's
+ * Attempts: it replaces every Attempt of the Phase with the state the core presents now, so it already carries their content (#531).
  */
 export function drops(pendingKey: PushKey, by: PushDescriptor): boolean {
+  if (by.method === 'PUT' && by.key.startsWith('phase-attempts:'))
+    return pendingKey.startsWith(`attempt:${by.key.slice('phase-attempts:'.length)}:`);
   if (by.method !== 'DELETE' || !by.key.startsWith('phase:')) return false;
   const phaseId = by.key.slice('phase:'.length);
   return (

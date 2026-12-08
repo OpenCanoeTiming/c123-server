@@ -113,13 +113,18 @@ export function createDelivery(opts: DeliveryOptions): Delivery {
       waiting.set(d.key, { del: d });
       return;
     }
+    for (const k of [...waiting.keys()]) if (k !== d.key && drops(k, d)) waiting.delete(k);
     const slot = waiting.get(d.key);
     if (slot === undefined) waiting.set(d.key, { put: d });
     else slot.put = merge(slot.put, d);
   }
 
-  /** A push that did not land waits again, first in line, under anything newer for its key. */
+  /**
+   * A push that did not land waits again, first in line, under anything newer for its key; a push a waiting one makes void (#531) is not
+   * requeued, so a newer change of its key keeps its place after that one.
+   */
   function requeue(key: PushKey, sent: PushDescriptor): void {
+    for (const [k, s] of waiting) if (k !== key && s.put !== undefined && drops(key, s.put)) return;
     const slot = waiting.get(key);
     let next: Slot;
     if (sent.method === 'DELETE') next = slot?.del ? slot : { del: sent, ...(slot?.put ? { put: slot.put } : {}) };
