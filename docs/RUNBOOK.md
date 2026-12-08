@@ -92,7 +92,7 @@ One Canoe123 XML file is one live event, with its own key and token. When the ti
 
 The admin page cannot do this; it is one command. You need the **Event id** of the earlier event:
 1. Copied from the **Event** card before the mistake. This is the safer way.
-2. Otherwise from the file name `checks-<eventId>.json` or `writes-<eventId>.json` in the data directory (the part between the hyphen and `.json`). There are usually several files in the directory (earlier races). Do not take the id that is now on the **Event** card (that is the event started by mistake); of the other files take the one with the latest "Date modified". Checks written during the mistaken event stay in its file. These files appear only with the first write of a check, flag or penalty; an event that never had them has nothing to lose and you can simply start a new one.
+2. Otherwise from the log. Starting a new event writes one line to `onsite.log`, shown on the **Logs** card: `new event id=<new id> name="<new name>" previous id=<earlier id> name="<earlier name>"`. The `previous id=` is the event to go back to. (If an event was started twice by mistake, follow the `previous` chain back to the one you want.)
 
 PowerShell (replace `<eventId>`):
 

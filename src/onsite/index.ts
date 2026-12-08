@@ -273,6 +273,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       // §10 item 40 (a): a blank or whitespace-only name counts as none entered; `name` then awaits the snapshot's title.
       const entered = e.name.trim() !== '';
       if (opts.persistEvent === true) await writeEventFile(cx, eventId, entered ? e.name : undefined);
+      const previous = cx.event;
       cx.event = {
         eventId,
         name: entered ? e.name : eventId,
@@ -292,6 +293,11 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       cx.stepLog?.reset();
       cx.reader.stop();
       startReader(cx, onUnit);
+      // #486: the earlier id survives here for the operator who started this event by mistake (runbook section 3)
+      cx.toFile(
+        `new event id=${eventId} name=${JSON.stringify(cx.event.name)}` +
+          (previous === undefined ? ' previous none' : ` previous id=${previous.eventId} name=${JSON.stringify(previous.name)}`),
+      );
       await emit(cx, [{ type: 'event.changed', event: onsiteEvent(cx.event) }]);
     });
   };

@@ -92,7 +92,7 @@ Jeden XML soubor Canoe123 je jeden živý event s vlastním klíčem a tokenem. 
 
 Admin stránka to neumí; je to jeden příkaz. Potřebujete **Event id** dřívějšího eventu:
 1. Opsané z karty **Event** před omylem. Je to jistější.
-2. Jinak z názvu souboru `checks-<eventId>.json` nebo `writes-<eventId>.json` v datovém adresáři (část mezi pomlčkou a `.json`). V adresáři bývá souborů víc (dřívější závody). Nebere se id, které je teď na kartě **Event** (to je omylem založený event), a z ostatních souborů ten s nejnovějším „Date modified". Kontroly zapsané během omylem založeného eventu zůstávají v jeho souboru. Tyto soubory vznikají až prvním zápisem kontroly, příznaku nebo penalizace; event, který je nikdy neměl, nemá co ztratit a stačí založit nový.
+2. Jinak z logu. Založení nového eventu zapíše jeden řádek do `onsite.log`, který ukazuje karta **Logs**: `new event id=<nové id> name="<nové jméno>" previous id=<dřívější id> name="<dřívější jméno>"`. Event, kam se vracíte, je `previous id=`. (Pokud jste event omylem založili dvakrát, jděte po řetězci `previous` zpět k tomu, který chcete.)
 
 PowerShell (nahraďte `<eventId>`):
 
