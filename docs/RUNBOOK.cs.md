@@ -75,6 +75,9 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 **Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
 **Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
 
+**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč.
+Nový soubor měření pro další den závodu potřebuje nový živý event a jeho klíč (viz „Další den závodu" níže): založte je na live službě předem, ať je máte po ruce, když zakládáte nový event.
+
 **Před kliknutím si opište nebo zkopírujte současné Event id** (viz „Vrátit se" níže).
 
 ### Další den závodu (nový soubor)
@@ -235,7 +238,6 @@ Dvě věci, které platí už teď:
 
 ## 9. V první verzi není
 
-- **Živý panel (live)**: karta `Live` ukazuje `not configured`; panel přijde s M5.
 - **Upozornění na novou verzi (update banner)**: přijde s vydáním.
 - **Návrat k dřívějšímu eventu na admin stránce**: je jen příkaz ze 3.
 - **Log přes WebSocket**: karta **Logs** se obnovuje čtením každých pár sekund.
