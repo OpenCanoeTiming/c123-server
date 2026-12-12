@@ -100,6 +100,28 @@ describe('TcpSource', () => {
     expect(messages[0]).toBe('<xml>partial</xml>');
   });
 
+  it('should preserve a UTF-8 name split inside a character across TCP chunks', async () => {
+    source = new TcpSource({ host: '127.0.0.1', port: serverPort });
+    const connected = new Promise<net.Socket>((resolve) => {
+      server.once('connection', resolve);
+    });
+    source.start();
+    const clientSocket = await connected;
+
+    const xml = '<Name>Dvořák</Name>';
+    const bytes = Buffer.from('<Start/>|' + xml + '|');
+    const split = bytes.indexOf('ř') + 1;
+
+    // Wait for the first message so the two writes cannot arrive in one read.
+    const first = new Promise<string>((resolve) => source.once('message', resolve));
+    clientSocket.write(bytes.subarray(0, split));
+    expect(await first).toBe('<Start/>');
+
+    const second = new Promise<string>((resolve) => source.once('message', resolve));
+    clientSocket.write(bytes.subarray(split));
+    expect(await second).toBe(xml);
+  });
+
   it('should handle disconnection', async () => {
     source = new TcpSource({
       host: '127.0.0.1',
