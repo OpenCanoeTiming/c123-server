@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import net from 'node:net';
 import { TcpSource } from '../TcpSource.js';
 import type { SourceStatus } from '../types.js';
@@ -108,15 +108,19 @@ describe('TcpSource', () => {
     source.start();
     const clientSocket = await connected;
 
+    const receiver = source['socket'];
+    expect(receiver).toBeInstanceOf(net.Socket);
     const xml = '<Name>Dvořák</Name>';
     const bytes = Buffer.from('<Start/>|' + xml + '|');
     const split = bytes.indexOf('ř') + 1;
 
-    // Wait for the first message so the two writes cannot arrive in one read.
     const first = new Promise<string>((resolve) => source.once('message', resolve));
     clientSocket.write(bytes.subarray(0, split));
     expect(await first).toBe('<Start/>');
 
+    // The marker may be delivered before the first byte of ř. Wait until the
+    // receiving socket has consumed that byte before sending the remainder.
+    await vi.waitFor(() => expect(receiver?.bytesRead).toBe(split));
     const second = new Promise<string>((resolve) => source.once('message', resolve));
     clientSocket.write(bytes.subarray(split));
     expect(await second).toBe(xml);
