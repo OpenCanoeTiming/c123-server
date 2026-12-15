@@ -94,6 +94,8 @@ npm run typecheck
 npm run lint
 ```
 
+The `tools` test project (scripts, packing and replay tests) needs Linux. On Windows `npm test` skips six of its files and prints which and why; run those on Linux or WSL.
+
 `npm run dev:env -- --down` stops what it started. Its flags are described at the top of `scripts/dev-env.mjs`. How changes are made: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation

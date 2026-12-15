@@ -46,6 +46,19 @@ const STUBS = ['scripts/__tests__/fixtures/gates/**'];
 // new code are never retried (issue #325).
 const LEGACY = ['src/sources/**/*.test.ts'];
 const EXCLUDE = ['dist/**', 'node_modules/**'];
+// Scripts that read /proc and spawn POSIX-only commands (issue #538): the `tools` project needs Linux. On Windows these files are
+// left out of the run, and the reason is printed once at startup.
+const LINUX_ONLY = [
+  'scripts/__tests__/gates.test.ts',
+  'scripts/__tests__/replay-direct.test.ts',
+  'scripts/__tests__/rerun-paths.test.ts',
+  'scripts/__tests__/dev-env.test.ts',
+  'scripts/__tests__/outage.test.ts',
+  'packages/c123-contract/__tests__/pack.test.ts',
+];
+const SKIP_LINUX_ONLY = process.platform === 'win32';
+if (SKIP_LINUX_ONLY)
+  console.warn(`SKIPPED on Windows (the tools project needs Linux: its scripts read /proc, issue #538): ${LINUX_ONLY.join(', ')}`);
 
 export default defineConfig({
   test: {
@@ -70,7 +83,7 @@ export default defineConfig({
         test: {
           name: 'tools',
           include: process.env.C123_GATES_STUBS === '1' ? [...TOOLS, ...STUBS] : TOOLS,
-          exclude: EXCLUDE,
+          exclude: SKIP_LINUX_ONLY ? [...EXCLUDE, ...LINUX_ONLY] : EXCLUDE,
           sequence: { groupOrder: 2 },
           fileParallelism: false,
         },
