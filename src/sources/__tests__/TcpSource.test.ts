@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import net from 'node:net';
 import { TcpSource } from '../TcpSource.js';
 import type { SourceStatus } from '../types.js';
@@ -98,6 +98,32 @@ describe('TcpSource', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(messages).toHaveLength(1);
     expect(messages[0]).toBe('<xml>partial</xml>');
+  });
+
+  it('should preserve a UTF-8 name split inside a character across TCP chunks', async () => {
+    source = new TcpSource({ host: '127.0.0.1', port: serverPort });
+    const connected = new Promise<net.Socket>((resolve) => {
+      server.once('connection', resolve);
+    });
+    source.start();
+    const clientSocket = await connected;
+
+    const receiver = source['socket'];
+    expect(receiver).toBeInstanceOf(net.Socket);
+    const xml = '<Name>Dvořák</Name>';
+    const bytes = Buffer.from('<Start/>|' + xml + '|');
+    const split = bytes.indexOf('ř') + 1;
+
+    const first = new Promise<string>((resolve) => source.once('message', resolve));
+    clientSocket.write(bytes.subarray(0, split));
+    expect(await first).toBe('<Start/>');
+
+    // The marker may be delivered before the first byte of ř. Wait until the
+    // receiving socket has consumed that byte before sending the remainder.
+    await vi.waitFor(() => expect(receiver?.bytesRead).toBe(split));
+    const second = new Promise<string>((resolve) => source.once('message', resolve));
+    clientSocket.write(bytes.subarray(split));
+    expect(await second).toBe(xml);
   });
 
   it('should handle disconnection', async () => {

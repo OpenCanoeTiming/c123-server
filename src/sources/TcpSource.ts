@@ -83,6 +83,8 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
     this.buffer = '';
 
     const socket = new net.Socket();
+    // Let each socket carry incomplete UTF-8 characters across reads.
+    socket.setEncoding('utf8');
     this.socket = socket;
 
     socket.connect(this.port, this.host, () => {
@@ -110,8 +112,7 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
   }
 
   private handleData(data: Buffer | string): void {
-    const text = typeof data === 'string' ? data : data.toString('utf8');
-    this.buffer += text;
+    this.buffer += data;
 
     // C123 uses pipe delimiter between XML messages
     const messages = this.buffer.split('|');
