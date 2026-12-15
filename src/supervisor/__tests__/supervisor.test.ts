@@ -122,6 +122,18 @@ describe('supervisor (#461, fake spawn and clock)', () => {
     expect(r.exits).toEqual([]);
   });
 
+  it('#537: a `listening` line that arrives split across two chunks is still seen', async () => {
+    const r = rig(false);
+    let ups = 0;
+    await r.sup.start();
+    r.kids[0]!.stdout.write('log /x/onsite.log\nlisten');
+    await flush();
+    r.kids[0]!.stdout.write('ing 27123\n');
+    await flush();
+    ups = r.lines.filter((l) => l.includes('child up on port 27123')).length;
+    expect(ups).toBe(1);
+  });
+
   it('starts the child when /api/discover does not answer', async () => {
     const r = rig(false);
     await r.sup.start();
