@@ -87,14 +87,19 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
     upAt = undefined;
     let tail: string[] = [];
     let partial = '';
+    let outPartial = '';
     log(`start child pid ${String(c.pid)}`);
     c.stdout?.on('data', (d: Buffer) => {
-      const m = /listening (\d+)/.exec(d.toString());
-      if (m !== null && upAt === undefined) {
-        upAt = clock.now();
-        log(`child up on port ${m[1] ?? ''}`);
-        const restarted = crashed;
-        hook('up', () => o.onUp?.(restarted));
+      const lines = (outPartial + d.toString()).split(/\r?\n/);
+      outPartial = lines.pop() ?? '';
+      for (const line of lines) {
+        const m = /listening (\d+)/.exec(line);
+        if (m !== null && upAt === undefined) {
+          upAt = clock.now();
+          log(`child up on port ${m[1] ?? ''}`);
+          const restarted = crashed;
+          hook('up', () => o.onUp?.(restarted));
+        }
       }
     });
     c.stderr?.on('data', (d: Buffer) => {
