@@ -438,8 +438,8 @@ oversight.
   client records and remote scoreboard control from the admin UI. They are an operational concern,
   not domain truth. The maintainer decided they stay outside the redesign (c123-server#169). They
   keep today's mechanism, and they are fixed independently, before or after the redesign, then pinned
-  by regression tests (c123-server#3, #145, c123-scoreboard#127). The contract neither carries nor
-  constrains them. The on-site process serves them on their own WebSocket path, `/ws/client`, beside
+  by regression tests (c123-server#3, #145, c123-scoreboard#127). The contract does not carry them; it
+  constrains them only by §7's table of which origin may call which route (`CONTRACTS.md` §7). The on-site process serves them on their own WebSocket path, `/ws/client`, beside
   the contract's `/ws` (`RULINGS.md` R-26, c123-server#328). Default assets (logo, partner logo,
   footer banner) belong to it: they reach a client only inside ConfigPush on `/ws/client`. The XML
   source setting and the XML mismatch check are operational settings of the on-site process, not
