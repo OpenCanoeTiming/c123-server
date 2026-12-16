@@ -18,6 +18,7 @@ import {
   type J,
 } from './wire.js';
 import { ValidationError } from './validate.js';
+import { originPolicy } from './origin.js';
 
 const ADMIN_UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'admin-ui');
 /** The wire-protocol version the legacy `/api/discover` reports; clients that probe for the server know it. */
@@ -77,18 +78,10 @@ export const errorBody = (code: string, message: string, details?: unknown): J =
 
 export function createApp(api: OnsiteApi): express.Express {
   const app = express();
+  app.use(originPolicy);
   // #454: the two routes that carry images take bodies up to 50 MB, as the legacy server did; every other route 1 MB
   app.put(['/api/config/assets', '/api/clients/:ip/config'], express.json({ limit: '50mb' }));
   app.use(express.json({ limit: '1mb' }));
-  app.use((_req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    next();
-  });
-  app.options('{*path}', (_req, res) => {
-    res.sendStatus(204);
-  });
 
   app.get('/api/discover', (_req, res) => {
     res.json({
