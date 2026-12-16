@@ -354,6 +354,15 @@ export function createApp(api: OnsiteApi): express.Express {
         .json(
           errorBody('validation-failed', 'the body is not valid JSON', [{ field: 'body', issue: 'not valid JSON' }]),
         );
+    else if (type === 'charset.unsupported' || type === 'encoding.unsupported')
+      res.status(400).json(
+        errorBody('validation-failed', 'the body cannot be read', [
+          {
+            field: 'body',
+            issue: type === 'charset.unsupported' ? 'unsupported charset' : 'unsupported content encoding',
+          },
+        ]),
+      );
     else if (type === 'entity.too.large')
       res.status(413).json(errorBody('payload-too-large', 'the request body is larger than this route accepts'));
     else res.status(500).json(errorBody('internal-error', 'unexpected error'));
