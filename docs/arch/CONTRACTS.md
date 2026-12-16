@@ -223,7 +223,7 @@ reworded at any time without a breaking change, and no client may parse it. Code
 | `validation-failed` | 400 | both — malformed body; carries `error.details: [{field, issue}]`, one element per refused field |
 | `vendor-payload-rejected` | 400 | §8.6 — a raw vendor export where a structured resource was required |
 | `unauthorized` | 401 | §8 — missing or unrecognised `X-API-Key`; on a master route, missing or wrong `X-Master-Key` (§8.1) |
-| `forbidden` | 403 | §8 — key recognised but revoked or suspended |
+| `forbidden` | 403 | §8 — key recognised but revoked or suspended; §7 — a request from another origin on a route that answers only the server's own origin (§7, intro) |
 | `rate-limited` | 429 | §8.3 — carries an HTTP `Retry-After` header, seconds |
 | `source-unavailable` | 409 | §7.1 re-baseline — the XML snapshot is not configured, not readable, or did not validate; `error.details: { reason: SourceUnavailableReason }` says which |
 
@@ -247,8 +247,9 @@ type ErrorEnvelope = { error:
 }
 ```
 
-§7 has no `unauthorized`/`forbidden`: the on-site network is trusted (`CONSTRAINTS.md` §1.2, venue
-LAN), and no operation in §7 requires a credential.
+§7 has no `unauthorized`, and uses `forbidden` only to refuse a request from another origin (§7,
+intro): the on-site network is trusted (`CONSTRAINTS.md` §1.2, venue LAN), and no operation in §7
+requires a credential.
 
 ### 1.5 Idempotency
 
@@ -1414,6 +1415,23 @@ spectator-facing banner (maintainer answer A1).
 This contract serves clients that display *this* timing system (`DECISIONS/ADR-007`). It uses
 Canoe123-native tokens directly: `format`, and `phaseId` equal to `RaceId`. **There is no
 authentication:** the venue LAN is trusted (`CONSTRAINTS.md` §1.2).
+
+**A page from another origin calls only the routes of boards and tablets** (c123-server#540). A
+board or a tablet is often served from another origin than the on-site server: another host, another
+port, or a file. A request is *from another origin* when it carries an `Origin` header that is
+`null` or whose host and port differ from the request's `Host`. A request without `Origin`, or with
+the server's own, comes from the server's own origin. The admin UI is served by the server itself
+(`/`, `/admin-ui`), so its requests always do.
+
+| Routes | A request from another origin |
+|---|---|
+| The reads of boards and tablets: `GET /api/discover`, `GET /api/events/current`, `GET /api/classes/{classId}/phases`, `…/entries`, `…/standings`, `GET /api/phases/{phaseId}/attempts`, `…/checks`, `GET /api/oncourse`, `GET /api/writes/{writeId}`, `GET /health` | answered, with `Access-Control-Allow-Origin: *`. A preflight allows `GET` and no request header |
+| The tablet's writes (§7.3, §7.4): `POST /api/attempts/{phaseId}/{bib}/penalty`, `PUT` and `DELETE /api/attempts/{phaseId}/{bib}/checks/{gate}`, `POST /api/attempts/{phaseId}/{bib}/flags`, `POST /api/flags/{flagId}/resolution` | answered, with `Access-Control-Allow-Origin: *`. A preflight allows `POST`, `PUT`, `DELETE` and the headers `Content-Type` and `Idempotency-Key` |
+| The streams `/ws` and `/ws/client` | accepted; an upgrade's `Origin` is not checked |
+| Every other route: the operator's `GET /api/sources`, `GET /api/diagnostics` and `POST /api/rebaseline`, and the routes outside the contract that read or change the server's own settings (the live address and key, client records and assets, the XML source, the event: `/api/admin/…`, `/api/clients…`, `/api/broadcast/refresh`, `/api/config/…`, `/api/logs`; `ARCHITECTURE.md` §8, `RULINGS.md` R-26, R-30) | refused with `403 forbidden` before the route acts, its preflight too. No answer of these routes carries an `Access-Control-*` header. A route added later belongs to this row unless the table names it |
+
+This is not authentication. A program other than a browser sends any `Origin` or none, and the
+network at the venue is trusted as before (c123-server#332).
 
 **Tier-specific serialisation.** `Person.birthDate` is replaced by `birthYear: number | null`, and
 `Event` is served without `organiserId` (§2.1, §2.2). Every other shape is exactly §2's.
