@@ -65,11 +65,8 @@ export function originPolicy(req: Request, res: Response, next: NextFunction): v
     return;
   }
   res.header('Access-Control-Allow-Origin', '*');
-  if (req.method !== 'OPTIONS') {
-    next();
-    return;
-  }
   res.header('Access-Control-Allow-Methods', group.allowMethods);
   if (group.allowHeaders !== undefined) res.header('Access-Control-Allow-Headers', group.allowHeaders);
-  res.sendStatus(204);
+  if (req.method === 'OPTIONS') res.sendStatus(204);
+  else next();
 }
