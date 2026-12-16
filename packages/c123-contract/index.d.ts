@@ -15,7 +15,7 @@ export type ErrorCode =
   | 'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found'
   | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'image-not-found' | 'write-not-possible'
   | 'validation-failed' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden'
-  | 'rate-limited' | 'source-unavailable'
+  | 'rate-limited' | 'source-unavailable' | 'payload-too-large' | 'internal-error' | 'client-not-found'
 export type WriteNotPossibleReason = 'run-not-closed' | 'team-boat' | 'cross' | 'upstream-disconnected'   // §7.3, §7.4
 export type SourceUnavailableReason = 'not-configured' | 'unreadable' | 'invalid'   // §7.1 re-baseline: not configured,
                                                                              // not readable, did not validate
