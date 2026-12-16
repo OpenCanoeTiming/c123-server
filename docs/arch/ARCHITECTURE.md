@@ -444,3 +444,5 @@ oversight.
   footer banner) belong to it: they reach a client only inside ConfigPush on `/ws/client`. The XML
   source setting and the XML mismatch check are operational settings of the on-site process, not
   domain truth, and no client reads them. Their routes are operator-only (`RULINGS.md` R-30).
+  They answer only the server's own origin, as does every route a board or a tablet does not call
+  (`CONTRACTS.md` §7, c123-server#540).
