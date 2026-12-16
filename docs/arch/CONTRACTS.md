@@ -247,8 +247,9 @@ type ErrorEnvelope = { error:
 }
 ```
 
-§7 has no `unauthorized`/`forbidden`: the on-site network is trusted (`CONSTRAINTS.md` §1.2, venue
-LAN), and no operation in §7 requires a credential.
+§7 has no `unauthorized`, and uses `forbidden` only to refuse a request from another origin (§7,
+intro): the on-site network is trusted (`CONSTRAINTS.md` §1.2, venue LAN), and no operation in §7
+requires a credential.
 
 ### 1.5 Idempotency
 
