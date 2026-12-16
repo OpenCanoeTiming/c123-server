@@ -247,6 +247,7 @@ are the lines below.
 - [ ] Recompute nothing else: retire `EventLifecycleService`'s independent judgement (the event's state follows only the rule of CONTRACTS §8.3), the independent ranking and the second XML parser (ARCHITECTURE §3; CONTRACTS §8, §8.3).
 - [ ] Store a second run's `outcome`, which is run 2's own, and its `pairTotal` and `countingRun` as pushed; never recombine the runs (CONTRACTS §2.6, §8).
 - [ ] Keep its own `seq` counter: one per server, strictly increasing, persisted, never regressing across a restart (CONTRACTS §1.6).
+- [ ] Answer an error no route answers itself in the envelope: a body that cannot be read as the route's JSON `400 validation-failed` with `details: [{ field: 'body', issue }]`, a body too large `413 payload-too-large`, anything else `500 internal-error` whose `message` names no internals; a path no route serves is outside this (CONTRACTS §1.4).
 
 **Authentication and tenancy**
 - [ ] Resolve `X-API-Key` to exactly one `(organiserId, eventId)`; the key is the scope, and no request names its event by a client-supplied id, the event resource and its image included (CONTRACTS §8.1, §8.3).

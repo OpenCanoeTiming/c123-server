@@ -226,6 +226,16 @@ reworded at any time without a breaking change, and no client may parse it. Code
 | `forbidden` | 403 | §8 — key recognised but revoked or suspended; §7 — a request from another origin on a route that answers only the server's own origin (§7, intro) |
 | `rate-limited` | 429 | §8.3 — carries an HTTP `Retry-After` header, seconds |
 | `source-unavailable` | 409 | §7.1 re-baseline — the XML snapshot is not configured, not readable, or did not validate; `error.details: { reason: SourceUnavailableReason }` says which |
+| `payload-too-large` | 413 | both — a body larger than the server reads on that route; the event image over its limit stays `400 validation-failed` naming `image` (§8.3) |
+| `internal-error` | 500 | both — a failure inside the server, not in the request; `message` names no internals |
+
+**Every error answer of the routes of §7 and §8 carries this envelope, and so does an error no route
+answers itself, on any path either server serves:** a body the server cannot read as the route's
+JSON (malformed, empty, or of another type) is `400 validation-failed` with
+`details: [{ field: 'body', issue }]`, a body larger than the server reads `413 payload-too-large`,
+anything else `500 internal-error`. The operator routes outside the contract (`RULINGS.md` R-26,
+R-30) are bound by this sentence only for such errors, not for their own refusals. A path no route
+serves is outside this section.
 
 **`details` is present on exactly three codes, and its shape follows from `code`.** On every other
 code the key is absent, never `null`. `error.schema.json` (§1.7) enforces this per code.
@@ -235,7 +245,7 @@ type ErrorCode =
   | 'event-not-found' | 'class-not-found' | 'course-not-found' | 'phase-not-found'
   | 'attempt-not-found' | 'write-not-found' | 'flag-not-found' | 'image-not-found' | 'write-not-possible'
   | 'validation-failed' | 'vendor-payload-rejected' | 'unauthorized' | 'forbidden'
-  | 'rate-limited' | 'source-unavailable'
+  | 'rate-limited' | 'source-unavailable' | 'payload-too-large' | 'internal-error'
 type WriteNotPossibleReason = 'run-not-closed' | 'team-boat' | 'cross' | 'upstream-disconnected'   // §7.3, §7.4
 type SourceUnavailableReason = 'not-configured' | 'unreadable' | 'invalid'   // §7.1 re-baseline: not configured,
                                                                              // not readable, did not validate

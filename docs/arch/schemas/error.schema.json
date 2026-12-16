@@ -24,7 +24,9 @@
             "unauthorized",
             "forbidden",
             "rate-limited",
-            "source-unavailable"
+            "source-unavailable",
+            "payload-too-large",
+            "internal-error"
           ]
         },
         "message": {
@@ -107,7 +109,9 @@
                   "vendor-payload-rejected",
                   "unauthorized",
                   "forbidden",
-                  "rate-limited"
+                  "rate-limited",
+                  "payload-too-large",
+                  "internal-error"
                 ]
               }
             }
