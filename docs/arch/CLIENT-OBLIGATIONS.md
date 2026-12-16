@@ -146,6 +146,7 @@ are the lines below.
 - [ ] Keep a Kayak Cross heat that has left the on-course list at `on-course` until its order arrives; never treat leaving the list as a finish; a Cross time-trial athlete who leaves is not a heat and arrives as `left-without-finish` or `not-started`, as in slalom (CONTRACTS §2.6, §7.1, §7.2; ARCHITECTURE §6.D).
 - [ ] Ignore `Standing.anomalies`, which on-site serves for the admin UI only (CONTRACTS §2.7, §5).
 - [ ] Treat `/api/sources`, `/api/diagnostics`, `diagnostics.updated` and `POST /api/rebaseline` as admin-audience only; ignore diagnostics and never expose the re-baseline (CONTRACTS §2.8, §4, §7.1, §7.2).
+- [ ] Served from another origin than the on-site server's, call only the routes §7's origin table opens to another origin, with only the methods and request headers it lists; every other route refuses such a request with `403 forbidden` (CONTRACTS §1.4, §7).
 - [ ] Expect an optimistic write in the targeted field as `source: 'operator-write'`, `provisional: true`, in the same push cycle as its `WriteRequest`; where the field already presents that value from an earlier pending write, `write.updated` arrives alone, so never wait for a `gates` push per write (CONTRACTS §2.9, §4, §9.7; ARCHITECTURE §6.B).
 - [ ] Keep the client's own screenshot suite for visual regression as its own discipline, outside the four tiers, which neither adopt nor retire it; tier-3 tests assert behaviour on the DOM or view-model, not appearance (TEST-ARCHITECTURE §3.3, §8).
 
