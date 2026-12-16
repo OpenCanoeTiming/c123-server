@@ -169,9 +169,8 @@ export function enqueue<T>(cx: OnsiteContext, task: () => Promise<T> | T): Promi
   return run;
 }
 export const background = (cx: OnsiteContext, task: () => Promise<unknown> | unknown): void => {
-  void enqueue(cx, task).catch((e: unknown) => {
-    cx.log('task failed', e);
-  });
+  // enqueue has already logged the failure; here it is only kept from becoming an unhandled rejection
+  enqueue(cx, task).catch(() => undefined);
 };
 
 /**
