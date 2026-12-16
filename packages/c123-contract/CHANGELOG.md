@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.5.0...c123-contract-v0.6.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **contract:** ErrorCode gains payload-too-large and internal-error, so an exhaustive Record<ErrorCode, ...> no longer compiles; a body larger than the server reads is 413 payload-too-large, no longer 400 validation-failed.
+
+### Features
+
+* **contract:** one error envelope for errors no route answers; codes for a body too large and an internal failure ([#545](https://github.com/OpenCanoeTiming/c123-server/issues/545)) ([ba3926a](https://github.com/OpenCanoeTiming/c123-server/commit/ba3926a3973d579a42577b8f10ea725eb77dfe88)), refs [#537](https://github.com/OpenCanoeTiming/c123-server/issues/537)
+
 ## [0.5.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.4.0...c123-contract-v0.5.0) (2026-12-07)
 
 
