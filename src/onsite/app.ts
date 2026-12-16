@@ -348,12 +348,14 @@ export function createApp(api: OnsiteApi): express.Express {
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const type = (err as { type?: string }).type;
-    if (type === 'entity.parse.failed' || type === 'entity.too.large')
+    if (type === 'entity.parse.failed')
       res
         .status(400)
         .json(
           errorBody('validation-failed', 'the body is not valid JSON', [{ field: 'body', issue: 'not valid JSON' }]),
         );
+    else if (type === 'entity.too.large')
+      res.status(413).json(errorBody('payload-too-large', 'the request body is larger than this route accepts'));
     else res.status(500).json(errorBody('internal-error', 'unexpected error'));
   });
   return app;

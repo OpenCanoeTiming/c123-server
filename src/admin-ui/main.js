@@ -18,6 +18,16 @@ function errorOf(body) {
   const e = body && typeof body === 'object' ? body.error : null;
   return e && typeof e === 'object' ? e : null;
 }
+/** The text of an error answer: a refusal of an operator route is `{ error: <text> }`, an error no route answers itself is the envelope; null when the body is neither. */
+function messageOf(body) {
+  if (body && typeof body === 'object' && typeof body.error === 'string') return body.error;
+  const e = errorOf(body);
+  return e && typeof e.message === 'string' ? e.message : null;
+}
+/** What the operator is told when a client change fails. */
+export function clientErrorText(status, body) {
+  return messageOf(body) ?? `Error ${status}`;
+}
 function issuesOf(error) {
   return error && Array.isArray(error.details) ? error.details.map((d) => `${d.field}: ${d.issue}`) : [];
 }
@@ -171,10 +181,10 @@ export function renderXmlBlock(view) {
   return `<p class="text-sm" id="xmlCurrent">${escapeHtml(view.current)}</p>${group}${manual}`;
 }
 
-/** The answer to a change: the routes of #457 answer `{ error: <text> }` on a refusal. */
+/** The answer to a change: the routes of #457 answer `{ error: <text> }` on a refusal; an error no route answers itself is the envelope (CONTRACTS §1.4). */
 export function xmlResultView(status, body) {
   if (status === 200) return { ok: true, error: null };
-  const text = body && typeof body === 'object' && typeof body.error === 'string' ? body.error : null;
+  const text = messageOf(body);
   return { ok: false, error: text ?? `Unexpected response ${status}` };
 }
 
@@ -451,7 +461,7 @@ export function assetClearRequest(key) {
 /** What the operator is told: "Logo saved (200×50)" (SVG: "(SVG)"), "Logo cleared", or the error. */
 export function assetResult(action, key, status, body, size) {
   if (status !== 200 || (body && body.error)) {
-    return { ok: false, message: body && typeof body.error === 'string' ? body.error : `Unexpected response ${status}` };
+    return { ok: false, message: messageOf(body) ?? `Unexpected response ${status}` };
   }
   if (action === 'clear') return { ok: true, message: `${assetLabel(key)} cleared` };
   const dims = size && size.width !== null && size.width !== undefined ? `${size.width}×${size.height}` : 'SVG';
@@ -807,10 +817,10 @@ function startPage() {
       const current = clients.find((c) => (c.configKey || c.ip) === editing);
       if (label && label !== ((current && current.label) || '')) {
         const r = await call({ method: 'PUT', path: `/api/clients/${encodeURIComponent(editing)}/label`, body: { label } });
-        if (r.status !== 200) { clientError(r.body && r.body.error ? r.body.error : `Error ${r.status}`); return; }
+        if (r.status !== 200) { clientError(clientErrorText(r.status, r.body)); return; }
       }
       const r = await call(clientConfigRequest(editing, form, assetChanges));
-      if (r.status !== 200) { clientError(r.body && r.body.error ? r.body.error : `Error ${r.status}`); return; }
+      if (r.status !== 200) { clientError(clientErrorText(r.status, r.body)); return; }
       toast(`<div class="alert alert-success">Config saved and pushed to ${escapeHtml(r.body && r.body.pushedToSessions !== undefined ? r.body.pushedToSessions : 0)} session(s)</div>`, $('clientsResult'));
       $('clientsResult').classList.remove('hidden');
       dialog.close();
@@ -820,7 +830,7 @@ function startPage() {
   $('modalDelete').addEventListener('click', async () => {
     if (!window.confirm(`Delete the configuration of ${editing}?`)) return;
     const r = await call({ method: 'DELETE', path: `/api/clients/${encodeURIComponent(editing)}` });
-    if (r.status !== 200) { clientError(r.body && r.body.error ? r.body.error : `Error ${r.status}`); return; }
+    if (r.status !== 200) { clientError(clientErrorText(r.status, r.body)); return; }
     dialog.close();
     loadClients();
   });
