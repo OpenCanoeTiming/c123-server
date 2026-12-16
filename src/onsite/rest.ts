@@ -83,7 +83,7 @@ const invalid = (details: { field: string; issue: string }[]): RestReply =>
   refuse(400, 'validation-failed', 'the request is not valid', details);
 const notFound = (a: AttemptRoute): RestReply =>
   refuse(404, 'attempt-not-found', `no Attempt ${a.bib} in Phase ${a.phaseId}`);
-const gone = (): RestReply => refuse(503, 'internal-error', 'the process is stopping');
+const gone = (): RestReply => refuse(500, 'internal-error', 'the request could not be handled');
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const known = <T>(v: unknown): T | undefined => (isObj(v) && v['state'] === 'known' ? (v['value'] as T) : undefined);
 
