@@ -4,7 +4,7 @@
  */
 import type { IngestElement } from '../ingest/index.js';
 import { canon } from './step-log.js';
-import { onsiteEvent, toWire, type CurrentEvent, type J } from './wire.js';
+import { onsiteEvent, phaseOfAttempt, toWire, type CurrentEvent, type J } from './wire.js';
 import { background, emit, type OnsiteContext } from './context.js';
 import { checkAndFlagPushes } from './event-state.js';
 import { sourcesChange } from './sources.js';
@@ -106,7 +106,7 @@ export async function processUnit(
       });
     // item 50: a still-pending write whose retained value moved (an earlier write on its cell was answered) is stored, not pushed
     const named = new Set(changed.map((w) => w['writeId'] as string));
-    for (const w of held.pending()) {
+    for (const w of held.heldPending()) {
       const id = w['writeId'] as string;
       const retainedCell = named.has(id) ? undefined : cx.core.retainedCell(id);
       if (retainedCell !== undefined && canon(retainedCell) !== canon(w['retainedCell'] ?? null))
@@ -125,11 +125,39 @@ export async function processUnit(
       }
     }
   }
-  const state = [...wire, ...checkAndFlagPushes(cx, createdIds)];
+  const state = [...wire, ...checkAndFlagPushes(cx, createdIds, touchedAttempts(cx, elements, wire, createdIds))];
   const sent = await emit(cx, [...state, ...sourcesChange(cx)]);
   const unitMessages = sent.filter((m) => m['type'] !== 'sources.updated');
   cx.stepLog?.step([...elements, ...derived], unitMessages);
   await adoptPending(cx);
+}
+
+/**
+ * #549: the Attempts whose checks a unit can have moved: those its `attempt.updated` and `attempt.deleted` name, every Attempt of a Phase in
+ * its `scope.replaced` or `phase.deleted`, and the ones it created. A unit that sends `event.changed` or carries a re-baseline: every
+ * Attempt (`undefined`).
+ */
+function touchedAttempts(
+  cx: OnsiteContext,
+  elements: IngestElement[],
+  wire: J[],
+  createdIds: ReadonlySet<string>,
+): Set<string> | undefined {
+  if (elements.some((el) => el['event'] === 'rebaseline')) return undefined;
+  const ids = new Set(createdIds);
+  const phases = new Set<string>();
+  for (const m of wire) {
+    if (m['type'] === 'event.changed') return undefined;
+    if (m['type'] === 'attempt.updated' || m['type'] === 'attempt.deleted') ids.add(m['attemptId'] as string);
+    else if (m['type'] === 'phase.deleted') phases.add(m['phaseId'] as string);
+    else if (m['type'] === 'scope.replaced') {
+      const scope = m['scope'] as { kind?: string; phaseId?: string };
+      if (scope.kind !== 'phase' || scope.phaseId === undefined) return undefined;
+      phases.add(scope.phaseId);
+    }
+  }
+  if (phases.size > 0) for (const id of cx.core.attempts()) if (phases.has(phaseOfAttempt(id))) ids.add(id);
+  return ids;
 }
 
 /**
@@ -161,7 +189,7 @@ export const runOf = (cx: OnsiteContext, attemptId: string): number | undefined 
  */
 async function adoptPending(cx: OnsiteContext): Promise<void> {
   if (cx.wstore === undefined) return;
-  const waiting = cx.wstore.pending().filter((w) => !cx.adopted.has(w['writeId'] as string));
+  const waiting = cx.wstore.heldPending().filter((w) => !cx.adopted.has(w['writeId'] as string));
   if (waiting.length === 0) return;
   const known = new Set(cx.core.attempts());
   // item 50 (d): an Attempt's stored pending writes resume in one unit, in the order sent, so its first delivery is judged once against all

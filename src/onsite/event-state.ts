@@ -148,13 +148,16 @@ function presentedFor(cx: OnsiteContext, attemptIds: Iterable<string>): Presente
   }
   return out;
 }
-export const withStatus = (cx: OnsiteContext, s: ChecksStore): J[] =>
-  s.checksWithStatus(
-    presentedFor(
-      cx,
-      s.list().checks.map((c) => c.attemptId),
-    ),
-  ) as unknown as J[];
+/** `attemptIds`: only the checks of these Attempts (#549); absent, all. */
+export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
+  (attemptIds === undefined
+    ? s.checksWithStatus(
+        presentedFor(
+          cx,
+          s.list().checks.map((c) => c.attemptId),
+        ),
+      )
+    : s.checksWithStatus(presentedFor(cx, attemptIds), attemptIds)) as unknown as J[];
 /** §2.10: the checks and flags the store holds stay there; only those of an Attempt that exists are served or pushed. */
 export const ofExisting = <T extends { attemptId: string }>(cx: OnsiteContext, items: T[]): T[] => {
   const live = new Set(cx.core.attempts());
@@ -165,12 +168,18 @@ export const ofExisting = <T extends { attemptId: string }>(cx: OnsiteContext, i
  * and, for an Attempt a unit just created (`createdIds`: a return after removal, or the first ever, a restart
  * included), every one of its stored checks (status included unchanged) and flags, after the creating
  * `attempt.updated` (the caller appends this after `wire`, which already carries it).
+ * `touched` (#549): the Attempts the unit changed, `createdIds` among them; only their checks are derived, a check of any other Attempt
+ * keeps the status it was last pushed with. Absent: every Attempt.
  */
-export function checkAndFlagPushes(cx: OnsiteContext, createdIds: ReadonlySet<string>): J[] {
+export function checkAndFlagPushes(
+  cx: OnsiteContext,
+  createdIds: ReadonlySet<string>,
+  touched?: ReadonlySet<string>,
+): J[] {
   const store = cx.store;
   if (store === undefined) return [];
   const out: J[] = [];
-  for (const c of ofExisting(cx, withStatus(cx, store) as (J & { attemptId: string })[])) {
+  for (const c of ofExisting(cx, withStatus(cx, store, touched) as (J & { attemptId: string })[])) {
     const k = keyOf(c as { attemptId: string; run: number; gate: number });
     const created = createdIds.has(c['attemptId'] as string);
     if (!created && cx.checkStatuses.get(k) === c['status']) continue;

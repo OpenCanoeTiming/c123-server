@@ -67,8 +67,14 @@ export interface ChecksStore {
   resolveFlag(flagId: string, input: { note?: string; resolvedBy?: string }): Promise<GateFlag>;
   /** Copies: nothing a caller holds aliases what the store holds (#273 N3). */
   list(): ChecksState;
-  /** Every check with its own `status`, derived now against `presented` and never stored (CONTRACTS §2.10, §7.1). */
-  checksWithStatus(presented: WorkflowGiven['presented']): Array<StoredCheck & { status: 'verified' | 'stale' }>;
+  /**
+   * Every check with its own `status`, derived now against `presented` and never stored (CONTRACTS §2.10, §7.1).
+   * `attemptIds`: only the checks of these Attempts (#549); absent, all.
+   */
+  checksWithStatus(
+    presented: WorkflowGiven['presented'],
+    attemptIds?: ReadonlySet<string>,
+  ): Array<StoredCheck & { status: 'verified' | 'stale' }>;
   status(presented: WorkflowGiven['presented']): Record<string, string>;
 }
 
@@ -241,7 +247,11 @@ export async function openChecksStore(opts: ChecksStoreOptions): Promise<ChecksS
         };
       }),
     list: () => ({ checks: state.checks.map(copyCheck), flags: state.flags.map(copyFlag) }),
-    checksWithStatus: (presented) => state.checks.map((c) => ({ ...copyCheck(c), status: checkStatus(c, presented) })),
+    checksWithStatus: (presented, attemptIds) =>
+      (attemptIds === undefined ? state.checks : state.checks.filter((c) => attemptIds.has(c.attemptId))).map((c) => ({
+        ...copyCheck(c),
+        status: checkStatus(c, presented),
+      })),
     status: (presented) =>
       gateStatus({ checks: state.checks.map((c) => ({ ...c })), flags: [...state.flags], presented }).gateStatus,
   };

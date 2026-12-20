@@ -37,6 +37,8 @@ export interface WritesStore {
   get(writeId: string): J | undefined;
   /** Every WriteRequest still `pending`, as stored: with its `retainedCell` when it has one. */
   pending(): J[];
+  /** The same records as `pending()`, as held, without a copy: for a caller that only reads them (#549). */
+  heldPending(): readonly J[];
   /** The WriteRequest a bound, unexpired key maps to. */
   byWriteKey(key: string): J | undefined;
   /** The flag id a bound, unexpired key maps to. */
@@ -121,6 +123,7 @@ export async function openWritesStore(opts: {
       return w === undefined ? undefined : wire(w);
     },
     pending: () => state.writes.filter((w) => w['status'] === 'pending').map(copy),
+    heldPending: () => state.writes.filter((w) => w['status'] === 'pending'),
     byWriteKey: (key) => {
       const e = state.writeKeys[key];
       if (!live(e)) return undefined;
