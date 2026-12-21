@@ -15,8 +15,9 @@ import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { ChecksFs } from '../store/checks.js';
+import { dataBase, readIfPresent, serialQueue, writeAtomic } from '../store/atomic.js';
+import type { J } from '../utils/json.js';
 
-type J = Record<string, unknown>;
 type AssetKey = 'logoUrl' | 'partnerLogoUrl' | 'footerImageUrl';
 const ASSET_KEYS: readonly AssetKey[] = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
 const isAssetValue = (v: unknown): v is string =>
@@ -83,18 +84,11 @@ export async function openClients(opts: {
 }): Promise<ClientRegistry> {
   const { fs, dir, now } = opts;
   const log = opts.log ?? ((): void => undefined);
-  const base = dir.endsWith('/') || dir.endsWith('\\') ? dir : `${dir}/`;
-  const target = `${base}clients.json`;
-  const tmp = `${target}.tmp`;
+  const target = `${dataBase(dir)}clients.json`;
   await fs.mkdir(dir);
   const records = new Map<string, Record_>();
   let defaults: Partial<Record<AssetKey, string>> = {};
-  let text: string | undefined;
-  try {
-    text = await fs.readFile(target);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e;
-  }
+  const text = await readIfPresent(fs, target);
   if (text !== undefined) {
     try {
       const raw = JSON.parse(text) as { version?: unknown; clients?: unknown; defaultAssets?: unknown };
@@ -120,18 +114,14 @@ export async function openClients(opts: {
     }
   }
 
-  let tail: Promise<unknown> = Promise.resolve();
+  const queue = serialQueue();
   /** One write at a time, each of the whole current state. */
-  const persist = (): Promise<void> => {
-    const run = tail.then(async () => {
+  const persist = (): Promise<void> =>
+    queue(async () => {
       const file: J = { version: 1, clients: Object.fromEntries(records) };
       if (Object.keys(defaults).length > 0) file['defaultAssets'] = defaults;
-      await fs.writeFile(tmp, JSON.stringify(file));
-      await fs.rename(tmp, target);
+      await writeAtomic(fs, target, JSON.stringify(file));
     });
-    tail = run.catch(() => undefined);
-    return run;
-  };
 
   const sessions = new Set<Session>();
   let counter = 0;

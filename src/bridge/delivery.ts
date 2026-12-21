@@ -11,6 +11,7 @@ import type { Clock } from '../ingest/index.js';
 import { sendPush, type LiveConfig } from './http.js';
 import { drops, mapUnit } from './mapper.js';
 import type { CoreView, PushDescriptor, PushKey } from './types.js';
+import type { J } from '../utils/json.js';
 
 export type { LiveConfig } from './http.js';
 
@@ -65,7 +66,6 @@ interface Slot {
 }
 
 const DETAILED = new Set(['validation-failed', 'write-not-possible', 'source-unavailable']);
-type J = Record<string, unknown>;
 
 const isAttempt = (key: PushKey): boolean => key.startsWith('attempt:');
 

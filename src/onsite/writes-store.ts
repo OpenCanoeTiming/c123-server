@@ -7,8 +7,9 @@
  * §1.5 are dropped.
  */
 import type { ChecksFs } from '../store/checks.js';
+import { dataBase, readIfPresent, serialQueue, writeAtomic } from '../store/atomic.js';
+import { isObj, type J } from '../utils/json.js';
 
-export type J = Record<string, unknown>;
 export interface KeyEntry {
   id: string;
   boundAt: number;
@@ -48,8 +49,6 @@ export interface WritesStore {
   bindFlag(key: string, flagId: string): Promise<void>;
 }
 
-const isObj = (v: unknown): v is J => typeof v === 'object' && v !== null && !Array.isArray(v);
-
 function parse(text: string, path: string): State {
   let raw: unknown;
   try {
@@ -79,32 +78,24 @@ export async function openWritesStore(opts: {
   clock: { now(): number };
 }): Promise<WritesStore> {
   const { fs, dir, eventId, clock } = opts;
-  const base = dir.endsWith('/') || dir.endsWith('\\') ? dir : `${dir}/`;
-  const target = `${base}writes-${encodeURIComponent(eventId)}.json`;
-  const tmp = `${target}.tmp`;
+  const target = `${dataBase(dir)}writes-${encodeURIComponent(eventId)}.json`;
   await fs.mkdir(dir);
   let state: State = { writes: [], writeKeys: {}, flagKeys: {} };
-  try {
-    state = parse(await fs.readFile(target), target);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e;
-  }
+  const text = await readIfPresent(fs, target);
+  if (text !== undefined) state = parse(text, target);
 
-  let tail: Promise<unknown> = Promise.resolve();
+  const queue = serialQueue();
   /** `undo`: what a failed write takes back out of memory (its own change only; earlier memory-only records stay). */
   function mutate(fn: (cur: State) => State, undo?: (cur: State) => State): Promise<void> {
-    const run = tail.then(async () => {
+    return queue(async () => {
       state = fn(state);
       try {
-        await fs.writeFile(tmp, JSON.stringify({ version: 1, ...state }));
-        await fs.rename(tmp, target);
+        await writeAtomic(fs, target, JSON.stringify({ version: 1, ...state }));
       } catch (e) {
         if (undo !== undefined) state = undo(state);
         throw e;
       }
     });
-    tail = run.catch(() => undefined);
-    return run;
   }
   const live = (e: KeyEntry | undefined): e is KeyEntry => e !== undefined && clock.now() - e.boundAt < KEY_TTL_MS;
   const fresh = (m: Record<string, KeyEntry>): Record<string, KeyEntry> =>

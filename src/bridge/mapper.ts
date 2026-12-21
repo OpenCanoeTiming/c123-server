@@ -16,9 +16,9 @@ import type {
   WsMessage,
 } from '@opencanoetiming/c123-contract';
 import { phaseOfAttempt } from '../onsite/wire.js';
+import type { J } from '../utils/json.js';
 import type { CoreView, PushDescriptor, PushKey } from './types.js';
 
-type J = Record<string, unknown>;
 const BASE = '/ingest/v2';
 const seg = encodeURIComponent;
 

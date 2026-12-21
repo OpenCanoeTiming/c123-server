@@ -2,7 +2,8 @@
 import type { Message } from '../core/types.js';
 import type { EventDetails, Observed } from '@opencanoetiming/c123-contract';
 
-export type J = Record<string, unknown>;
+import type { J } from '../utils/json.js';
+export type { J };
 /**
  * The core holds no Event (§2.2): `details` and `name` are bridge-level state, kept here alone (#283). `nameFrom`
  * (#368 CQ1, DERIVATIONS §10 item 40 (a)) is internal, never served: `'operator'` once a non-blank name was entered
