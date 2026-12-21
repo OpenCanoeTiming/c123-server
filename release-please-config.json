@@ -5,7 +5,6 @@
     ".": {
       "release-type": "node",
       "package-name": "@canoe-scoreboard/c123-server",
-      "release-as": "2.0.0",
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": false,
