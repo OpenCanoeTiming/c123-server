@@ -12,6 +12,7 @@ import { WebSocket } from 'ws';
 import { api, boot, disposeAll, fakeDiscovery, fakeTcp, flush, get, openWs, type J } from './onsite-harness.js';
 import { DEFAULT_PORT } from '../index.js';
 import { ODP, feed } from './datasets.js';
+import { APP_VERSION } from '../../utils/appVersion.js';
 
 afterEach(disposeAll);
 
@@ -46,6 +47,12 @@ describe('row 13: one port, discovery (CONSTRAINTS §1.3)', () => {
     expect(r.headers.get('Access-Control-Allow-Methods')).toContain('GET');
     const bare = await boot({ startAt: ODP.startAt, eventId: undefined, eventName: undefined });
     expect((await get(bare, '/api/discover')).body.eventName).toBeNull();
+  });
+
+  it('#550: /api/discover reports the version of package.json, the one source the installer is named after', async () => {
+    const env = await boot({ startAt: ODP.startAt });
+    const r = await get(env, '/api/discover');
+    expect(r.body.version).toBe(APP_VERSION);
   });
 
   it('legacy discovery: with no TCP host configured the UDP listener is started; the first discovered host builds the TCP source on Canoe123\'s port 27333', async () => {
