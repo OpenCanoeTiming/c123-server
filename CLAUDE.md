@@ -12,7 +12,7 @@ C123 Server — smart middleware layer between Canoe123 and web clients for cano
 
 - **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order, implementation sequence); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
 - **Legacy line:** venues run tag `legacy-2026`; branch `legacy/2026` takes `fix:` commits only. `main` is the rebuild, in place: replaced code is deleted, never kept beside the new.
-- **Releases:** rebuild releases are 0.x and reach no venue; `Release-As: 1.0.0` only when M6 Release 1.0 closes.
+- **Releases:** the new line's version is 2.0.0 in `package.json` (#550: the installer and `/api/discover` carry it); the release PR (#223) stays unmerged until the maintainer decides (M6), and merging it mints `v2.0.0`. No venue installs the new line before that.
 - **Target:** the Jarní slalom, early April 2027, slalom only. Everything runs on the new line, the new live included: no shadow run, the legacy line is the fallback. Order of work: server shell → scoreboard → penalty-check → live-mini.
 - **Work items:** one issue each in project "Rebuild 2026/27" (https://github.com/orgs/OpenCanoeTiming/projects/3), milestones M2 Server shell · M3 Scoreboard · M4 Penalty-check · M5 Live · M6 Release 1.0 (Jarní slalom). The milestone `Hardening (after Jarní slalom)` is a parking place: nobody works on it before the race.
 - **How a change is made:** `CONTRIBUTING.md`. The failing test is its own commit before the code that passes it; a review blocks only for a defect; no rule or test for a situation nobody recorded. Tiers and the `Clock` rule: `TEST-ARCHITECTURE.md` §3, §5.
@@ -247,36 +247,32 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
    - A commit `chore(main): release X.Y.Z` on `main`
    - A git tag `vX.Y.Z`
    - A GitHub Release with generated CHANGELOG
-   - Triggers `release.yml` (the Windows installer build) → attaches `c123-server-setup-X.Y.Z.exe` to the stable release
-4. `release.yml` produces a rolling `preview` pre-release on every push to `main`. During the rebuild `preview` and all 0.x releases are the rebuild line: no venue installs them; venues use the latest `legacy-2026` release.
+   - Builds the Windows installer (`build-stable-installer` in `release-please.yml`) → attaches `c123-server-setup-X.Y.Z.exe` ("C123 Server X.Y.Z") to the stable release
+4. `release.yml` produces a rolling `preview` pre-release on every push to `main`: `c123-server-setup-X.Y.Z-preview.<commit>.exe` ("C123 Server X.Y.Z preview"). During the rebuild `preview` is the new line: no venue installs it; venues use the legacy release `v0.12.2`.
 
 ### Commit types and bump rules
 
 | Commit type | Bump | Shown in CHANGELOG |
 |---|---|---|
-| `feat:` | **minor** (see 0.x note) | ✓ Features |
+| `feat:` | **minor** | ✓ Features |
 | `fix:` / `perf:` | **patch** | ✓ Bug Fixes / Performance |
-| `feat!:` or `BREAKING CHANGE:` | **minor** (see 0.x note) | ✓ Features |
+| `feat!:` or `BREAKING CHANGE:` | **major** (from 2.0.0 on) | ✓ Features |
 | `revert:` | none | ✓ Reverts |
 | `docs:` | none | hidden |
 | `chore:` / `ci:` / `test:` / `style:` / `refactor:` / `build:` | **none** | hidden |
 | `chore(deps):` / `chore(deps-dev):` (dependabot) | **none** | hidden |
 
-**0.x series note:** Project is configured with `bump-minor-pre-major: true`. While in 0.x, `feat!:` bumps **minor** instead of major so breaking changes don't accidentally promote to 1.0.0. See "Graduating to 1.0.0" below.
+`bump-minor-pre-major` only acted in 0.x. The one version: `package.json` → `/api/discover` and the installer's name and Windows entry (`scripts/installer-version.mjs`).
 
 ### Rules for agents preparing PRs
 
 1. **Always use conventional commits** (`feat:`, `fix:`, `chore:`...). Release Please reads commit prefixes to decide bumps.
-2. **Don't edit `package.json` version or `CHANGELOG.md`** in regular PRs — Release Please owns those.
+2. **Don't edit `package.json` version or `CHANGELOG.md`** in regular PRs — Release Please owns those (the one exception was #550, setting 2.0.0).
 3. **Don't merge the release PR together with feature PRs** — it must be the last to merge in a release cycle.
 4. **PR title should keep the commit prefix** (squash merges — ensure the final merged commit stays conventional).
 5. **Never commit skill state** — `.superpowers/` and `.claude/` are local per-session tool state. Prefer `git add <file>` over `git add -A`.
 6. **Dependency bumps on `@opencanoetiming/timing-design-system`** are a separate `chore:` commit, not bundled with feature work. Let Release Please decide whether it matters for the release.
 
-### Graduating to 1.0.0
+### The 2.0.0 release
 
-1.0.0 is minted only on the commit that closes milestone M6 Release 1.0 (maintainer decision), with this footer:
-
-```
-Release-As: 1.0.0
-```
+The squash-merge commit of #552 carries the footer `Release-As: 2.0.0`, so the release PR (#223) proposes 2.0.0 instead of 0.13.0. It applies once: after #223 merges, the `v2.0.0` tag lies after that commit. Merging #223 is the maintainer's decision (M6).

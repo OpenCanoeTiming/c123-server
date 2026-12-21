@@ -35,13 +35,16 @@
 ; Stable GUID — never change after first release or upgrades will break.
 AppId={{B5C9F3E1-7A2D-4B5E-9F8C-1A3B4D5E6F7A}
 AppName={#AppName}
+; #550: version, name and file name come from iss-defines.iss (scripts/installer-version.mjs), derived from the package.json
+; version: "C123 Server 2.0.0" for a release, "C123 Server 2.0.0 preview" with version 2.0.0-preview.<commit> otherwise.
 AppVersion={#AppVersion}
-AppVerName={#AppName} {#AppVersion}
+AppVerName={#AppDisplayName}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
 AppUpdatesURL={#AppURL}/releases
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#AppFileVersion}
+VersionInfoTextVersion={#AppVersion}
 VersionInfoDescription={#AppName} installer (build {#BuildCommit})
 VersionInfoCopyright=Copyright (C) 2025-2026 {#AppPublisher}
 
@@ -66,7 +69,7 @@ SolidCompression=yes
 LZMAUseSeparateProcess=yes
 
 OutputDir=Output
-OutputBaseFilename=c123-server-setup-{#AppVersion}
+OutputBaseFilename={#OutputName}
 WizardStyle=modern
 ShowLanguageDialog=auto
 
@@ -74,7 +77,7 @@ LicenseFile=..\build-output\LICENSE
 InfoAfterFile=..\build-output\README.txt
 
 ; Uninstaller polish
-UninstallDisplayName={#AppName} {#AppVersion}
+UninstallDisplayName={#AppDisplayName}
 UninstallDisplayIcon={app}\c123-server.ico
 
 [Languages]

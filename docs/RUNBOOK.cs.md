@@ -12,7 +12,7 @@ Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tab
 
 ## 1. Instalace a start
 
-**Instalace.** Spusťte `c123-server-setup-<verze>.exe` (potřebuje práva správce). Instalátor:
+**Instalace.** Spusťte instalátor nové řady (potřebuje práva správce): `c123-server-setup-2.0.0.exe` z označeného vydání, nebo `c123-server-setup-2.0.0-preview.<commit>.exe` z `preview`. Pozdější vydání má vyšší číslo, nikdy nezačínající `0.`. Instalátor:
 - ukončí běžící server (i starý) a případnou starou Windows službu `c123server.exe` odinstaluje,
 - nainstaluje do `Program Files\C123 Server`,
 - otevře ve Windows Firewallu příchozí TCP 27123,
@@ -21,6 +21,8 @@ Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tab
 Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení starého serveru se nepřebírá**: nová řada čte jen `%APPDATA%\c123-server\onsite` (viz 2 a 5).
 
 **Verze `preview`** na GitHubu (`releases/tag/preview`) je poslední `main`, tedy nová řada. Není to cesta zpět na starou řadu (viz 8).
+
+**Která řada je nainstalovaná:** Nastavení Windows → Aplikace ukazuje u nové řady **C123 Server 2.0.0** (vydání) nebo **C123 Server 2.0.0 preview** (sestavení `preview`), u staré řady **C123 Server 0.12.2**. `http://localhost:27123/api/discover` odpoví stejným číslem verze.
 
 **Start.** Nabídka Start, **C123 Server**. Okno se neotevře, objeví se ikona v oznamovací oblasti (tray).
 
@@ -231,7 +233,7 @@ Ostatní poznámky z #394 a z milníku `Hardening (after Jarní slalom)` se oper
 *Zástupný text; časovanou kontrolní listinu napíše zkouška v #401.*
 
 Dvě věci, které platí už teď:
-1. Přes tuto instalaci nainstalujte **označené vydání staré řady** (ne `preview`).
+1. Přes tuto instalaci nainstalujte **označené vydání staré řady**: soubor `c123-server-setup-0.12.2.exe` z vydání `v0.12.2` (`releases/tag/v0.12.2`). Ne `c123-server-setup-2.0.0.exe` ani `c123-server-setup-2.0.0-preview.<commit>.exe` nové řady. Potom Nastavení → Aplikace ukazuje **C123 Server 0.12.2**.
 2. Nový datový adresář `%APPDATA%\c123-server\onsite` zůstane; stará řada ho nečte a nic v něm nemění.
 
 ---

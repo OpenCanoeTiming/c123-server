@@ -64,6 +64,9 @@ jobs:
     permissions:
       contents: read
       packages: read
+    env:
+      # #550: a tagged release: c123-server-setup-<version>.exe, "C123 Server <version>"
+      C123_BUILD_CHANNEL: release
     outputs:
       version: ${{ steps.version.outputs.version }}
       installer-name: ${{ steps.version.outputs.installer-name }}
@@ -109,12 +112,14 @@ jobs:
         run: iscc installer/c123-server.iss
         shell: cmd
 
-      - name: Read package version
+      - name: Read installer version
         id: version
         shell: pwsh
         run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
-          $installerName = "c123-server-setup-$version.exe"
+          # The compiled file's name carries the version (#550, scripts/installer-version.mjs)
+          $installerName = (Get-ChildItem installer/Output -Filter 'c123-server-setup-*.exe' | Select-Object -First 1).Name
+          if (-not $installerName) { throw 'no installer in installer/Output' }
+          $version = $installerName -replace '^c123-server-setup-', '' -replace '\.exe$', ''
           "version=$version"              | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "installer-name=$installerName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Version: $version"

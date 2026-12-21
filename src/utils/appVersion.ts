@@ -5,8 +5,8 @@
  * dist/utils/appVersion.js) because the relative path "../../package.json"
  * resolves to the project root in both cases.
  *
- * Separate from the wire-protocol version `/api/discover` reports (`DISCOVER_VERSION` in `src/onsite/app.ts`):
- * APP_VERSION is the semver from package.json.
+ * APP_VERSION is the semver from package.json, the one version of the server (#550): `/api/discover` reports it, and the
+ * installer's file name and Windows entry are derived from it (scripts/installer-version.mjs).
  */
 
 import { readFileSync } from 'node:fs';
