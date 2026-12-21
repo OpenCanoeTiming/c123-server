@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@opencanoetiming/c123-contract": "0.0.0",
+    "@opencanoetiming/c123-contract": "*",
     "@opencanoetiming/timing-design-system": "^1.2.1",
     "@types/express": "^5.0.0",
     "@types/node": "^26.6.2",
