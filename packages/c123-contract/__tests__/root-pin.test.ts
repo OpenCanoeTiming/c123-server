@@ -26,4 +26,14 @@ describe('root dependency on the contract workspace (#230)', () => {
     const rootDeps = lock.packages[''].devDependencies ?? {}
     expect(satisfies(rootDeps[NAME], version)).toBe(true)
   })
+
+  test('a contract release also bumps the lock entry of the workspace', () => {
+    const cfg = json('release-please-config.json')
+    const extra: any[] = cfg.packages['packages/c123-contract']['extra-files'] ?? []
+    // a leading "/" makes the path relative to the repository root, not to the package
+    const item = extra.find((e) => typeof e === 'object' && e.path === '/package-lock.json')
+    expect(item, 'extra-files item for /package-lock.json').toBeDefined()
+    expect(item.type).toBe('json')
+    expect(item.jsonpath).toBe("$.packages['packages/c123-contract'].version")
+  })
 })
