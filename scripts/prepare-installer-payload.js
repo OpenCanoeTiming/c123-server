@@ -90,6 +90,8 @@ function stageApp() {
   // package.json MUST be shipped — "type": "module" is required for ESM resolution at runtime,
   // and the version field drives the update-check banner.
   cpSync(join(projectRoot, 'package.json'), join(APP_DIR, 'package.json'));
+  // TEMPORARY (#550 break check, reverted in the next commit): the installed server reports another version than the file name
+  { const f = join(APP_DIR, 'package.json'); const j = JSON.parse(readFileSync(f, 'utf-8')); j.version = '2.0.1'; writeFileSync(f, JSON.stringify(j, null, 2)); }
   cpSync(join(projectRoot, 'package-lock.json'), join(APP_DIR, 'package-lock.json'));
 
   // Install prod deps only. --ignore-scripts skips the sync-design-system postinstall: the design
