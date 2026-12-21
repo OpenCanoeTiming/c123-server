@@ -1,6 +1,9 @@
 /**
  * Event state and stores of the on-site process (#397): the current event and its `event.json` (#330), the core and the context tracker,
  * the checks and writes stores per event, and the checks' derived status.
+ *
+ * #536: everything the process holds for one event is one `EventState`, built whole by `buildEventState`: the boot builds the first one,
+ * a new event (or the return to an earlier one) builds a new one and swaps it in. Nothing is reset field by field.
  */
 import { randomUUID } from 'node:crypto';
 import { createContextTracker, type ContextTracker } from '../ingest/context-tracker.js';
@@ -10,6 +13,27 @@ import { openWritesStore, WritesFileInvalidError, type WritesStore } from './wri
 import type { CurrentEvent, J } from './wire.js';
 import type { OnsiteOptions } from './index.js';
 import type { OnsiteBase, OnsiteContext } from './context.js';
+
+/**
+ * The per-event state (#536). The context holds one reference to it (`cx.ev`); every field is required, so a field added here without a
+ * value in `buildEventState` does not compile.
+ */
+export interface EventState {
+  /** The current event; undefined without one (then both stores are undefined too). */
+  event: CurrentEvent | undefined;
+  readonly core: MergeCore;
+  readonly tracker: ContextTracker;
+  readonly store: ChecksStore | undefined;
+  readonly wstore: WritesStore | undefined;
+  /** Classes whose creating message went out. */
+  readonly classesSent: Set<string>;
+  /** The last status pushed per check. */
+  readonly checkStatuses: Map<string, string>;
+  /** §10 item 38 (m): Attempt ids live after the last unit, to tell a creating unit (a return, or the first ever) from an ordinary update. */
+  liveAttempts: Set<string>;
+  /** Writes the core holds in this lifetime (created here or re-adopted). */
+  readonly adopted: Set<string>;
+}
 
 type Presented = Record<string, { run: number; gates: unknown[] | null }>;
 export const keyOf = (c: { attemptId: string; run: number; gate: number }): string =>
@@ -126,18 +150,40 @@ export async function writesFor(b: OnsiteBase, eventId: string): Promise<WritesS
   b.writeStores.set(eventId, ws);
   return ws;
 }
-/** §7.2: the statuses hydration already serves are the ones pushed; seeded at startup and at `startNewEvent`. */
-export function seedCheckStatuses(cx: OnsiteContext, s: ChecksStore): void {
-  cx.checkStatuses.clear();
-  for (const c of withStatus(cx, s))
-    cx.checkStatuses.set(keyOf(c as { attemptId: string; run: number; gate: number }), c['status'] as string);
+/**
+ * #536: the one builder of the per-event state, used by the boot and by every new event. Both stores are open when it resolves; it changes
+ * nothing the process holds but the per-event store maps. §7.2: the check statuses hydration already serves count as pushed.
+ */
+export async function buildEventState(
+  b: OnsiteBase,
+  event: CurrentEvent | undefined,
+  xmlPath: () => string | undefined,
+): Promise<EventState> {
+  const store = event === undefined ? undefined : await storeFor(b, event.eventId);
+  const wstore = event === undefined ? undefined : await writesFor(b, event.eventId);
+  const core = newCore(b.opts, xmlPath);
+  const checkStatuses = new Map<string, string>();
+  if (store !== undefined)
+    for (const c of statusesOf(core, store))
+      checkStatuses.set(keyOf(c as { attemptId: string; run: number; gate: number }), c['status'] as string);
+  return {
+    event,
+    core,
+    tracker: newTracker(b.opts),
+    store,
+    wstore,
+    classesSent: new Set<string>(),
+    checkStatuses,
+    liveAttempts: new Set<string>(),
+    adopted: new Set<string>(),
+  };
 }
 
 // ------------------------------------------------------------------------------------------------ checks: derived status
-function presentedFor(cx: OnsiteContext, attemptIds: Iterable<string>): Presented {
+function presentedFor(core: MergeCore, attemptIds: Iterable<string>): Presented {
   const out: Presented = {};
   for (const id of new Set(attemptIds)) {
-    const v = cx.core.presented(id);
+    const v = core.presented(id);
     const run = v['run'] as { state?: string; value?: unknown };
     if (run.state !== 'known' || typeof run.value !== 'number') continue;
     const gates = v['gates'] as { state?: string; value?: unknown };
@@ -148,19 +194,21 @@ function presentedFor(cx: OnsiteContext, attemptIds: Iterable<string>): Presente
   }
   return out;
 }
-/** `attemptIds`: only the checks of these Attempts (#549); absent, all. */
-export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
+const statusesOf = (core: MergeCore, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
   (attemptIds === undefined
     ? s.checksWithStatus(
         presentedFor(
-          cx,
+          core,
           s.list().checks.map((c) => c.attemptId),
         ),
       )
-    : s.checksWithStatus(presentedFor(cx, attemptIds), attemptIds)) as unknown as J[];
+    : s.checksWithStatus(presentedFor(core, attemptIds), attemptIds)) as unknown as J[];
+/** `attemptIds`: only the checks of these Attempts (#549); absent, all. */
+export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
+  statusesOf(cx.ev.core, s, attemptIds);
 /** §2.10: the checks and flags the store holds stay there; only those of an Attempt that exists are served or pushed. */
 export const ofExisting = <T extends { attemptId: string }>(cx: OnsiteContext, items: T[]): T[] => {
-  const live = new Set(cx.core.attempts());
+  const live = new Set(cx.ev.core.attempts());
   return items.filter((c) => live.has(c.attemptId));
 };
 /**
@@ -176,14 +224,14 @@ export function checkAndFlagPushes(
   createdIds: ReadonlySet<string>,
   touched?: ReadonlySet<string>,
 ): J[] {
-  const store = cx.store;
+  const store = cx.ev.store;
   if (store === undefined) return [];
   const out: J[] = [];
   for (const c of ofExisting(cx, withStatus(cx, store, touched) as (J & { attemptId: string })[])) {
     const k = keyOf(c as { attemptId: string; run: number; gate: number });
     const created = createdIds.has(c['attemptId'] as string);
-    if (!created && cx.checkStatuses.get(k) === c['status']) continue;
-    cx.checkStatuses.set(k, c['status'] as string);
+    if (!created && cx.ev.checkStatuses.get(k) === c['status']) continue;
+    cx.ev.checkStatuses.set(k, c['status'] as string);
     out.push({ type: 'check.updated', attemptId: c['attemptId'], run: c['run'], gate: c['gate'], check: c });
   }
   if (createdIds.size > 0) {

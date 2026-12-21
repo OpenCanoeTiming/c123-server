@@ -1,21 +1,22 @@
 /**
- * The one context object the parts of the on-site process share (#397). The parts read and write its fields at call time (`cx.event`,
- * `cx.core`, `cx.store`, ...), never a copy taken earlier, so every handler sees the same state.
+ * The one context object the parts of the on-site process share (#397). The parts read and write its fields at call time (`cx.ev.event`,
+ * `cx.ev.core`, `cx.ev.store`, ...), never a copy taken earlier, so every handler sees the same state. #536: what belongs to one event is
+ * one `EventState` (`event-state.ts`), held by the one reference `cx.ev` and replaced whole; the rest belongs to the process.
  *
  * Also the log helpers and the queue and the push: one queue serialises everything that moves state or takes a `seq`; `emit` stamps and sends.
  */
 import type { WebSocket } from 'ws';
 import type { Clock, XmlFs, XmlReader, XmlReaderStatus } from '../ingest/index.js';
-import type { ContextTracker } from '../ingest/context-tracker.js';
-import type { IngestDiagnostic, MergeCore } from '../core/index.js';
+import type { IngestDiagnostic } from '../core/index.js';
 import type { ChecksFs, ChecksStore } from '../store/checks.js';
 import type { Source } from '../sources/types.js';
 import type { SeqCounter } from './seq.js';
 import type { StepLog } from './step-log.js';
 import type { WritesStore } from './writes-store.js';
+import type { EventState } from './event-state.js';
 import type { XmlSource } from './xml-source.js';
 import type { XmlMismatch } from './xml-mismatch.js';
-import type { CurrentEvent, J } from './wire.js';
+import type { J } from './wire.js';
 import type { AdminLogEntry, OnsiteOptions } from './index.js';
 import type { Bridge, DeliveryLogEntry } from '../bridge/index.js';
 
@@ -50,23 +51,14 @@ export interface OnsiteContext extends OnsiteBase {
   stopping: boolean;
   readonly seq: SeqCounter;
 
-  // event, core, checks store
-  event: CurrentEvent | undefined;
-  core: MergeCore;
-  tracker: ContextTracker;
-  /** Classes whose creating message went out, and the last status pushed per check. Both belong to the event. */
-  readonly classesSent: Set<string>;
-  readonly checkStatuses: Map<string, string>;
-  /** §10 item 38 (m): Attempt ids live after the last unit, to tell a creating unit (a return, or the first ever) from an ordinary update. Belongs to the event. */
-  liveAttempts: Set<string>;
-  store: ChecksStore | undefined;
-  wstore: WritesStore | undefined;
-  /** Writes the core holds in this lifetime (created here or re-adopted). */
-  readonly adopted: Set<string>;
+  /** #536: the state of the current event, built whole by `buildEventState` and swapped as one. */
+  ev: EventState;
 
   // the queue and the push
   tail: Promise<unknown>;
   readonly clients: Set<WebSocket>;
+  /** #536: the unit listeners of this process (`UnitListener`). */
+  readonly unitListeners: Set<UnitListener>;
 
   // sources
   tcp: Source | undefined;
@@ -174,12 +166,11 @@ export const background = (cx: OnsiteContext, task: () => Promise<unknown> | unk
 };
 
 /**
- * In-process listeners of every unit broadcast (#492): each gets the stamped messages once they went to the sockets, and the context to read the
+ * In-process listeners of every unit broadcast (#492), each set belonging to one process (#536): each gets the stamped messages once they went to the sockets, and the context to read the
  * core through. A listener cannot delay or fail the unit: it is called synchronously after the sockets, and what it throws is logged and dropped.
  * A message sent to one client only (`only`, a hydration's `event.changed`) is no unit and reaches no listener.
  */
 export type UnitListener = (messages: readonly J[], cx: OnsiteContext) => void;
-export const unitListeners = new Set<UnitListener>();
 
 /** Stamps the batch from the one counter, after the persisted mark covers it, and sends it to `only` or to every client, then to the listeners. */
 export async function emit(cx: OnsiteContext, payloads: J[], only?: WebSocket): Promise<J[]> {
@@ -192,7 +183,7 @@ export async function emit(cx: OnsiteContext, payloads: J[], only?: WebSocket): 
     for (const c of only === undefined ? cx.clients : [only]) if (c.readyState === c.OPEN) c.send(text);
   }
   if (only === undefined)
-    for (const listener of unitListeners)
+    for (const listener of cx.unitListeners)
       try {
         listener(stamped, cx);
       } catch (e) {
