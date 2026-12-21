@@ -7,6 +7,8 @@
  * Memory changes only after the rename; a failed write leaves it at the previous state. Writes are serialised.
  * Status is derived by `core/workflow`, never stored.
  */
+import { dataBase, readIfPresent, serialQueue, writeAtomic } from './atomic.js';
+import { isObj } from '../utils/json.js';
 import { checkStatus, gateStatus, type WorkflowGiven } from '../core/workflow.js';
 
 export interface ChecksFs {
@@ -99,7 +101,6 @@ export class ChecksFileInvalidError extends Error {
   }
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const optStr = (v: unknown): boolean => v === undefined || isStr(v);
@@ -167,32 +168,24 @@ export async function openChecksStore(opts: ChecksStoreOptions): Promise<ChecksS
   const { fs, dir, eventId, clock } = opts;
   let seq = 0;
   const newId = opts.newId ?? ((): string => `flag-${clock.now().toString(36)}-${(++seq).toString(36)}`);
-  const base = dir.endsWith('/') || dir.endsWith('\\') ? dir : `${dir}/`;
-  const target = `${base}checks-${encodeURIComponent(eventId)}.json`;
-  const tmp = `${target}.tmp`;
+  const target = `${dataBase(dir)}checks-${encodeURIComponent(eventId)}.json`;
 
   await fs.mkdir(dir);
   let state: ChecksState = { checks: [], flags: [] };
-  try {
-    state = parse(await fs.readFile(target), target);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e;
-  }
+  const text = await readIfPresent(fs, target);
+  if (text !== undefined) state = parse(text, target);
 
-  let tail: Promise<unknown> = Promise.resolve();
+  const queue = serialQueue();
   /** Serialised: `fn` sees the state left by every earlier write, and memory moves only after the rename. */
   function mutate<T>(fn: (cur: ChecksState) => { next: ChecksState; value: T }): Promise<T> {
-    const run = tail.then(async () => {
+    return queue(async () => {
       const { next, value } = fn(state);
       if (next !== state) {
-        await fs.writeFile(tmp, JSON.stringify({ version: 1, ...next }));
-        await fs.rename(tmp, target);
+        await writeAtomic(fs, target, JSON.stringify({ version: 1, ...next }));
         state = next;
       }
       return value;
     });
-    tail = run.catch(() => undefined);
-    return run;
   }
   const iso = (): string => new Date(clock.now()).toISOString();
 

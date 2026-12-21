@@ -9,6 +9,7 @@ import type { WebSocket } from 'ws';
 import type { Clock, XmlFs, XmlReader, XmlReaderStatus } from '../ingest/index.js';
 import type { IngestDiagnostic } from '../core/index.js';
 import type { ChecksFs, ChecksStore } from '../store/checks.js';
+import { dataBase } from '../store/atomic.js';
 import type { Source } from '../sources/types.js';
 import type { SeqCounter } from './seq.js';
 import type { StepLog } from './step-log.js';
@@ -93,7 +94,7 @@ export function createBase(opts: OnsiteOptions): OnsiteBase {
     toFile(text);
   };
 
-  const base = dataDir.endsWith('/') || dataDir.endsWith('\\') ? dataDir : `${dataDir}/`;
+  const base = dataBase(dataDir);
   const adminLine = (en: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry): string => {
     if (en.kind === 'store-set-aside')
       return `${en.kind} store=${en.store}${en.eventId !== undefined ? ` event=${en.eventId}` : ''} file=${en.file} setAsideAs=${en.setAsideAs} reason=${en.reason}`;

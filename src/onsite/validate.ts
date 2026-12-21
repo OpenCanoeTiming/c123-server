@@ -1,5 +1,6 @@
 /** Inputs of the checks wiring, validated before the store is touched (CONTRACTS §1.4 `validation-failed`, §2.10; #273). */
 import type { GateKey } from '../store/checks.js';
+import { isObj } from '../utils/json.js';
 
 export interface Refusal {
   field: string;
@@ -12,7 +13,6 @@ export class ValidationError extends Error {
   }
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 

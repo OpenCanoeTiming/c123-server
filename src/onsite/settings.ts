@@ -8,6 +8,7 @@
  * when it was entered. A file without `live` reads as no entries.
  */
 import type { ChecksFs } from '../store/checks.js';
+import { dataBase, readIfPresent, serialQueue, writeAtomic } from '../store/atomic.js';
 import type { XmlSourceMode } from './canoe123-config.js';
 
 export const XML_MODES: readonly XmlSourceMode[] = ['auto-offline', 'auto-main', 'manual'];
@@ -52,17 +53,10 @@ export async function openSettings(o: {
   setAside: (file: string, reason: string) => Promise<void>;
 }): Promise<SettingsStore> {
   const { fs, dir } = o;
-  const base = dir.endsWith('/') || dir.endsWith('\\') ? dir : `${dir}/`;
-  const target = `${base}settings.json`;
-  const tmp = `${target}.tmp`;
+  const target = `${dataBase(dir)}settings.json`;
   let xml: XmlSetting = { mode: o.windows ? 'auto-offline' : 'manual', path: null };
   let live: Record<string, LiveEntry> = {};
-  let text: string | undefined;
-  try {
-    text = await fs.readFile(target);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e;
-  }
+  const text = await readIfPresent(fs, target);
   if (text !== undefined) {
     try {
       const raw = JSON.parse(text) as {
@@ -93,16 +87,16 @@ export async function openSettings(o: {
     }
   }
 
-  let tail: Promise<unknown> = Promise.resolve();
-  const save = (): Promise<void> => {
-    const run = tail.then(async () => {
+  const queue = serialQueue();
+  const save = (): Promise<void> =>
+    queue(async () => {
       await fs.mkdir(dir);
-      await fs.writeFile(tmp, JSON.stringify({ version: 1, xml, ...(Object.keys(live).length > 0 ? { live } : {}) }));
-      await fs.rename(tmp, target);
+      await writeAtomic(
+        fs,
+        target,
+        JSON.stringify({ version: 1, xml, ...(Object.keys(live).length > 0 ? { live } : {}) }),
+      );
     });
-    tail = run.catch(() => undefined);
-    return run;
-  };
   return {
     xml: () => ({ ...xml }),
     saveXml(s) {

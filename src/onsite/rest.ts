@@ -9,6 +9,7 @@ import { errorBody, type AttemptRoute, type RestReply } from './app.js';
 import { penaltyCorrectionCommand } from './writes-store.js';
 import { checkInput, checkKeyInput, flagInput, resolutionInput, ValidationError } from './validate.js';
 import { phaseOfAttempt, type J } from './wire.js';
+import { isObj } from '../utils/json.js';
 import type { OnsiteHandle } from './index.js';
 import { emit, enqueue, type OnsiteContext } from './context.js';
 import { keyOf, withStatus } from './event-state.js';
@@ -84,7 +85,6 @@ const invalid = (details: { field: string; issue: string }[]): RestReply =>
 const notFound = (a: AttemptRoute): RestReply =>
   refuse(404, 'attempt-not-found', `no Attempt ${a.bib} in Phase ${a.phaseId}`);
 const gone = (): RestReply => refuse(500, 'internal-error', 'the request could not be handled');
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const known = <T>(v: unknown): T | undefined => (isObj(v) && v['state'] === 'known' ? (v['value'] as T) : undefined);
 
 export interface RestHandlers {

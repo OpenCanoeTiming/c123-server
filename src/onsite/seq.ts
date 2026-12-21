@@ -5,6 +5,7 @@
  * and a graceful stop writes the exact counter back.
  */
 import type { ChecksFs } from '../store/checks.js';
+import { dataBase, readIfPresent, writeAtomic } from '../store/atomic.js';
 
 /** How far above the counter the persisted mark is kept: one durable write per this many messages. */
 export const SEQ_BLOCK = 1000;
@@ -43,17 +44,10 @@ export interface SeqRecovery {
 
 /** Throws `SeqFileInvalidError` on a file that fails validation unless `recover` is given; any other read error but ENOENT is rethrown. */
 export async function openSeq(fs: ChecksFs, dir: string, recover?: SeqRecovery): Promise<SeqCounter> {
-  const base = dir.endsWith('/') || dir.endsWith('\\') ? dir : `${dir}/`;
-  const target = `${base}seq.json`;
-  const tmp = `${target}.tmp`;
+  const target = `${dataBase(dir)}seq.json`;
   await fs.mkdir(dir);
   let counter = 0;
-  let text: string | undefined;
-  try {
-    text = await fs.readFile(target);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'ENOENT') throw e;
-  }
+  const text = await readIfPresent(fs, target);
   if (text !== undefined) {
     let reason: string | undefined;
     try {
@@ -78,8 +72,7 @@ export async function openSeq(fs: ChecksFs, dir: string, recover?: SeqRecovery):
   }
   let mark = -1; // nothing is persisted until the first write below
   const persist = async (to: number): Promise<void> => {
-    await fs.writeFile(tmp, JSON.stringify({ version: 1, highWater: to }));
-    await fs.rename(tmp, target);
+    await writeAtomic(fs, target, JSON.stringify({ version: 1, highWater: to }));
     mark = to;
   };
   await persist(counter + SEQ_BLOCK);

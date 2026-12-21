@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { createContextTracker, type ContextTracker } from '../ingest/context-tracker.js';
 import { createMergeCore, type MergeCore } from '../core/index.js';
+import { writeAtomic } from '../store/atomic.js';
 import { openChecksStore, ChecksFileInvalidError, type ChecksStore } from '../store/checks.js';
 import { openWritesStore, WritesFileInvalidError, type WritesStore } from './writes-store.js';
 import type { CurrentEvent, J } from './wire.js';
@@ -67,11 +68,7 @@ async function readEventFile(b: OnsiteBase): Promise<{ eventId: string; name?: s
 export async function writeEventFile(b: OnsiteBase, eventId: string, name: string | undefined): Promise<void> {
   const eventFile = eventFileOf(b);
   await b.fs.mkdir(b.dataDir);
-  await b.fs.writeFile(
-    `${eventFile}.tmp`,
-    JSON.stringify({ version: 1, eventId, ...(name !== undefined ? { name } : {}) }),
-  );
-  await b.fs.rename(`${eventFile}.tmp`, eventFile);
+  await writeAtomic(b.fs, eventFile, JSON.stringify({ version: 1, eventId, ...(name !== undefined ? { name } : {}) }));
 }
 
 /** The event at boot: the one given, the persisted one, or a new one (#330); undefined without an id and without persistence. */
