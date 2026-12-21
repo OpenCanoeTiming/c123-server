@@ -157,15 +157,16 @@ export interface OpenTrayOptions {
   make?: (
     onQuit: () => void,
     port: number,
+    log: (line: string) => void,
   ) => Promise<{ tray: TrayLike & { start(): Promise<boolean>; stop(): void }; notifier: NotifierLike }>;
 }
 
-const makeReal: NonNullable<OpenTrayOptions['make']> = async (onQuit, port) => {
+const makeReal: NonNullable<OpenTrayOptions['make']> = async (onQuit, port, log) => {
   const [{ TrayManager }, { NotificationManager }] = await Promise.all([
     import('../tray/TrayManager.js'),
     import('../tray/NotificationManager.js'),
   ]);
-  return { tray: new TrayManager({ port, onQuit }), notifier: new NotificationManager() };
+  return { tray: new TrayManager({ port, onQuit, log }), notifier: new NotificationManager(undefined, log) };
 };
 
 /**
@@ -176,7 +177,7 @@ export async function openTray(o: OpenTrayOptions): Promise<(TrayDriver & { clos
   if (o.noTray) return undefined;
   try {
     const make = o.make ?? makeReal;
-    const { tray, notifier } = await make(o.onQuit, o.port);
+    const { tray, notifier } = await make(o.onQuit, o.port, o.log);
     void tray.start().catch((e: unknown) => {
       o.log(`tray start failed: ${e instanceof Error ? e.message : String(e)}`);
     });

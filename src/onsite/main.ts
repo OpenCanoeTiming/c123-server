@@ -137,7 +137,10 @@ const opts: OnsiteOptions = {
     ...(tcpHost !== undefined ? { host: tcpHost } : {}),
     ...(num('--tcp-port') !== undefined ? { port: num('--tcp-port') as number } : {}),
   },
-  discovery: discover && tcpHost === undefined ? (new UdpDiscovery() as unknown as OnsiteDiscovery) : null,
+  discovery:
+    discover && tcpHost === undefined
+      ? (new UdpDiscovery({ log: (l) => logFile.write(l) }) as unknown as OnsiteDiscovery)
+      : null,
   ...(text('--zone') !== undefined ? { zone: text('--zone') as string } : {}),
   ...(text('--event-date') !== undefined ? { eventDate: text('--event-date') as string } : {}),
   ...(text('--external-id-scheme') !== undefined ? { externalIdScheme: text('--external-id-scheme') as string } : {}),

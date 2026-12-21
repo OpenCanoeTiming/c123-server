@@ -1,6 +1,5 @@
 import dgram from 'node:dgram';
 import { EventEmitter } from 'node:events';
-import { Logger } from '../utils/logger.js';
 
 const DEFAULT_PORT = 27333;
 const DEFAULT_DISCOVERY_TIMEOUT = 30000;
@@ -13,6 +12,8 @@ export interface UdpDiscoveryConfig {
   port?: number;
   /** Discovery timeout in ms (default 30000). Set to 0 for no timeout. */
   timeout?: number;
+  /** Where state lines go (the operator's log file); nothing by default. */
+  log?: (line: string) => void;
 }
 
 /**
@@ -39,6 +40,7 @@ export interface UdpDiscoveryEvents {
 export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
   private readonly port: number;
   private readonly timeout: number;
+  private readonly log: (line: string) => void;
 
   private socket: dgram.Socket | null = null;
   private timeoutTimer: NodeJS.Timeout | null = null;
@@ -49,6 +51,7 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
     super();
     this.port = config?.port ?? DEFAULT_PORT;
     this.timeout = config?.timeout ?? DEFAULT_DISCOVERY_TIMEOUT;
+    this.log = config?.log ?? (() => {});
   }
 
   /**
@@ -78,7 +81,7 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
     if (this.isRunning) {
       this.clearTimeoutTimer();
       this.startTimeoutTimer();
-      Logger.info('UdpDiscovery', `Reset for re-discovery (was: ${previousHost || 'none'})`);
+      if (previousHost) this.log(`discovery lost ${previousHost}, searching again`);
     }
   }
 
@@ -110,7 +113,7 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
       socket.bind(this.port, () => {
         this.isRunning = true;
         this.startTimeoutTimer();
-        Logger.info('UdpDiscovery', `Listening on port ${this.port}`);
+        this.log(`discovery listening on port ${this.port}`);
         resolve();
       });
     });
@@ -128,7 +131,6 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
     }
 
     this.isRunning = false;
-    Logger.debug('UdpDiscovery', 'Stopped');
   }
 
   /**
@@ -150,7 +152,7 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
     if (!this.discoveredHost) {
       this.discoveredHost = host;
       this.clearTimeoutTimer();
-      Logger.info('UdpDiscovery', `Discovered C123 at ${host}`);
+      this.log(`discovery found C123 at ${host}`);
       this.emit('discovered', host);
     }
   }

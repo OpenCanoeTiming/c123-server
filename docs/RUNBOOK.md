@@ -205,7 +205,7 @@ From the dashboard **Refresh** (5). On the device: F5 in the browser. **How you 
 
 ### What to look for in the log
 
-The **Logs** card (and `onsite.log`): `tcp connected/disconnected`, `xml connected/reconnecting`, `xml torn read (N so far)` (the file was read during a write, it is counted, do nothing), `xml read abandoned after retries`, `xml mismatch started/ended`. The **Diagnostics** card shows what the server did not understand (`No diagnostics.` is fine).
+The **Logs** card (and `onsite.log`): `tcp connected/disconnected`, `xml connected/reconnecting`, `xml torn read (N so far)` (the file was read during a write, it is counted, do nothing), `xml read abandoned after retries`, `xml mismatch started/ended`, `tcp source connected to <host>:<port>`, `tcp source disconnected from <host>:<port> (<reason>)` followed by `tcp source reconnect in <n>ms` (the connection to Canoe123 failed and is retried by itself), `discovery found C123 at <host>` / `discovery lost <host>, searching again`. `supervisor.log` also carries the tray's own failures (`tray ...`, `notification failed: ...`); they do not affect timing. The **Diagnostics** card shows what the server did not understand (`No diagnostics.` is fine).
 
 ---
 

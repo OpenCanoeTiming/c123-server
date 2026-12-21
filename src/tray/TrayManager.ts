@@ -1,5 +1,4 @@
 import { exec } from 'node:child_process';
-import { Logger } from '../utils/logger.js';
 import { getIcon, type TrayStatus } from './icons.js';
 
 export type { TrayStatus } from './icons.js';
@@ -9,6 +8,8 @@ export interface TrayManagerConfig {
   port: number;
   /** Called when user clicks Quit in the tray menu */
   onQuit: () => void;
+  /** Where failures go (the supervisor's log file); nothing by default. */
+  log?: (line: string) => void;
 }
 
 // Menu item seq_id constants (order in the items array)
@@ -30,7 +31,11 @@ export class TrayManager {
   private currentStatus: TrayStatus = 'warning';
   private statusMessage = 'Starting...';
 
-  constructor(private readonly config: TrayManagerConfig) {}
+  private readonly log: (line: string) => void;
+
+  constructor(private readonly config: TrayManagerConfig) {
+    this.log = config.log ?? (() => {});
+  }
 
   /**
    * Start the tray icon.
@@ -75,10 +80,9 @@ export class TrayManager {
       await instance.ready();
       // Assign only after ready() resolves to prevent premature sendAction calls
       this.systray = instance;
-      Logger.info('Tray', 'System tray icon active');
       return true;
     } catch (err) {
-      Logger.debug('Tray', `System tray not available: ${err instanceof Error ? err.message : String(err)}`);
+      this.log(`tray not available: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     }
   }
@@ -113,8 +117,6 @@ export class TrayManager {
 
     const icon = getIcon(status);
     const truncated = message.length > 80 ? message.substring(0, 77) + '...' : message;
-
-    Logger.debug('Tray', `setStatus: ${status} "${message}"`);
 
     // Send full menu update with all items — systray2 Go binary ignores
     // icon changes when items array is empty.
@@ -161,11 +163,11 @@ export class TrayManager {
       const result: unknown = this.systray!.sendAction(action);
       if (result && typeof (result as { catch?: (...args: unknown[]) => unknown }).catch === 'function') {
         (result as Promise<unknown>).catch((err: unknown) => {
-          Logger.warn('Tray', `sendAction failed: ${err instanceof Error ? err.message : String(err)}`);
+          this.log(`tray sendAction failed: ${err instanceof Error ? err.message : String(err)}`);
         });
       }
     } catch (err) {
-      Logger.warn('Tray', `sendAction threw: ${err instanceof Error ? err.message : String(err)}`);
+      this.log(`tray sendAction threw: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
@@ -190,7 +192,7 @@ export class TrayManager {
 
     exec(command, (err) => {
       if (err) {
-        Logger.warn('Tray', `Failed to open browser: ${err.message}`);
+        this.log(`tray failed to open browser: ${err.message}`);
       }
     });
   }
