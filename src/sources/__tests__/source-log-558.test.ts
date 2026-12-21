@@ -63,7 +63,8 @@ describe('TcpSource log (#558)', () => {
     source.on('error', () => {});
     source.start();
     await until(() => lines.some((l) => /reconnect in/.test(l)));
-    expect(lines.some((l) => /ECONNREFUSED/.test(l))).toBe(true);
+    expect(lines.filter((l) => /ECONNREFUSED/.test(l))).toHaveLength(1);
+    expect(lines.filter((l) => /disconnected from/.test(l))).toHaveLength(1);
   });
 
   it('a thousand received messages and a write add no line', async () => {
@@ -84,6 +85,15 @@ describe('TcpSource log (#558)', () => {
 });
 
 describe('UdpDiscovery log (#558)', () => {
+  it('a reset with no host known logs nothing', async () => {
+    const lines: string[] = [];
+    discovery = new UdpDiscovery({ port: 20000 + Math.floor(Math.random() * 20000), timeout: 0, log: (l) => lines.push(l) });
+    await discovery.start();
+    lines.length = 0;
+    discovery.reset();
+    expect(lines).toEqual([]);
+  });
+
   it('a host found is in the log, and a thousand messages from it add nothing', async () => {
     const port = 20000 + Math.floor(Math.random() * 20000);
     const lines: string[] = [];
