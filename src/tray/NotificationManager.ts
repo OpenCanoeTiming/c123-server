@@ -1,5 +1,4 @@
 import { exec } from 'node:child_process';
-import { Logger } from '../utils/logger.js';
 
 export type NotificationType = 'info' | 'warning' | 'error';
 
@@ -39,8 +38,11 @@ export class NotificationManager {
   /** Minimum interval between notifications in ms */
   private readonly minIntervalMs: number;
 
-  constructor(minIntervalMs = 10_000) {
+  private readonly log: (line: string) => void;
+
+  constructor(minIntervalMs = 10_000, log: (line: string) => void = () => {}) {
     this.minIntervalMs = minIntervalMs;
+    this.log = log;
   }
 
   /**
@@ -55,7 +57,6 @@ export class NotificationManager {
 
     const now = Date.now();
     if (now - this.lastNotification < this.minIntervalMs) {
-      Logger.debug('Notify', `Rate limited: "${options.message}"`);
       return;
     }
     this.lastNotification = now;
@@ -73,13 +74,12 @@ export class NotificationManager {
     const toastCmd = this.buildToastCommand(safeTitle, safeMessage);
     exec(toastCmd, (err) => {
       if (err) {
-        Logger.debug('Notify', `Toast failed, falling back to balloon: ${err.message}`);
+        this.log(`notification: toast failed, falling back to balloon: ${err.message}`);
         this.toastAvailable = false;
         // Retry with balloon
         this.execCommand(this.buildBalloonCommand(safeTitle, safeMessage, options.type ?? 'info'));
       } else if (this.toastAvailable === null) {
         this.toastAvailable = true;
-        Logger.debug('Notify', 'WinRT toast notifications available');
       }
     });
   }
@@ -150,7 +150,7 @@ export class NotificationManager {
   private execCommand(command: string): void {
     exec(command, (err) => {
       if (err) {
-        Logger.debug('Notify', `Notification failed: ${err.message}`);
+        this.log(`notification failed: ${err.message}`);
       }
     });
   }

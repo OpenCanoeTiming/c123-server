@@ -62,7 +62,7 @@ export function startTcp(cx: OnsiteContext, unit: (elements: IngestElement[]) =>
   const makeSource = (host: string, port: number): Source =>
     tcpOpt !== undefined && !('source' in tcpOpt) && tcpOpt.create !== undefined
       ? tcpOpt.create(host, port)
-      : new TcpSource({ host, port });
+      : new TcpSource({ host, port, log: cx.toFile });
   function attach(src: Source): void {
     if (cx.tcp !== undefined && cx.tcp !== src) cx.tcp.stop();
     cx.tcp = src;

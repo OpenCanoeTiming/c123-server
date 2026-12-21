@@ -51,4 +51,6 @@ export interface TcpSourceConfig {
   initialReconnectDelay?: number;
   /** Maximum reconnect delay in ms (default 30000) */
   maxReconnectDelay?: number;
+  /** Where state lines go (the operator's log file); nothing by default. */
+  log?: (line: string) => void;
 }

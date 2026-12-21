@@ -1,7 +1,6 @@
 import net from 'node:net';
 import { EventEmitter } from 'node:events';
 import type { Source, SourceEvents, SourceStatus, TcpSourceConfig } from './types.js';
-import { Logger } from '../utils/logger.js';
 
 const DEFAULT_PORT = 27333;
 const DEFAULT_INITIAL_RECONNECT_DELAY = 1000;
@@ -18,6 +17,8 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
   private readonly port: number;
   private readonly initialReconnectDelay: number;
   private readonly maxReconnectDelay: number;
+  private readonly log: (line: string) => void;
+  private lastError: string | undefined;
 
   private socket: net.Socket | null = null;
   private buffer = '';
@@ -33,6 +34,7 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
     this.initialReconnectDelay = config.initialReconnectDelay ?? DEFAULT_INITIAL_RECONNECT_DELAY;
     this.maxReconnectDelay = config.maxReconnectDelay ?? DEFAULT_MAX_RECONNECT_DELAY;
     this.currentReconnectDelay = this.initialReconnectDelay;
+    this.log = config.log ?? (() => {});
   }
 
   get status(): SourceStatus {
@@ -78,7 +80,6 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
       this.socket = null;
     }
 
-    Logger.info('TcpSource', `Connecting to ${this.host}:${this.port}`);
     this.setStatus('connecting');
     this.buffer = '';
 
@@ -88,7 +89,8 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
     this.socket = socket;
 
     socket.connect(this.port, this.host, () => {
-      Logger.info('TcpSource', `Connected to ${this.host}:${this.port}`);
+      this.lastError = undefined;
+      this.log(`tcp source connected to ${this.host}:${this.port}`);
       this.currentReconnectDelay = this.initialReconnectDelay;
       this.setStatus('connected');
     });
@@ -98,14 +100,16 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
     });
 
     socket.on('close', () => {
-      Logger.info('TcpSource', 'Connection closed');
+      this.log(`tcp source disconnected from ${this.host}:${this.port} (${this.lastError ?? 'connection closed'})`);
+      this.lastError = undefined;
       this.socket = null;
       this.setStatus('disconnected');
       this.scheduleReconnect();
     });
 
     socket.on('error', (err) => {
-      Logger.error('TcpSource', 'Connection error', err);
+      this.lastError = err.message;
+      this.log(`tcp source error: ${err.message}`);
       this.emit('error', err);
       // close event will trigger reconnect
     });
@@ -131,7 +135,7 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
       return;
     }
 
-    Logger.debug('TcpSource', `Reconnecting in ${this.currentReconnectDelay}ms`);
+    this.log(`tcp source reconnect in ${this.currentReconnectDelay}ms`);
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
@@ -186,11 +190,9 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
 
       this.socket.write(message, 'utf8', (err) => {
         if (err) {
-          Logger.error('TcpSource', 'Write error', err);
+          this.log(`tcp source write error: ${err.message}`);
           reject(err);
         } else {
-          Logger.info('TcpSource', `Sent ${message.length} bytes to C123`);
-          Logger.debug('TcpSource', `Sent: ${xml.substring(0, 200)}${xml.length > 200 ? '...' : ''}`);
           resolve();
         }
       });
