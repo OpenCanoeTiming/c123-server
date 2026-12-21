@@ -251,7 +251,7 @@ describe('#382 row 13: the /ws payload of phase.deleted (CONTRACTS §7.2, WsPayl
     const ws = await openWs(env);
     await ws.barrier();
     ws.take();
-    const emptied = { observedAt: new Date(removeAtOf(env)).toISOString(), data: ODP.xmlRec().data.replace(/<Schedule>[\s\S]*?<\/Schedule>\r?\n?/, '') };
+    const emptied = { observedAt: new Date(removeAtOf(env)).toISOString(), data: ODP.xmlRec().data.replace(/<Schedule>[\s\S]*?<\/Schedule>\r?\n?/, '').replace(/<Results>[\s\S]*?<\/Results>\r?\n?/, '') }; // B's table gone too: a table the read carries keeps its race (DERIVATIONS §10 item 54 (m))
     await feedXml(env, emptied);
     await ws.barrier();
     const wire = ws.take();
