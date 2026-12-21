@@ -188,10 +188,11 @@ describe.skipIf(REC === undefined)('#557 main.ts on a finished XML alone (no TCP
       expect(marks.reduce((s, g) => s + g.penalty, 0)).toBe(Number(tag(row, 'Pen')));
       expect(a.status.value).toBe('finished');
       if (race.includes('_BR1_')) {
-        // the file's rank of a first run is the rank of the run; the second run's `Rnk` ranks the better of the two runs, not the run (so only the better-run number is compared there)
+        // the file's `Rnk` is the run's own rank; on the second run the pushed placement is the combined rank, the file's `TotalRnk` (`Rnk` is the second run's own rank)
         expect(a.placement.value.rank, `${race} bib ${bib} rank`).toBe(Number(tag(row, 'Rnk')));
       } else {
         expect(a.countingRun.value, `${race} bib ${bib} counting run`).toBe(Number(tag(row, 'BetterRunNr')));
+        expect(a.placement.value.rank, `${race} bib ${bib} combined rank`).toBe(Number(tag(row, 'TotalRnk')));
       }
     }
     expect(totals.length).toBe(timed);
