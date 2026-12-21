@@ -253,6 +253,25 @@ describe('openTray (#462)', () => {
     expect(asked).toBe(0);
   });
 
+  it('the builder is given the supervisor log (#558)', async () => {
+    const lines: string[] = [];
+    let given: ((l: string) => void) | undefined;
+    await openTray({
+      port: 1,
+      noTray: false,
+      clock: fakeClock(),
+      log: (l) => lines.push(l),
+      onQuit: () => {},
+      fetch: async () => ({ ok: false, json: async () => ({}) }),
+      make: async (_q, _p, log) => {
+        given = log;
+        return { tray: { setStatus: () => {}, start: async () => true, stop: () => {} }, notifier: { notify: () => {} } };
+      },
+    });
+    given?.('tray says hello');
+    expect(lines).toEqual(['tray says hello']);
+  });
+
   it('a tray that cannot be built leaves the supervisor without one', async () => {
     const lines: string[] = [];
     const d = await openTray({
