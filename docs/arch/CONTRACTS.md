@@ -224,7 +224,7 @@ reworded at any time without a breaking change, and no client may parse it. Code
 | `vendor-payload-rejected` | 400 | §8.6 — a raw vendor export where a structured resource was required |
 | `unauthorized` | 401 | §8 — missing or unrecognised `X-API-Key`; on a master route, missing or wrong `X-Master-Key` (§8.1) |
 | `forbidden` | 403 | §8 — key recognised but revoked or suspended; §7 — a request from another origin on a route that answers only the server's own origin (§7, intro) |
-| `rate-limited` | 429 | §8.3 — carries an HTTP `Retry-After` header, seconds |
+| `rate-limited` | 429 | §8.3; §8.4 — a public read or the opening of the stream, when the service limits a client address; always carries an HTTP `Retry-After` header, seconds |
 | `source-unavailable` | 409 | §7.1 re-baseline — the XML snapshot is not configured, not readable, or did not validate; `error.details: { reason: SourceUnavailableReason }` says which |
 | `payload-too-large` | 413 | both — a body larger than the server reads on that route; the event image over its limit stays `400 validation-failed` naming `image` (§8.3) |
 | `internal-error` | 500 | both — a failure inside the server, not in the request; `message` names no internals |
@@ -1818,7 +1818,8 @@ Every request with the event's key, in §8.3 and §8.5, can fail with:
 - `403 forbidden`: the key is revoked;
 - `429 rate-limited`: sent with `Retry-After`.
 
-§8.4's public reads carry none of these.
+§8.4's public reads and stream are never refused with `401` or `403`; they may be refused with
+`429 rate-limited`, as §8.4 says.
 
 **Every id below `Event` is unique only within its event.** `classId`, `phaseId`, `courseId`,
 `entryId` and `bib` are Canoe123-derived tokens. Two independent venues running the same class on the
@@ -2074,6 +2075,17 @@ The stream never carries `write.updated`, `sources.updated`, `check.updated`, `f
 `diagnostics.updated` or `event.changed`. §1.6's subscribe-before-snapshot and reconnection rules
 apply. A changed name, details, state or image reaches an open page only by a re-read of the calendar
 or of the event; how often a client re-reads is its own.
+
+**The service may limit a client address** (`RULINGS.md` R-39). Any public read of this section,
+and the opening of the stream, may be answered `429 rate-limited` with the error envelope (§1.4)
+and an HTTP `Retry-After` header, in seconds, when one client address asks too often or holds too
+many streams. The service may also close the stream of a reader that does not take its messages.
+The limits are settings of the service, not part of the contract. **A client meets a `429` from any
+of these, and a closed stream, in one way:** it keeps everything it shows, marked stale, never
+clears it, and repeats the §1.6 handshake in full (a page that holds no stream repeats the refused
+read alone), sending no request to the service until `Retry-After` seconds have passed since the
+`429`. A closed stream carries no `Retry-After`: the client repeats the handshake as after any
+reconnection, and a `429` on the way sets the wait.
 
 The public shapes, normatively (`PublicStanding` is §2.7's `Standing` without `anomalies`, in reads
 and on the stream alike):

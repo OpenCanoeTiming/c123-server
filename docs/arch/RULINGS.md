@@ -88,6 +88,7 @@ A row is cited by its id, R-n.
 | R-35 | 2026-12-06 | An event on live is live at the latest when its data start to arrive. It ends through the API or by hand, or by deduction from the states of its races. Only a person makes it official. Not the 5-minute rule. | CONTRACTS §8.3, §8.4; c123-live-mini#268, #277 |
 | R-36 | 2026-12-06 | The event image comes back. | CONTRACTS §8.1, §8.3, §8.4; c123-live-mini#277 |
 | R-37 | 2026-12-06 | A Course whose layout is empty on site is not pushed to live; live holds the stub from the Phase's `courseId` until a layout is set. Most races have a layout; a sprint run as a slalom may not, which is rare. | CONTRACTS §8.3; c123-server#501 |
+| R-39 | 2026-12-21 | The public live routes get abuse protection. The public reads and the opening of the public stream may be refused per client address with `429 rate-limited` and `Retry-After`, and the service may close the stream of a reader that does not take its messages; the limits are settings of the service. A client keeps what it shows, marked stale, and repeats the handshake no sooner than `Retry-After` says. The on-site contract gets no limit. | CONTRACTS §1.4, §8.1, §8.4; CLIENT-OBLIGATIONS live-mini-server, live-mini-client; c123-server#554, #556; c123-live-mini#360 |
 
 ## Display
 
