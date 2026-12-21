@@ -81,6 +81,20 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          // Type-level tests of the on-site process (issue #536): run through tsc against the server's own compiler options; no runtime files.
+          name: 'onsite-types',
+          include: [],
+          typecheck: {
+            enabled: true,
+            only: true,
+            include: ['src/onsite/__tests__/*.test-d.ts'],
+            tsconfig: 'src/onsite/__tests__/tsconfig.typecheck.json',
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
           name: 'tools',
           include: process.env.C123_GATES_STUBS === '1' ? [...TOOLS, ...STUBS] : TOOLS,
           exclude: SKIP_LINUX_ONLY ? [...EXCLUDE, ...LINUX_ONLY] : EXCLUDE,

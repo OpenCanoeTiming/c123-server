@@ -24,13 +24,13 @@ export async function startHttp(
   const api: OnsiteApi = {
     port: () => cx.port,
     asOfSeq: () => cx.seq.current(),
-    event: () => cx.event,
-    core: () => cx.core,
+    event: () => cx.ev.event,
+    core: () => cx.ev.core,
     sources: () => sourcesNow(cx),
     xmlMismatch: () => cx.xmlMismatch.state(),
     logTail: (limit) => opts.logFile?.tail(limit) ?? [],
     checksOf: (phaseId) => {
-      const store = cx.store;
+      const store = cx.ev.store;
       if (store === undefined) return { checks: [], flags: [] };
       const mine = (id: string): boolean => phaseOfAttempt(id) === phaseId;
       return {
@@ -40,14 +40,14 @@ export async function startHttp(
     },
     rebaseline: (scope) => rebaseline(cx, scope),
     penalty: rest.penalty,
-    writeOf: (id) => cx.wstore?.get(id),
+    writeOf: (id) => cx.ev.wstore?.get(id),
     putCheck: rest.putCheck,
     deleteCheck: rest.deleteCheck,
     createFlag: rest.createFlag,
     resolveFlag: rest.resolveFlag,
     startNewEvent: async (e) => {
       await startNewEvent(e);
-      return onsiteEvent(cx.event as CurrentEvent);
+      return onsiteEvent(cx.ev.event as CurrentEvent);
     },
     renameEvent,
     liveSetting: live.get,
@@ -89,9 +89,9 @@ export async function startHttp(
     ws.on('error', () => {
       cx.clients.delete(ws);
     });
-    if (cx.event !== undefined)
+    if (cx.ev.event !== undefined)
       background(cx, async () => {
-        if (cx.event !== undefined) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(cx.event) }], ws);
+        if (cx.ev.event !== undefined) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(cx.ev.event) }], ws);
       });
   });
   cx.port = 0;

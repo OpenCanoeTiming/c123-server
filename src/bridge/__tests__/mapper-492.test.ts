@@ -15,18 +15,22 @@ import type {
   PhasePut,
   WsMessage,
 } from '@opencanoetiming/c123-contract';
-import { boot, derived, disposeAll, feedTcp, feedXml, get, openWs, post, XML_PATH, type Env, type J } from '../../onsite/__tests__/onsite-harness.js';
+import { boot as bootEnv, derived, disposeAll, feedTcp, feedXml, get, openWs, post, XML_PATH, type Env, type J, type BootOptions } from '../../onsite/__tests__/onsite-harness.js';
 import { feed, NKZ, ODP } from '../../onsite/__tests__/datasets.js';
 import { closedRun, write } from '../../onsite/__tests__/write-fixtures-300.js';
 import { REC } from '../../core/__tests__/fixtures/real-excerpts.js';
 import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
 import { CLS } from '../../core/__tests__/fixtures/classification-excerpts.js';
-import { unitListeners } from '../../onsite/context.js';
+import type { UnitListener } from '../../onsite/context.js';
 import { drops, mapUnit } from '../mapper.js';
 import type { CoreView, PushDescriptor } from '../types.js';
 
+/** The unit listeners of every process a test boots (#536: each process has its own; `OnsiteOptions.unitListeners`). */
+const listeners: UnitListener[] = [];
+const boot = (o: BootOptions): ReturnType<typeof bootEnv> => bootEnv({ ...o, unitListeners: [...listeners] });
+
 afterEach(async () => {
-  unitListeners.clear();
+  listeners.length = 0;
   await disposeAll();
 });
 
@@ -34,9 +38,9 @@ interface Seen { messages: WsMessage[]; pushes: PushDescriptor[]; core: CoreView
 /** Every unit broadcast, mapped at the moment it is emitted (the core as it presents the unit). */
 function capture(): Seen[] {
   const seen: Seen[] = [];
-  unitListeners.add((ms, cx) => {
+  listeners.push((ms, cx) => {
     const messages = ms as unknown as WsMessage[];
-    seen.push({ messages, pushes: mapUnit(messages, cx.core), core: cx.core });
+    seen.push({ messages, pushes: mapUnit(messages, cx.ev.core), core: cx.ev.core });
   });
   return seen;
 }
@@ -174,7 +178,7 @@ describe('#492 removals and the re-baseline (C L1740-L1742)', () => {
 
   it('odp: phase.deleted is one Phase DELETE and no Attempt DELETE; the pending Attempt push of that Phase (an operator write) is dropped', async () => {
     const seen = capture();
-    const env = await closedRun();
+    const env = await closedRun({ extra: { unitListeners: [...listeners] } });
     await env.clock.advance(30_000);
     const before = seen.length;
     expect((await write(env)).status).toBe(202);
@@ -247,7 +251,7 @@ describe('#492 classification (C L1738)', () => {
 
 describe('#492 the listener seam of emit', () => {
   it('a listener that throws stops neither the unit, the socket push nor the next listener', async () => {
-    unitListeners.add(() => { throw new Error('listener failure'); });
+    listeners.push(() => { throw new Error('listener failure'); });
     const seen = capture();
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);

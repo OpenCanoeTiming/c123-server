@@ -15,8 +15,8 @@ import { keyOf, withStatus } from './event-state.js';
 import { processUnit, runOf } from './units.js';
 
 export const needStore = (cx: OnsiteContext): ChecksStore => {
-  if (cx.store === undefined) throw Object.assign(new Error('no event is configured'), { code: 'event-not-found' });
-  return cx.store;
+  if (cx.ev.store === undefined) throw Object.assign(new Error('no event is configured'), { code: 'event-not-found' });
+  return cx.ev.store;
 };
 
 // ------------------------------------------------------------------------------------------------ checks and flags, inside the queue
@@ -30,7 +30,7 @@ export async function doPutCheck(
   const check = withStatus(cx, s).find(
     (c) => keyOf(c as { attemptId: string; run: number; gate: number }) === keyOf(i),
   ) as J;
-  cx.checkStatuses.set(keyOf(i), check['status'] as string);
+  cx.ev.checkStatuses.set(keyOf(i), check['status'] as string);
   await emit(cx, [{ type: 'check.updated', attemptId: i.attemptId, run: i.run, gate: i.gate, check }]);
   return JSON.parse(JSON.stringify(check)) as J;
 }
@@ -43,7 +43,7 @@ export async function doDeleteCheck(
   const existed = s.list().checks.some((c) => keyOf(c) === keyOf(k));
   await s.deleteCheck(k);
   if (!existed) return;
-  cx.checkStatuses.delete(keyOf(k));
+  cx.ev.checkStatuses.delete(keyOf(k));
   await emit(cx, [{ type: 'check.updated', attemptId: k.attemptId, run: k.run, gate: k.gate, check: null }]);
 }
 export async function doCreateFlag(
@@ -65,7 +65,7 @@ export async function doResolveFlag(
   const i = resolutionInput(flagId, input);
   const s = needStore(cx);
   const was = s.list().flags.find((f) => f.flagId === flagId);
-  if (was !== undefined && !cx.core.attempts().includes(was.attemptId))
+  if (was !== undefined && !cx.ev.core.attempts().includes(was.attemptId))
     throw Object.assign(new Error(`no Attempt for flag ${flagId}`), { code: 'attempt-not-found' });
   const flag = await s.resolveFlag(flagId, i);
   if (was?.resolution === undefined) await emit(cx, [{ type: 'flag.updated', flag }]);
@@ -99,29 +99,29 @@ export function createRest(cx: OnsiteContext): RestHandlers {
   const { opts } = cx;
   const attemptOf = (a: AttemptRoute): string | undefined => {
     const id = `${a.phaseId}:${a.bib}`;
-    return cx.core.attempts().includes(id) ? id : undefined;
+    return cx.ev.core.attempts().includes(id) ? id : undefined;
   };
   const isCross = (attemptId: string): boolean => {
-    const classId = cx.core.phase(phaseOfAttempt(attemptId))['classId'];
+    const classId = cx.ev.core.phase(phaseOfAttempt(attemptId))['classId'];
     return (
       typeof classId === 'string' &&
-      cx.core.classIds().includes(classId) &&
-      cx.core.class(classId)['discipline'] === 'cross'
+      cx.ev.core.classIds().includes(classId) &&
+      cx.ev.core.class(classId)['discipline'] === 'cross'
     );
   };
   const isTeamBoat = (attemptId: string): boolean => {
-    const entryId = known<{ entryId?: string }>(cx.core.presented(attemptId)['entry'])?.entryId;
+    const entryId = known<{ entryId?: string }>(cx.ev.core.presented(attemptId)['entry'])?.entryId;
     return (
       entryId !== undefined &&
-      cx.core.entryIds().includes(entryId) &&
-      known<boolean>(cx.core.entry(entryId)['isTeam']) === true
+      cx.ev.core.entryIds().includes(entryId) &&
+      known<boolean>(cx.ev.core.entry(entryId)['isTeam']) === true
     );
   };
   /** The gate numbers of the Phase's course; undefined where the course is not configured. */
   const courseGates = (attemptId: string): number[] | undefined => {
-    const courseId = known<string>(cx.core.phase(phaseOfAttempt(attemptId))['courseId']);
-    if (courseId === undefined || !cx.core.courseIds().includes(courseId)) return undefined;
-    return known<{ number: number }[]>(cx.core.course(courseId)['gates'])?.map((g) => g.number);
+    const courseId = known<string>(cx.ev.core.phase(phaseOfAttempt(attemptId))['courseId']);
+    if (courseId === undefined || !cx.ev.core.courseIds().includes(courseId)) return undefined;
+    return known<{ number: number }[]>(cx.ev.core.course(courseId)['gates'])?.map((g) => g.number);
   };
   const gateIssue = (attemptId: string, gate: unknown): { field: string; issue: string } | undefined => {
     const gates = courseGates(attemptId);
@@ -146,7 +146,7 @@ export function createRest(cx: OnsiteContext): RestHandlers {
   /** §7.3. The queue serialises the whole request: no ingest unit is applied between the socket write and the step that creates the WriteRequest. */
   async function penaltyTask(r: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply> {
     const aid = attemptOf(r);
-    if (aid === undefined || cx.wstore === undefined || cx.event === undefined) return notFound(r);
+    if (aid === undefined || cx.ev.wstore === undefined || cx.ev.event === undefined) return notFound(r);
     if (isCross(aid)) return notPossible('cross', 'penalty writes are not possible on a Kayak Cross Attempt');
     if (isTeamBoat(aid)) return notPossible('team-boat', 'a team boat is corrected in Canoe123');
     const issues: { field: string; issue: string }[] = [];
@@ -164,7 +164,7 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     const value = (b as { value: 0 | 2 | 50 | null }).value;
     const outside = gateIssue(aid, gate);
     if (outside !== undefined) return invalid([outside]);
-    if (cx.core.oncourse().attemptIds.includes(aid))
+    if (cx.ev.core.oncourse().attemptIds.includes(aid))
       return notPossible('run-not-closed', "the Attempt is still on upstream's on-course list");
     const refusedConnection = notPossible(
       'upstream-disconnected',
@@ -192,7 +192,7 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     }
     // the creating step (§2.9): the WriteRequest, the optimistic value and the push in one unit, durable before the 202
     const writeId = `w-${randomUUID()}`;
-    cx.adopted.add(writeId);
+    cx.ev.adopted.add(writeId);
     await processUnit(
       cx,
       [
@@ -211,12 +211,12 @@ export function createRest(cx: OnsiteContext): RestHandlers {
       ],
       { key: key as string, writeId },
     );
-    return { status: 202, body: cx.wstore.get(writeId) as J, location: `/api/writes/${writeId}` };
+    return { status: 202, body: cx.ev.wstore.get(writeId) as J, location: `/api/writes/${writeId}` };
   }
   const inflight = new Map<string, Promise<RestReply>>();
   function penalty(r: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply> {
     if (key === undefined) return guard(() => penaltyTask(r, undefined, body));
-    const bound = cx.wstore?.byWriteKey(key);
+    const bound = cx.ev.wstore?.byWriteKey(key);
     if (bound !== undefined) return Promise.resolve({ status: 200, body: bound });
     const first = inflight.get(key);
     if (first !== undefined)
@@ -245,7 +245,7 @@ export function createRest(cx: OnsiteContext): RestHandlers {
       const outside = gateIssue(aid, gate);
       if (outside !== undefined) issues.push(outside);
       if (issues.length > 0) return invalid(issues);
-      const cells = known<{ number: number; penalty: number | null }[]>(cx.core.presented(aid)['gates']);
+      const cells = known<{ number: number; penalty: number | null }[]>(cx.ev.core.presented(aid)['gates']);
       const valueAtCheck = cells?.find((c) => c.number === gate)?.penalty ?? null;
       const checkedBy = (b as { checkedBy?: string }).checkedBy;
       return {
@@ -269,11 +269,11 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     });
   const createFlag = (r: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply> =>
     guard(async () => {
-      const bound = key === undefined ? undefined : cx.wstore?.flagByKey(key);
-      const have = bound === undefined ? undefined : cx.store?.list().flags.find((f) => f.flagId === bound);
+      const bound = key === undefined ? undefined : cx.ev.wstore?.flagByKey(key);
+      const have = bound === undefined ? undefined : cx.ev.store?.list().flags.find((f) => f.flagId === bound);
       if (have !== undefined) return { status: 200, body: have as unknown as J };
       const aid = attemptOf(r);
-      if (aid === undefined || cx.wstore === undefined) return notFound(r);
+      if (aid === undefined || cx.ev.wstore === undefined) return notFound(r);
       const issues: { field: string; issue: string }[] = [];
       if (key === undefined) issues.push({ field: 'Idempotency-Key', issue: 'missing' });
       if (!isObj(body)) issues.push({ field: 'body', issue: 'must be an object' });
@@ -297,12 +297,12 @@ export function createRest(cx: OnsiteContext): RestHandlers {
       if (bound === undefined) {
         // §2.10: a flag whose key binding failed is not acknowledged and leaves its key unbound; the failure goes to the admin log (as item 18's)
         try {
-          await cx.wstore.bindFlag(key as string, flagId);
+          await cx.ev.wstore.bindFlag(key as string, flagId);
         } catch (e) {
           cx.adminLog({
             kind: 'store-write-failed',
             store: 'writes',
-            file: `${cx.base}writes-${encodeURIComponent(cx.event?.eventId ?? '')}.json`,
+            file: `${cx.base}writes-${encodeURIComponent(cx.ev.event?.eventId ?? '')}.json`,
             reason: e instanceof Error ? e.message : String(e),
           });
           throw e;

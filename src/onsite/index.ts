@@ -6,8 +6,9 @@
  * One queue serialises everything that moves state or takes a `seq`: a unit is merged whole, then its messages are stamped and sent.
  * The core never sees a clock, a `seq` or an event id; this process stamps ingest times (the injected clock), `seq` and `eventId`.
  *
- * #397: the parts share one context object (`context.ts`): event state and stores (`event-state.ts`), the unit pipeline (`units.ts`),
- * sources (`sources.ts`), re-baseline (`rebaseline.ts`), REST handlers (`rest.ts`), HTTP and `/ws` (`http.ts`). This file wires them.
+ * #397: the parts share one context object (`context.ts`): event state and stores (`event-state.ts`; one `EventState` per event, #536),
+ * the unit pipeline (`units.ts`), sources (`sources.ts`), re-baseline (`rebaseline.ts`), REST handlers (`rest.ts`), HTTP and `/ws`
+ * (`http.ts`). This file wires them.
  */
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
@@ -20,24 +21,8 @@ import { openSeq, type SeqCounter } from './seq.js';
 import { createStepLog } from './step-log.js';
 import { ValidationError } from './validate.js';
 import { onsiteEvent, type CurrentEvent, type J } from './wire.js';
-import {
-  background,
-  createBase,
-  emit,
-  enqueue,
-  unitListeners,
-  type OnsiteContext,
-  type UnitListener,
-} from './context.js';
-import {
-  bootEvent,
-  newCore,
-  newTracker,
-  seedCheckStatuses,
-  storeFor,
-  writeEventFile,
-  writesFor,
-} from './event-state.js';
+import { background, createBase, emit, enqueue, type OnsiteContext, type UnitListener } from './context.js';
+import { bootEvent, buildEventState, writeEventFile } from './event-state.js';
 import { unit } from './units.js';
 import { arm, sourcesChange, startReader, startTcp } from './sources.js';
 import { createRest, doCreateFlag, doDeleteCheck, doPutCheck, doResolveFlag } from './rest.js';
@@ -114,6 +99,8 @@ export interface OnsiteOptions {
   fetch?: typeof fetch;
   /** #494 (`--live-url`, `--live-key`): saved at start as the current event's enabled entry. */
   live?: { url: string; apiKey: string };
+  /** #536: in-process listeners of this process's unit broadcasts (`UnitListener`), beside the bridge's own; none by default. */
+  unitListeners?: readonly UnitListener[];
 }
 
 export interface OnsiteHandle {
@@ -186,26 +173,15 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
   const event: CurrentEvent | undefined = await bootEvent(b);
   if (event !== undefined && opts.live !== undefined)
     await settings.saveLive(event.eventId, { url: opts.live.url, apiKey: opts.live.apiKey, enabled: true });
-  const core = newCore(opts, xmlPath);
-  const tracker = newTracker(opts);
-  const store = event === undefined ? undefined : await storeFor(b, event.eventId);
-  const wstore = event === undefined ? undefined : await writesFor(b, event.eventId);
   const cx: OnsiteContext = {
     ...b,
     dead: false,
     stopping: false,
     seq,
-    event,
-    core,
-    tracker,
-    classesSent: new Set<string>(),
-    checkStatuses: new Map<string, string>(),
-    liveAttempts: new Set<string>(),
-    store,
-    wstore,
-    adopted: new Set<string>(),
+    ev: await buildEventState(b, event, xmlPath),
     tail: Promise.resolve(),
     clients: new Set(),
+    unitListeners: new Set(opts.unitListeners),
     tcp: undefined,
     tcpState: 'reconnecting',
     upstreamInstance: null,
@@ -237,15 +213,13 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     }),
   };
   // #494: the bridge hears every unit broadcast of this process, after the sockets
-  const toBridge: UnitListener = (messages, from) => {
-    if (from === cx) cx.bridge.push(messages, cx.core);
-  };
-  unitListeners.add(toBridge);
-  cx.bridge.reset(event === undefined ? undefined : settings.live(event.eventId), cx.core);
-  if (cx.store !== undefined) seedCheckStatuses(cx, cx.store);
+  cx.unitListeners.add((messages) => {
+    cx.bridge.push(messages, cx.ev.core);
+  });
+  cx.bridge.reset(event === undefined ? undefined : settings.live(event.eventId), cx.ev.core);
 
   // ------------------------------------------------------------------------------------------------ units and sources
-  cx.stepLog = opts.stepLog === undefined ? undefined : createStepLog(opts.stepLog, () => cx.core, seq.current());
+  cx.stepLog = opts.stepLog === undefined ? undefined : createStepLog(opts.stepLog, () => cx.ev.core, seq.current());
   const onUnit = (elements: Parameters<typeof unit>[1]): void => {
     unit(cx, elements);
   };
@@ -267,40 +241,39 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
           { field: 'event', issue: 'needs a name, and an eventId that is non-empty when given' },
         ]);
       const eventId = e.eventId ?? randomUUID();
-      if (cx.event?.eventId === eventId)
+      if (cx.ev.event?.eventId === eventId)
         throw new ValidationError([{ field: 'eventId', issue: 'is the event that is already current' }]);
-      const next = await storeFor(cx, eventId);
       // §10 item 40 (a): a blank or whitespace-only name counts as none entered; `name` then awaits the snapshot's title.
       const entered = e.name.trim() !== '';
+      // #536: the whole new state first (both stores open), then the file, then the swap; a failure before the swap leaves the
+      // previous event in memory, in the file and in the reader
+      const next = await buildEventState(
+        cx,
+        {
+          eventId,
+          name: entered ? e.name : eventId,
+          details: { state: 'not-yet' },
+          nameFrom: entered ? 'operator' : 'snapshot',
+        },
+        xmlPath,
+      );
       if (opts.persistEvent === true) await writeEventFile(cx, eventId, entered ? e.name : undefined);
-      const previous = cx.event;
-      cx.event = {
-        eventId,
-        name: entered ? e.name : eventId,
-        details: { state: 'not-yet' },
-        nameFrom: entered ? 'operator' : 'snapshot',
-      };
-      cx.store = next;
-      cx.wstore = await writesFor(cx, eventId);
-      cx.adopted.clear();
-      cx.core = newCore(opts, xmlPath);
+      const previous = cx.ev.event;
+      cx.ev = next;
       // #494: nothing of the previous event leaves or waits; the new event's own entry, if any, starts again
-      cx.bridge.reset(settings.live(eventId), cx.core);
-      cx.tracker = newTracker(opts);
-      cx.classesSent.clear();
-      cx.liveAttempts = new Set();
-      seedCheckStatuses(cx, next);
+      cx.bridge.reset(settings.live(eventId), next.core);
       cx.stepLog?.reset();
       cx.reader.stop();
       startReader(cx, onUnit);
+      const current = next.event as CurrentEvent;
       // #486: the earlier id survives here for the operator who started this event by mistake (runbook section 3)
       cx.toFile(
-        `new event id=${eventId} name=${JSON.stringify(cx.event.name)}` +
+        `new event id=${eventId} name=${JSON.stringify(current.name)}` +
           (previous === undefined
             ? ' previous none'
             : ` previous id=${previous.eventId} name=${JSON.stringify(previous.name)}`),
       );
-      await emit(cx, [{ type: 'event.changed', event: onsiteEvent(cx.event) }]);
+      await emit(cx, [{ type: 'event.changed', event: onsiteEvent(current) }]);
     });
   };
   /**
@@ -312,7 +285,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     enqueue(cx, async () => {
       if (name !== null && typeof name !== 'string')
         throw new ValidationError([{ field: 'name', issue: 'must be a string or null' }]);
-      const was = cx.event;
+      const was = cx.ev.event;
       if (was === undefined) return undefined;
       const entered = typeof name === 'string' && name.trim() !== '';
       if (opts.persistEvent === true) await writeEventFile(cx, was.eventId, entered ? name : undefined);
@@ -321,14 +294,14 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
         name: entered ? name : (was.snapshotTitle ?? was.eventId),
         nameFrom: entered ? 'operator' : 'snapshot',
       };
-      cx.event = next;
+      cx.ev.event = next;
       if (next.name !== was.name) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(next) }]);
       return next;
     });
   /** #494 (R-30): the current event's entry as the admin page sees it; the key never leaves. Undefined without an event. */
   const liveSetting = (): J | undefined => {
-    if (cx.event === undefined) return undefined;
-    const e = settings.live(cx.event.eventId);
+    if (cx.ev.event === undefined) return undefined;
+    const e = settings.live(cx.ev.event.eventId);
     return {
       url: e?.url ?? null,
       enabled: e?.enabled ?? false,
@@ -339,7 +312,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
   /** #494: saves the current event's entry (an absent `apiKey` keeps the stored one) and applies it; throws ValidationError on a bad body. */
   const saveLive = async (body: unknown): Promise<J | undefined> =>
     enqueue(cx, async () => {
-      const event = cx.event;
+      const event = cx.ev.event;
       if (event === undefined) return undefined;
       const b = (typeof body === 'object' && body !== null && !Array.isArray(body) ? body : {}) as {
         url?: unknown;
@@ -362,7 +335,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
         enabled: b.enabled as boolean,
       };
       await settings.saveLive(event.eventId, entry);
-      cx.bridge.update(entry, cx.core);
+      cx.bridge.update(entry, cx.ev.core);
       return liveSetting();
     });
   const closeSockets = await startHttp(cx, createRest(cx), startNewEvent, renameEvent, {
@@ -372,7 +345,6 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
 
   // ------------------------------------------------------------------------------------------------ the handle
   const haltSources = (): void => {
-    unitListeners.delete(toBridge);
     cx.bridge.stop();
     clock.clearTimeout(cx.beat);
     xmlSource.stop();

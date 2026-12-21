@@ -12,7 +12,7 @@ export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Pro
   const { fs, clock } = cx;
   return (
     (await enqueue(cx, async (): Promise<RebaselineOutcome> => {
-      if (scope.kind === 'phase' && !cx.core.phaseIds().includes(scope.phaseId))
+      if (scope.kind === 'phase' && !cx.ev.core.phaseIds().includes(scope.phaseId))
         return { ok: false, status: 404, code: 'phase-not-found' };
       const unavailable = (reason: 'not-configured' | 'unreadable' | 'invalid'): RebaselineOutcome => ({
         ok: false,
@@ -32,7 +32,7 @@ export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Pro
       }
       const at = clock.now();
       const stamp = new Date(at).toISOString();
-      const ctx: IngestContext = { ...cx.tracker.ctx, observedAt: stamp };
+      const ctx: IngestContext = { ...cx.ev.tracker.ctx, observedAt: stamp };
       const els =
         text.includes(ROOT_CLOSE) && XMLValidator.validate(text) === true ? parseXmlSnapshot(text, ctx) : undefined;
       if (els === undefined || els.some((e) => 'unparseable' in e)) return unavailable('invalid');
@@ -43,9 +43,9 @@ export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Pro
         { ingestSeq: 0, event: 'xml-rewrite-detected', observedAt: stamp, changedAfter },
         ...els,
       ];
-      cx.tracker.learn(els, true);
+      cx.ev.tracker.learn(els, true);
       await processUnit(cx, unitEls);
-      const ids = cx.core.attempts();
+      const ids = cx.ev.core.attempts();
       const attempts =
         scope.kind === 'event' ? ids.length : ids.filter((a) => phaseOfAttempt(a) === scope.phaseId).length;
       return {

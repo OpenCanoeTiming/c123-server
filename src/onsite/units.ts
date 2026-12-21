@@ -28,8 +28,8 @@ function nextEventFacts(
   cx: OnsiteContext,
   elements: IngestElement[],
 ): { next: CurrentEvent | undefined; changed: boolean } {
-  if (cx.event === undefined) return { next: undefined, changed: false };
-  let next = cx.event;
+  if (cx.ev.event === undefined) return { next: undefined, changed: false };
+  let next = cx.ev.event;
   let changed = false;
   for (const el of elements) {
     const ev = el['eventFact'];
@@ -77,21 +77,22 @@ export async function processUnit(
       cx.timingClockOffsetSeconds = Math.round(status.tcp.timingClockOffsetSeconds);
   }
   const { next: nextEvent, changed: eventChanged } = nextEventFacts(cx, elements);
-  const before = cx.liveAttempts;
-  const derived = cx.core.applyUnit(elements); // throws: the Event stays unassigned, in step with event.changed never sent (#368 N3)
-  if (nextEvent !== undefined) cx.event = nextEvent; // unchanged on the wire when only `snapshotTitle` moved
-  const nowAttempts = new Set(cx.core.attempts());
+  const before = cx.ev.liveAttempts;
+  const derived = cx.ev.core.applyUnit(elements); // throws: the Event stays unassigned, in step with event.changed never sent (#368 N3)
+  if (nextEvent !== undefined) cx.ev.event = nextEvent; // unchanged on the wire when only `snapshotTitle` moved
+  const nowAttempts = new Set(cx.ev.core.attempts());
   const createdIds = new Set([...nowAttempts].filter((id) => !before.has(id))); // §10 item 38 (m): a return after removal, or the first ever
-  cx.liveAttempts = nowAttempts;
-  for (const d of cx.core.drainIngestDiagnostics()) cx.adminLog(d);
-  let wire = cx.core.drainNotifications().map((m) => toWire(m, cx.event?.eventId ?? '', cx.classesSent));
-  if (eventChanged && cx.event !== undefined) wire = [{ type: 'event.changed', event: onsiteEvent(cx.event) }, ...wire];
+  cx.ev.liveAttempts = nowAttempts;
+  for (const d of cx.ev.core.drainIngestDiagnostics()) cx.adminLog(d);
+  let wire = cx.ev.core.drainNotifications().map((m) => toWire(m, cx.ev.event?.eventId ?? '', cx.ev.classesSent));
+  if (eventChanged && cx.ev.event !== undefined)
+    wire = [{ type: 'event.changed', event: onsiteEvent(cx.ev.event) }, ...wire];
   wire = writesBesideAttempts(wire);
   // §2.9: every WriteRequest change is durable before it is pushed; a re-adopted write restating what the store holds is no change (§1.6).
   // §7.3: once the socket accepted the command the write exists; a failed store write keeps it in memory, is reported on the admin log
   // and is answered and pushed as usual
-  if (cx.wstore !== undefined) {
-    const held = cx.wstore;
+  if (cx.ev.wstore !== undefined) {
+    const held = cx.ev.wstore;
     wire = wire.filter(
       (m) =>
         m['type'] !== 'write.updated' || canon(held.get((m['write'] as J)['writeId'] as string)) !== canon(m['write']),
@@ -101,14 +102,14 @@ export async function processUnit(
       .filter((m) => m['type'] === 'write.updated')
       .map((m) => m['write'] as J)
       .map((w) => {
-        const retainedCell = cx.core.retainedCell(w['writeId'] as string);
+        const retainedCell = cx.ev.core.retainedCell(w['writeId'] as string);
         return retainedCell === undefined ? w : { ...w, retainedCell };
       });
     // item 50: a still-pending write whose retained value moved (an earlier write on its cell was answered) is stored, not pushed
     const named = new Set(changed.map((w) => w['writeId'] as string));
     for (const w of held.heldPending()) {
       const id = w['writeId'] as string;
-      const retainedCell = named.has(id) ? undefined : cx.core.retainedCell(id);
+      const retainedCell = named.has(id) ? undefined : cx.ev.core.retainedCell(id);
       if (retainedCell !== undefined && canon(retainedCell) !== canon(w['retainedCell'] ?? null))
         changed.push({ ...w, retainedCell });
     }
@@ -119,7 +120,7 @@ export async function processUnit(
         cx.adminLog({
           kind: 'store-write-failed',
           store: 'writes',
-          file: `${cx.base}writes-${encodeURIComponent(cx.event?.eventId ?? '')}.json`,
+          file: `${cx.base}writes-${encodeURIComponent(cx.ev.event?.eventId ?? '')}.json`,
           reason: e instanceof Error ? e.message : String(e),
         });
       }
@@ -156,7 +157,7 @@ function touchedAttempts(
       phases.add(scope.phaseId);
     }
   }
-  if (phases.size > 0) for (const id of cx.core.attempts()) if (phases.has(phaseOfAttempt(id))) ids.add(id);
+  if (phases.size > 0) for (const id of cx.ev.core.attempts()) if (phases.has(phaseOfAttempt(id))) ids.add(id);
   return ids;
 }
 
@@ -177,7 +178,7 @@ function writesBesideAttempts(wire: J[]): J[] {
   return out;
 }
 export const runOf = (cx: OnsiteContext, attemptId: string): number | undefined => {
-  const run = cx.core.presented(attemptId)['run'] as { state?: string; value?: unknown };
+  const run = cx.ev.core.presented(attemptId)['run'] as { state?: string; value?: unknown };
   return run.state === 'known' && typeof run.value === 'number' ? run.value : undefined;
 };
 /**
@@ -188,10 +189,10 @@ export const runOf = (cx: OnsiteContext, attemptId: string): number | undefined 
  * present yet waits (item 25).
  */
 async function adoptPending(cx: OnsiteContext): Promise<void> {
-  if (cx.wstore === undefined) return;
-  const waiting = cx.wstore.heldPending().filter((w) => !cx.adopted.has(w['writeId'] as string));
+  if (cx.ev.wstore === undefined) return;
+  const waiting = cx.ev.wstore.heldPending().filter((w) => !cx.ev.adopted.has(w['writeId'] as string));
   if (waiting.length === 0) return;
-  const known = new Set(cx.core.attempts());
+  const known = new Set(cx.ev.core.attempts());
   // item 50 (d): an Attempt's stored pending writes resume in one unit, in the order sent, so its first delivery is judged once against all
   const byAttempt = new Map<string, J[]>();
   const order = waiting
@@ -205,7 +206,7 @@ async function adoptPending(cx: OnsiteContext): Promise<void> {
     byAttempt.set(aid, [...(byAttempt.get(aid) ?? []), w]);
   }
   for (const [aid, ws] of byAttempt) {
-    for (const w of ws) cx.adopted.add(w['writeId'] as string);
+    for (const w of ws) cx.ev.adopted.add(w['writeId'] as string);
     await processUnit(
       cx,
       ws.map((w) => {

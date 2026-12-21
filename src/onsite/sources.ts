@@ -33,10 +33,10 @@ export function sourcesChange(cx: OnsiteContext): J[] {
 export function startTcp(cx: OnsiteContext, unit: (elements: IngestElement[]) => void): void {
   const { opts } = cx;
   function onTcpMessage(text: string): void {
-    cx.tracker.ctx.observedAt = cx.iso();
-    const els = parseTcp(text, cx.tracker.ctx);
+    cx.ev.tracker.ctx.observedAt = cx.iso();
+    const els = parseTcp(text, cx.ev.tracker.ctx);
     if (els.length === 0) return;
-    cx.tracker.learn(els, false);
+    cx.ev.tracker.learn(els, false);
     cx.xmlMismatch.tcp(els);
     unit(els);
   }
@@ -103,9 +103,9 @@ export function startReader(cx: OnsiteContext, unit: (elements: IngestElement[])
     pollIntervalSeconds: opts.xml?.pollSeconds,
     clock,
     fs,
-    ctx: cx.tracker.ctx,
+    ctx: cx.ev.tracker.ctx,
     onUnit: (elements) => {
-      cx.tracker.learn(elements, true);
+      cx.ev.tracker.learn(elements, true);
       cx.xmlMismatch.xml(elements);
       unit(elements);
     },

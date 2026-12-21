@@ -6,24 +6,28 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CoursePut, WsMessage } from '@opencanoetiming/c123-contract';
-import { api, boot, derived, disposeAll, feedTcp, type Env, type J } from '../../onsite/__tests__/onsite-harness.js';
+import { api, boot as bootEnv, derived, disposeAll, feedTcp, type Env, type J, type BootOptions } from '../../onsite/__tests__/onsite-harness.js';
 import { feed, ODP } from '../../onsite/__tests__/datasets.js';
 import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
-import { unitListeners } from '../../onsite/context.js';
+import type { UnitListener } from '../../onsite/context.js';
 import { mapUnit } from '../mapper.js';
 import type { CoreView, PushDescriptor } from '../types.js';
 
+/** The unit listeners of every process a test boots (#536: each process has its own; `OnsiteOptions.unitListeners`). */
+const listeners: UnitListener[] = [];
+const boot = (o: BootOptions): ReturnType<typeof bootEnv> => bootEnv({ ...o, unitListeners: [...listeners] });
+
 afterEach(async () => {
-  unitListeners.clear();
+  listeners.length = 0;
   await disposeAll();
 });
 
 interface Seen { messages: WsMessage[]; pushes: PushDescriptor[]; core: CoreView }
 function capture(): Seen[] {
   const seen: Seen[] = [];
-  unitListeners.add((ms, cx) => {
+  listeners.push((ms, cx) => {
     const messages = ms as unknown as WsMessage[];
-    seen.push({ messages, pushes: mapUnit(messages, cx.core), core: cx.core });
+    seen.push({ messages, pushes: mapUnit(messages, cx.ev.core), core: cx.ev.core });
   });
   return seen;
 }
