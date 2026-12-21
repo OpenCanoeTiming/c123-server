@@ -16,7 +16,7 @@ import {
 } from './oncourse.js';
 import { isMark } from './precedence.js';
 import { currentDiagnostics, flush } from './notify.js';
-import { phaseResource, attemptFor, deriveFirstRunSiblings, fmtFor, resource } from './registry.js';
+import { phaseResource, attemptFor, createdAgain, deriveFirstRunSiblings, fmtFor, resource } from './registry.js';
 import {
   FIRST_RUN_FIELDS,
   PAIR_FIELDS,
@@ -24,6 +24,7 @@ import {
   absentRow,
   applySchedule,
   emptied,
+  settleSchedule,
   hasResult,
   retract,
 } from './retraction.js';
@@ -226,6 +227,7 @@ function applySnapshot(s: CoreState, el: Element, inUnit: ReadonlySet<string>): 
   const fmt = fmtFor(s, phaseId);
   const phase = phaseResource(s, phaseId, el.observedAt);
   if (source === 'tcp') phase.tcpAt = Math.max(phase.tcpAt ?? -Infinity, Date.parse(el.observedAt));
+  if (source === 'xml' && rows.length > 0) s.carried.add(phaseId); // §10 item 54 (m)
   if (fmt.kind === 'classification') {
     applyClassification(s, phaseId, source, el, rows as unknown as ClassificationRow[]);
     return;
@@ -444,6 +446,7 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
     removedIds: new Set(),
     scheduled: new Set(),
     scheduleArmed: true,
+    carried: new Set(),
     pendingRebaseline: undefined,
     dirtyScopes: new Set(),
     unitAt: '',
@@ -466,6 +469,8 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
         s.xmlRead = true;
         for (const a of s.attempts.values()) s.dirtyAttempts.add(a);
       }
+      settleSchedule(s);
+      createdAgain(s);
       if (s.dirtyPhases.size > 0 || s.removedPhases.length > 0) deriveFirstRunSiblings(s);
       settleWrites(s, s.unitAt);
       flush(s, xml);

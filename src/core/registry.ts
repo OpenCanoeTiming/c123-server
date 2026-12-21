@@ -22,14 +22,22 @@ export function phaseResource(s: CoreState, phaseId: string, observedAt: string)
     p.attempts = new Set();
     const inferred = zonedDate(observedAt, s.options.zone);
     if (inferred !== undefined) p.plain.set('date', inferred);
-    // §10 item 54 (h): a removed Phase created again: the second runs stating it as their sibling present it again
-    if (s.removedIds.delete(phaseId)) {
-      for (const other of s.phases.values())
-        if (statedPair(other)?.siblingPhaseId === phaseId) s.dirtyPhases.add(other);
-    }
     s.dirtyPhases.add(p);
   }
   return p;
+}
+
+/**
+ * A removed Phase is created again as clients see it (§10 item 54 (n)): when the flush publishes its creating `phase.updated`, at the first
+ * observation that states its class. Only then is the marker cleared, and the second runs stating it as their sibling present it again,
+ * their `phase.updated` after it in the same unit (item 54 (h)). Runs before the first runs' siblings are derived.
+ */
+export function createdAgain(s: CoreState): void {
+  if (s.removedIds.size === 0) return;
+  for (const p of [...s.dirtyPhases]) {
+    if (!p.plain.has('classId') || !s.removedIds.delete(p.id)) continue;
+    for (const other of s.phases.values()) if (statedPair(other)?.siblingPhaseId === p.id) s.dirtyPhases.add(other);
+  }
 }
 
 /**

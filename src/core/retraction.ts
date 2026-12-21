@@ -170,15 +170,29 @@ function remove(s: CoreState, a: AttemptState, el: Element): void {
 }
 
 /**
- * The schedule statement (§0.3, §4.12, §10 item 54): a Phase some XML statement has named and an admitted one no longer names is removed.
- * An empty statement removes nothing; where it would have removed a Phase the guard admits, it raises the ingest-only
- * `xml-schedule-emptied`, once per emptying, re-armed by a statement that names a race (item 54 (k)). TCP states no schedule.
+ * The schedule statement (§0.3, §4.12, §10 item 54): held until the end of the read, which decides it (item 54 (m)). A statement naming a
+ * race re-arms `xml-schedule-emptied` (item 54 (k)). TCP states no schedule.
  */
 export function applySchedule(s: CoreState, el: Element): void {
   const st = el['schedule'] as { source?: unknown; phaseIds: string[] };
   if (st.source !== 'xml') return;
-  const named = new Set(st.phaseIds);
-  const omitted = [...s.phases.values()].filter((p) => s.scheduled.has(p.id) && !named.has(p.id));
+  s.statement = { named: new Set(st.phaseIds), observedAt: el.observedAt };
+  if (st.phaseIds.length > 0) s.scheduleArmed = true;
+}
+
+/**
+ * The end of the read (§10 item 54 (m)): a Phase some XML statement has named and the read's statement no longer names is removed, unless a
+ * scope snapshot of the read carried it with at least one row. An empty statement removes nothing; where it would have removed a Phase the
+ * guard admits, it raises the ingest-only `xml-schedule-emptied`, once per emptying (item 54 (k)).
+ */
+export function settleSchedule(s: CoreState): void {
+  const statement = s.statement;
+  const carried = s.carried;
+  delete s.statement;
+  s.carried = new Set();
+  if (statement === undefined) return;
+  const named = statement.named;
+  const omitted = [...s.phases.values()].filter((p) => s.scheduled.has(p.id) && !named.has(p.id) && !carried.has(p.id));
   for (const id of named) s.scheduled.add(id);
   if (named.size === 0) {
     if (!s.scheduleArmed) return;
@@ -188,9 +202,8 @@ export function applySchedule(s: CoreState, el: Element): void {
     s.ingestLog.push({ kind: 'xml-schedule-emptied', count });
     return;
   }
-  s.scheduleArmed = true;
   for (const p of omitted) {
-    if (phaseAdmitted(s, p)) removePhase(s, p, el);
+    if (phaseAdmitted(s, p)) removePhase(s, p, statement.observedAt);
     else refuse(s, 'removal-guard');
   }
 }
@@ -211,12 +224,12 @@ function phaseAdmitted(s: CoreState, p: ResourceState): boolean {
  * read; the flush sends its one `phase.deleted`. A second run that named it presents `siblingPhaseId: null`, a first run that it named is
  * derived again (the caller), each sent as `phase.updated` after it. Checks and flags stay in the store; a returning race is a new Phase.
  */
-function removePhase(s: CoreState, p: ResourceState, el: Element): void {
+function removePhase(s: CoreState, p: ResourceState, observedAt: string): void {
   for (const a of p.attempts ?? []) {
     for (const w of s.writes) {
       if (w.attempt !== a || w.status !== 'pending') continue;
       w.status = 'mismatched';
-      w.confirmedAt = el.observedAt;
+      w.confirmedAt = observedAt;
       s.dirtyWrites.add(w);
     }
     if (a.diagnostics.length > 0) s.diagnosticsDirty = true;
