@@ -268,6 +268,10 @@ export interface CoreState {
   scheduled: Set<string>;
   /** `xml-schedule-emptied` is armed: raised once per emptying, re-armed by a statement naming a race (§10 item 54 (k)). */
   scheduleArmed: boolean;
+  /** The unit's XML schedule statement, decided at the end of the read (§10 item 54 (m)). */
+  statement?: { named: Set<string>; observedAt: string };
+  /** The Phases a scope snapshot of the unit carried with at least one row: not removed by that read (§10 item 54 (m)). */
+  carried: Set<string>;
   /** Phases whose Standings a unit may have changed (#205). */
   dirtyScopes: Set<string>;
   /** Ingest time of the unit in hand, for the `asOf` of the Standings it changes. */
