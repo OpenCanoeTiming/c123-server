@@ -5,7 +5,7 @@ End-user installation, upgrade, uninstall and troubleshooting for C123 Server on
 ## Quick install
 
 1. Go to [Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest).
-2. Download `c123-server-setup-x.y.z.exe`.
+2. Download `c123-server-setup-2.0.0.exe` (a tagged release; the rolling `preview` release has `c123-server-setup-2.0.0-preview.<commit>.exe`). The legacy line's installer is named in [RUNBOOK.md](RUNBOOK.md) section 8.
 3. Double-click the installer. Windows will show a UAC prompt — accept it.
 4. Walk through the wizard (defaults are fine).
 5. On the last page you can tick **Open dashboard** (unchecked by default); the admin dashboard is at <http://localhost:27123>.

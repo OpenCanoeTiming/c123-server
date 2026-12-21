@@ -34,7 +34,7 @@ What a client reads and writes is the on-site contract, [`docs/arch/CONTRACTS.md
 
 ## Install (Windows)
 
-The new line ships as a Windows installer, `c123-server-setup-x.y.z.exe`. Run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. On the last installer page you can tick **Open dashboard** (unchecked by default); the admin page is at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The new line ships as a Windows installer: `c123-server-setup-2.0.0.exe` from a tagged release, or `c123-server-setup-2.0.0-preview.<commit>.exe` from the rolling `preview` release (the legacy line's installer is named in [docs/RUNBOOK.md](docs/RUNBOOK.md) section 8). Run it (it asks for administrator rights once) and start **C123 Server** from the Start Menu. On the last installer page you can tick **Open dashboard** (unchecked by default); the admin page is at http://localhost:27123. The installer bundles Node.js, opens TCP 27123 in the Windows Firewall, and keeps your data across upgrades and uninstall. Details, upgrade and the way back to the legacy release: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 Until the new line is released, the **Latest** release on the [Releases page](https://github.com/OpenCanoeTiming/c123-server/releases) is the legacy line. The **Preview build** pre-release is rebuilt from `main` after every merge; it is for testing, not for races.
 
