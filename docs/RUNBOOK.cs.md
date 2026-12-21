@@ -205,7 +205,7 @@ Z dashboardu **Refresh** (5). Na zařízení: F5 v prohlížeči. **Jak poznáte
 
 ### Co v logu hledat
 
-Karta **Logs** (a `onsite.log`): `tcp connected/disconnected`, `xml connected/reconnecting`, `xml torn read (N so far)` (soubor se četl za zápisu, počítá se, nic dělat), `xml read abandoned after retries`, `xml mismatch started/ended`, `tcp source error: <důvod>` s `tcp source reconnect in <n>ms` (spojení s Canoe123 selhalo a samo se opakuje), `discovery found C123 at <host>` / `discovery lost <host>`. `supervisor.log` nese i vlastní selhání lišty (`tray ...`, `notification failed: ...`); na měření nemají vliv. Karta **Diagnostics** ukazuje, co server nepochopil (`No diagnostics.` je v pořádku).
+Karta **Logs** (a `onsite.log`): `tcp connected/disconnected`, `xml connected/reconnecting`, `xml torn read (N so far)` (soubor se četl za zápisu, počítá se, nic dělat), `xml read abandoned after retries`, `xml mismatch started/ended`, `tcp source connected to <host>:<port>`, `tcp source disconnected from <host>:<port> (<důvod>)` a po něm `tcp source reconnect in <n>ms` (spojení s Canoe123 selhalo a samo se opakuje), `discovery found C123 at <host>` / `discovery lost <host>, searching again`. `supervisor.log` nese i vlastní selhání lišty (`tray ...`, `notification failed: ...`); na měření nemají vliv. Karta **Diagnostics** ukazuje, co server nepochopil (`No diagnostics.` je v pořádku).
 
 ---
 

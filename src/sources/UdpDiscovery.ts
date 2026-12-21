@@ -81,7 +81,7 @@ export class UdpDiscovery extends EventEmitter<UdpDiscoveryEvents> {
     if (this.isRunning) {
       this.clearTimeoutTimer();
       this.startTimeoutTimer();
-      this.log(`discovery lost ${previousHost ?? 'no host'}, searching again`);
+      if (previousHost) this.log(`discovery lost ${previousHost}, searching again`);
     }
   }
 

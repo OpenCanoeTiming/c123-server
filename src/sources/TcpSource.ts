@@ -109,7 +109,6 @@ export class TcpSource extends EventEmitter<SourceEvents> implements Source {
 
     socket.on('error', (err) => {
       this.lastError = err.message;
-      this.log(`tcp source error: ${err.message}`);
       this.emit('error', err);
       // close event will trigger reconnect
     });
