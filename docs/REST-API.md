@@ -22,7 +22,7 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
 
 ## Discovery
 
-`GET /api/discover` returns `{ "service": "c123-server", "version": "2.0.0", "port": 27123, "eventName": "<name>" | null }`; `eventName` is the event id when the event has no name. `version` is the wire-protocol version old clients probe for, not the application version. [`discovery-client.ts`](discovery-client.ts) is an example client that scans the local network for it.
+`GET /api/discover` returns `{ "service": "c123-server", "version": "2.0.0", "port": 27123, "eventName": "<name>" | null }`; `eventName` is the event id when the event has no name. `version` is the server's version from `package.json`; the installer's file name and its Windows entry carry the same number. [`discovery-client.ts`](discovery-client.ts) is an example client that scans the local network for it.
 
 ## Log
 

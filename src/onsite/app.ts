@@ -19,10 +19,9 @@ import {
 } from './wire.js';
 import { ValidationError } from './validate.js';
 import { originPolicy } from './origin.js';
+import { APP_VERSION } from '../utils/appVersion.js';
 
 const ADMIN_UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'admin-ui');
-/** The wire-protocol version the legacy `/api/discover` reports; clients that probe for the server know it. */
-const DISCOVER_VERSION = '2.0.0';
 
 export type RebaselineScope = { kind: 'phase'; phaseId: string } | { kind: 'event' };
 export type RebaselineOutcome =
@@ -86,7 +85,8 @@ export function createApp(api: OnsiteApi): express.Express {
   app.get('/api/discover', (_req, res) => {
     res.json({
       service: 'c123-server',
-      version: DISCOVER_VERSION,
+      // #550: the package.json version, the one the installer's file name and Windows entry carry
+      version: APP_VERSION,
       port: api.port(),
       eventName: api.event()?.name ?? null,
     });

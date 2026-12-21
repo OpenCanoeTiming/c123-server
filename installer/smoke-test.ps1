@@ -3,7 +3,9 @@
 #
 #   1. install silently into a temporary directory
 #   2. start it the way the Start Menu shortcut does (wscript.exe launcher.vbs), tray enabled
-#   3. the routes answer within 60 s; onsite.log exists in the data dir
+#   3. the routes answer within 60 s; onsite.log exists in the data dir; the installer file name, the name and version Windows
+#      registered and the /api/discover version agree (#550, scripts/installer-version.mjs); with C123_BUILD_CHANNEL set, the
+#      file is a build of that channel
 #   4. end the child process: the routes answer again within 30 s, with the same eventId
 #   5. run the installer again over the running server: it finishes, no process of the old run
 #      is left, and a new start serves again
@@ -32,6 +34,8 @@ $installDir = Join-Path $temp 'c123-smoke-install'
 $dataDir = Join-Path $env:APPDATA 'c123-server\onsite'
 $base = 'http://localhost:27123'
 $firewallRule = 'C123 Server'
+# The uninstall entry Inno Setup writes for AppId {B5C9F3E1-...} (installer/c123-server.iss); 64-bit install, admin.
+$uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B5C9F3E1-7A2D-4B5E-9F8C-1A3B4D5E6F7A}_is1'
 
 function Step($n, $text) { Write-Host "::group::Step $n - $text"; Write-Host "STEP $n - $text" }
 function EndStep { Write-Host '::endgroup::' }
@@ -112,6 +116,17 @@ try {
   if (-not $xml -or $xml.isWindows -ne $true) { Fail '/api/config/xml does not report isWindows: true' }
   if ($xml.mode -ne 'auto-offline') { Fail "/api/config/xml mode is '$($xml.mode)', not the default auto-offline" }
   if (-not (Test-Path (Join-Path $dataDir 'onsite.log'))) { Fail "onsite.log missing in $dataDir" }
+  $entry = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction SilentlyContinue
+  if (-not $entry) { Fail "no uninstall entry at $uninstallKey" }
+  $discover = Get-Json '/api/discover'
+  $checkArgs = @((Join-Path $root 'scripts\installer-version.mjs'), 'check',
+    '--file', (Split-Path -Leaf $Installer),
+    '--display-name', "$($entry.DisplayName)",
+    '--display-version', "$($entry.DisplayVersion)",
+    '--discover', "$($discover.version)")
+  if ($env:C123_BUILD_CHANNEL) { $checkArgs += @('--channel', $env:C123_BUILD_CHANNEL) }
+  & node @checkArgs
+  if ($LASTEXITCODE -ne 0) { Fail 'installer file name, Windows entry and /api/discover disagree (see above)' }
   $event1 = (Get-Json '/api/events/current').event.eventId
   if (-not $event1) { Fail 'no eventId at /api/events/current' }
   Write-Host "eventId $event1"

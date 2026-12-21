@@ -21,6 +21,10 @@ jobs:
       # Packages. Setting any explicit permission turns all others off, so
       # we must enumerate both here instead of relying on repo defaults.
       packages: read
+    env:
+      # #550: every build here is a preview: c123-server-setup-<version>-preview.<commit>.exe, "C123 Server <version> preview".
+      # installer/smoke-test.ps1 fails the job when the built file is not one.
+      C123_BUILD_CHANNEL: preview
     outputs:
       version: ${{ steps.version.outputs.version }}
       installer-name: ${{ steps.version.outputs.installer-name }}
@@ -86,12 +90,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Read package version
+      - name: Read installer version
         id: version
         shell: pwsh
         run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
-          $installerName = "c123-server-setup-$version.exe"
+          # The compiled file's name carries the version (#550, scripts/installer-version.mjs)
+          $installerName = (Get-ChildItem installer/Output -Filter 'c123-server-setup-*.exe' | Select-Object -First 1).Name
+          if (-not $installerName) { throw 'no installer in installer/Output' }
+          $version = $installerName -replace '^c123-server-setup-', '' -replace '\.exe$', ''
           "version=$version"              | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "installer-name=$installerName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Version: $version"

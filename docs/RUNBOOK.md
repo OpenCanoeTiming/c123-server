@@ -12,7 +12,7 @@ Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML sou
 
 ## 1. Installation and start
 
-**Installation.** Run `c123-server-setup-<version>.exe` (needs administrator rights). The installer:
+**Installation.** Run the new line's installer (needs administrator rights): `c123-server-setup-2.0.0.exe` from a tagged release, or `c123-server-setup-2.0.0-preview.<commit>.exe` from `preview`. A later release has a higher number, never one starting with `0.`. The installer:
 - stops a running server (including an old one) and uninstalls a possible old Windows service `c123server.exe`,
 - installs into `Program Files\C123 Server`,
 - opens incoming TCP 27123 in Windows Firewall,
@@ -21,6 +21,8 @@ Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML sou
 The installer never changes the settings in `%APPDATA%\c123-server\`. **The old server's settings are not taken over**: the new line reads only `%APPDATA%\c123-server\onsite` (see 2 and 5).
 
 **The `preview` release** on GitHub (`releases/tag/preview`) is the latest `main`, that is, the new line. It is not a way back to the legacy line (see 8).
+
+**Which line is installed:** Windows Settings → Apps lists **C123 Server 2.0.0** (a release) or **C123 Server 2.0.0 preview** (a `preview` build) for the new line, **C123 Server 0.12.2** for the legacy line. `http://localhost:27123/api/discover` answers the same version number.
 
 **Start.** Start Menu, **C123 Server**. No window opens; an icon appears in the notification area (tray).
 
@@ -231,7 +233,7 @@ The other notes from #394 and from the milestone `Hardening (after Jarní slalom
 *Placeholder; the timed checklist will be written by the rehearsal in #401.*
 
 Two things that hold already:
-1. Install the **tagged release of the legacy line** (not `preview`) over this installation.
+1. Install the **tagged release of the legacy line** over this installation: the file `c123-server-setup-0.12.2.exe` of release `v0.12.2` (`releases/tag/v0.12.2`). Not the new line's `c123-server-setup-2.0.0.exe` nor `c123-server-setup-2.0.0-preview.<commit>.exe`. Afterwards Settings → Apps lists **C123 Server 0.12.2**.
 2. The new data directory `%APPDATA%\c123-server\onsite` stays; the legacy line does not read it and changes nothing in it.
 
 ---
