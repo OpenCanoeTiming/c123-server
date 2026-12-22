@@ -1,6 +1,6 @@
 /**
- * Maps `port.ts` onto the real core. The merge side is wired to `createMergeCore` (#203, `src/core/index.ts`); the Standing
- * Standing assembly is wired to `src/core/standing.ts` (#205, lazy like the core); the gate checks are wired to `src/core/workflow.ts` (#211, lazy like the others).
+ * Maps `port.ts` onto the real core. The merge side is wired to `createMergeCore` (`src/core/index.ts`); the Standing
+ * Standing assembly is wired to `src/core/standing.ts` (lazy like the core); the gate checks are wired to `src/core/workflow.ts` (lazy like the others).
  *
  * Thin by design. When a core issue lands, its test author wires the matching function here.
  *
@@ -37,7 +37,7 @@ const absent = (e: unknown): boolean =>
   typeof e === 'object' && e !== null && ((e as { code?: string }).code === 'ERR_MODULE_NOT_FOUND' || /Cannot find (module|package)|Failed to load url|Failed to resolve import/i.test(String((e as Error).message)));
 
 /**
- * What the vector's `context` gives the core (round 19, #203 F5; reshaped #337). The harness keeps content age (resolved before `applyUnit`); the
+ * What the vector's `context` gives the core. The harness keeps content age (resolved before `applyUnit`); the
  * core is told `attemptId`, the Attempt a keyless observation addresses (CONFORMANCE-VECTORS §1; the harness has defaulted it, so it is always a
  * string), and `xmlConfigured: false` where the vector states `context.xml: 'not-configured'` (`two-run-br1-unavailable-no-live-no-xml`); no other
  * `context.xml` value is given on site (DERIVATIONS §4.5, §10 item 30), so no other value is mapped. `MergeCoreOptions.attemptId` and
@@ -50,13 +50,13 @@ export function createMergePort(context: VectorContext): MergePort {
 }
 
 /**
- * CONFORMANCE-VECTORS §1 (round 27d-2; #287), the harness's alone: a Phase whose first unit carries no element of `classId`, `format` or `pair` has it
+ * CONFORMANCE-VECTORS §1, the harness's alone: a Phase whose first unit carries no element of `classId`, `format` or `pair` has it
  * stated by the adapter in that unit, as a `tcp` result-row element like any other. The core and the parsers never derive any of the three from an id.
  *   - `classId` is the part of the id before the format token;
  *   - `format` is the id's token (or, for `pair`, the format the unit states);
  *   - `pair` is the token's role and combination (`CONTRACTS.md` §2.4). A second run names the id that carries its first run's token in the token's place,
  *     whether or not the vector holds that Phase. A first run states `siblingPhaseId: null`: its sibling is the core's own derivation, the inverse of the second runs'
- *     stated pairs (DERIVATIONS §10 item 48; review N12 of PR #375), so a vector exercises that derivation and the adapter builds no first-run pointer.
+ *     stated pairs (DERIVATIONS §10 item 48), so a vector exercises that derivation and the adapter builds no first-run pointer.
  *     A single run states `pair: null`.
  * The one place anything builds an id, which a vector's regular ids allow.
  */
@@ -113,7 +113,7 @@ function withConventionalClass(port: MergePort): MergePort {
   return port;
 }
 
-/** `src/core/standing.ts` (#205): `assembleStanding(given, scope)`, pure. Imported by a variable path so `tsc` does not need the file to exist yet. */
+/** `src/core/standing.ts`: `assembleStanding(given, scope)`, pure. Imported by a variable path so `tsc` does not need the file to exist yet. */
 type StandingFn = (given: StandingGiven, scope: StandingScope) => StandingResult;
 const STANDING_MODULE = '../../core/standing.js';
 const standing: { fn?: StandingFn; error?: unknown } = await import(/* @vite-ignore */ STANDING_MODULE).then(
@@ -127,7 +127,7 @@ export function assembleStanding(given: StandingGiven, scope: StandingScope): St
   throw standing.error;
 }
 
-/** `src/core/workflow.ts` (#211): `gateStatus(given)`, pure. Imported by a variable path so `tsc` does not need the file to exist yet. */
+/** `src/core/workflow.ts`: `gateStatus(given)`, pure. Imported by a variable path so `tsc` does not need the file to exist yet. */
 type GateStatusFn = (given: WorkflowGiven) => WorkflowResult;
 const WORKFLOW_MODULE = '../../core/workflow.js';
 const workflow: { fn?: GateStatusFn; error?: unknown } = await import(/* @vite-ignore */ WORKFLOW_MODULE).then(

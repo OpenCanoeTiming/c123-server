@@ -283,7 +283,7 @@ describe('notifications map and object form (CONFORMANCE-VECTORS §1 "notificati
     mismatch(() => matchMergeExpect({ notifications: { 'attempt.updated': { count: 2, fields: ['run'] } } }, obs({}, [msg(0, one), msg(0, one)])));
   });
 
-  it('format: a number or string form of notifications does not exist and fails (round 14)', () => {
+  it('format: a number or string form of notifications does not exist and fails', () => {
     mismatch(() => matchMergeExpect({ notifications: 1 }, obs({}, [msg(0, m('attempt.updated'))])));
     mismatch(() => matchMergeExpect({ notifications: 0 }, obs({}, [])));
     mismatch(() => matchMergeExpect({ notifications: 'one attempt.updated' }, obs({}, [])));
@@ -398,7 +398,7 @@ describe('ingest units (CONFORMANCE-VECTORS §1 "Ingest units"; CONTRACTS §1.6)
   });
 });
 
-describe('content age and context (CONFORMANCE-VECTORS §1 "Content age"; issue #200 row 13)', () => {
+describe('content age and context (CONFORMANCE-VECTORS §1 "Content age")', () => {
   it('context.xmlPollIntervalSeconds reaches the port, and is 5 where the vector has none', () => {
     const base = { id: 'x', invariant: 'x', description: '', given: [] as unknown[], expect: {} };
     const rec = newRecorder();
@@ -424,7 +424,7 @@ describe('content age and context (CONFORMANCE-VECTORS §1 "Content age"; issue 
   });
 });
 
-describe('standing and workflow vectors (issue #200 rows 11, 12)', () => {
+describe('standing and workflow vectors', () => {
   const base = { invariant: 'x', description: '' };
 
   it('standing: standing is matched in order (subset per row) and anomalies by list', () => {
@@ -491,7 +491,7 @@ describe('standing and workflow vectors (issue #200 rows 11, 12)', () => {
   });
 });
 
-describe('closed keys and indices (review O2, O3)', () => {
+describe('closed keys and indices', () => {
   const el = (seq: number, at = `t${seq}`) => ({ ingestSeq: seq, field: 'outcome', source: 'tcp', kind: 'inference', observedAt: at, value: 1, confidence: 'authoritative' });
   const merge = (over: Record<string, unknown>): Vector => ({ id: 'x', invariant: 'x', description: '', context: { attemptId: A }, given: [el(1), el(2)], expect: {}, ...over }) as Vector;
   const refuses = (v: Vector, re: RegExp) => expect(() => runVector(v, scriptedPort({ presented: { [A]: { outcome: {} } } }))).toThrow(re);
@@ -537,7 +537,7 @@ describe('closed keys and indices (review O2, O3)', () => {
     refuses(merge({ given: [{ ...el(1), notifications: { 'attempt.updated': 5 } }] }), /carries 'notifications'/);
   });
 
-  it('review: members[0].externalId is read by path from the Entry, and an absent step fails', () => {
+  it('members[0].externalId is read by path from the Entry, and an absent step fails', () => {
     const entry = { members: [{ externalId: { state: 'unavailable', reason: 'not-applicable' } }] };
     expect(readPath(entry, 'members[0].externalId')).toEqual({ found: true, value: { state: 'unavailable', reason: 'not-applicable' } });
     expect(readPath(entry, 'members[1].externalId').found).toBe(false);
@@ -546,26 +546,26 @@ describe('closed keys and indices (review O2, O3)', () => {
   });
 });
 
-describe('matching rules of round 16 (CONFORMANCE-VECTORS §1 "expect", "Workflow-state", "Ingest units")', () => {
+describe('matching rules (CONFORMANCE-VECTORS §1 "expect", "Workflow-state", "Ingest units")', () => {
   const stale = { state: 'not-yet', value: { kind: 'duration', totalSeconds: 85 } }; // a retraction that flipped state and kept the value
   const present = (envelope: unknown) => obs({ presented: { [A]: { outcome: envelope } } });
 
-  it('round 16 closed variants: a flipped not-yet that keeps a stale value fails an expectation { state: not-yet }', () => {
+  it('closed variants: a flipped not-yet that keeps a stale value fails an expectation { state: not-yet }', () => {
     passes(() => matchMergeExpect({ outcome: { state: 'not-yet' } }, present({ state: 'not-yet' })));
     mismatch(() => matchMergeExpect({ outcome: { state: 'not-yet' } }, present(stale)));
   });
 
-  it('round 16 closed variants: a stateless expectation is met only by a known envelope (vector rerun-retracts-run-scoped-fields shape)', () => {
+  it('closed variants: a stateless expectation is met only by a known envelope (vector rerun-retracts-run-scoped-fields shape)', () => {
     mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ ...stale, provisional: true })));
     mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ state: 'not-yet' })));
     mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ state: 'unavailable', reason: 'source-unreachable' })));
-    mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ state: 'garbage', provisional: true }))); // O5: not only the two closed variants
+    mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ state: 'garbage', provisional: true }))); // not only the two closed variants
     mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ provisional: true, state: undefined })));
-    mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ provisional: true }))); // the key truly absent (O5)
+    mismatch(() => matchMergeExpect({ outcome: { provisional: true } }, present({ provisional: true }))); // the key truly absent
     passes(() => matchMergeExpect({ outcome: { provisional: true } }, present({ state: 'known', value: {}, provisional: true })));
   });
 
-  it('round 16 closed variants: an unavailable envelope carrying an extra key fails; reason is compared', () => {
+  it('closed variants: an unavailable envelope carrying an extra key fails; reason is compared', () => {
     const want = { state: 'unavailable', reason: 'not-applicable' };
     passes(() => matchMergeExpect({ outcome: want }, present({ state: 'unavailable', reason: 'not-applicable' })));
     mismatch(() => matchMergeExpect({ outcome: want }, present({ state: 'unavailable', reason: 'not-applicable', value: 1 })));
@@ -573,19 +573,19 @@ describe('matching rules of round 16 (CONFORMANCE-VECTORS §1 "expect", "Workflo
     mismatch(() => matchMergeExpect({ outcome: want }, present({ state: 'not-yet' })));
   });
 
-  it('round 16 closed variants: a known envelope still matches as a subset, and a stateless expectation reads a known one', () => {
+  it('closed variants: a known envelope still matches as a subset, and a stateless expectation reads a known one', () => {
     passes(() => matchMergeExpect({ outcome: { state: 'known' } }, present({ state: 'known', value: 1, source: 'tcp' })));
     mismatch(() => matchMergeExpect({ outcome: { state: 'not-yet' } }, present({ state: 'known', value: 1 })));
   });
 
-  it('round 16 closed variants: the same rule applies to notification fields', () => {
+  it('closed variants: the same rule applies to notification fields', () => {
     const log = (fields: unknown) => [msg(1, { type: 'attempt.updated', fields })];
     const n = { 'attempt.updated': { count: 1, fields: ['outcome'] } };
     passes(() => matchMergeExpect({ notifications: n, outcome: { state: 'not-yet' } }, obs({ presented: { [A]: { outcome: { state: 'not-yet' } } } }, log({ outcome: { state: 'not-yet' } }))));
     mismatch(() => matchMergeExpect({ notifications: n, outcome: { state: 'not-yet' } }, obs({ presented: { [A]: { outcome: { state: 'not-yet' } } } }, log({ outcome: stale }))));
   });
 
-  it('round 16 partial value: subset inside a known value, but an Outcome expectation must state its kind', () => {
+  it('partial value: subset inside a known value, but an Outcome expectation must state its kind', () => {
     const o = present({ state: 'known', value: { kind: 'duration', runSeconds: 80, penaltySeconds: 5, totalSeconds: 85 } });
     passes(() => matchMergeExpect({ outcome: { state: 'known', value: { kind: 'duration', totalSeconds: 85 } } }, o));
     expect(() => matchMergeExpect({ outcome: { state: 'known', value: { totalSeconds: 85 } } }, o)).toThrow(/state its kind/);
@@ -597,25 +597,25 @@ describe('matching rules of round 16 (CONFORMANCE-VECTORS §1 "expect", "Workflo
   const status = (map: Record<string, string>) => scriptedPort({}, undefined, { gateStatus: () => ({ gateStatus: map }) });
   const presented = { 'P:1': { run: 1, gates: [{ number: 4, penalty: 2 }, { number: 5, penalty: 0 }] } };
 
-  it('round 16 gateStatus: a spurious status on a presented gate the vector does not list fails (unlisted = plain)', () => {
+  it('gateStatus: a spurious status on a presented gate the vector does not list fails (unlisted = plain)', () => {
     const v = wf(presented, { 'P:1:1:4': 'verified' });
     passes(() => runVector(v, status({ 'P:1:1:4': 'verified', 'P:1:1:5': 'plain' })));
     mismatch(() => runVector(v, status({ 'P:1:1:4': 'verified', 'P:1:1:5': 'stale' })));
     mismatch(() => runVector(v, status({ 'P:1:1:4': 'verified' }))); // the port states nothing for a presented gate
   });
 
-  it('round 16 gateStatus: a listed key outside the presented domain is asserted as listed, an unlisted one is not', () => {
+  it('gateStatus: a listed key outside the presented domain is asserted as listed, an unlisted one is not', () => {
     const v = wf(presented, { 'P:1:1:4': 'verified', 'P:1:1:5': 'plain', 'P:1:1:9': 'stale' });
     passes(() => runVector(v, status({ 'P:1:1:4': 'verified', 'P:1:1:5': 'plain', 'P:1:1:9': 'stale', 'Q:1:1:1': 'stale' })));
     mismatch(() => runVector(v, status({ 'P:1:1:4': 'verified', 'P:1:1:5': 'plain', 'P:1:1:9': 'plain' })));
   });
 
-  it('round 16 gateStatus: the domain uses the presented run and, after then, the new presented', () => {
+  it('gateStatus: the domain uses the presented run and, after then, the new presented', () => {
     const v = { ...wf(presented, { 'P:1:2:4': 'plain' }), given: { checks: [], flags: [], presented: { 'P:1': { run: 2, gates: [{ number: 4, penalty: 2 }] } } } } as unknown as Vector;
     passes(() => runVector(v, status({ 'P:1:2:4': 'plain' })));
     const w = { ...wf(presented, { 'P:1:1:4': 'stale', 'P:1:1:5': 'plain' }), then: [{ presented: { 'P:1': { run: 1, gates: [{ number: 4, penalty: 50 }, { number: 5, penalty: 0 }] } } }] } as unknown as Vector;
     passes(() => runVector(w, status({ 'P:1:1:4': 'stale', 'P:1:1:5': 'plain' })));
-    // a gate that exists only in the new presented is in the domain: unlisted, so asserted plain (O6)
+    // a gate that exists only in the new presented is in the domain: unlisted, so asserted plain
     const x = { ...w, then: [{ presented: { 'P:1': { run: 1, gates: [{ number: 4, penalty: 50 }, { number: 5, penalty: 0 }, { number: 6, penalty: 2 }] } } }] } as unknown as Vector;
     passes(() => runVector(x, status({ 'P:1:1:4': 'stale', 'P:1:1:5': 'plain', 'P:1:1:6': 'plain' })));
     mismatch(() => runVector(x, status({ 'P:1:1:4': 'stale', 'P:1:1:5': 'plain', 'P:1:1:6': 'stale' })));
@@ -624,12 +624,12 @@ describe('matching rules of round 16 (CONFORMANCE-VECTORS §1 "expect", "Workflo
   const obsv = (seq: number, source: string | undefined, at: string): GivenElement =>
     ({ ingestSeq: seq, field: 'members[0].externalId', ...(source ? { source } : {}), observedAt: at, state: 'unavailable', reason: 'not-applicable' }) as GivenElement;
 
-  it('round 16 unit edges: a source-less pair makes two units, even at one observedAt', () => {
+  it('unit edges: a source-less pair makes two units, even at one observedAt', () => {
     expect(groupUnits([obsv(1, undefined, 't'), obsv(2, undefined, 't')]).map((u) => u.elements.length)).toEqual([1, 1]);
     expect(groupUnits([obsv(1, 'xml', 't'), obsv(2, undefined, 't'), obsv(3, 'xml', 't')]).map((u) => u.elements.length)).toEqual([1, 1, 1]);
   });
 
-  it('round 16 unit edges: the given/then seam is always a boundary, even for equal source and observedAt', () => {
+  it('unit edges: the given/then seam is always a boundary, even for equal source and observedAt', () => {
     const rec = newRecorder();
     const e = (seq: number) => ({ ingestSeq: seq, field: 'outcome', source: 'tcp', kind: 'inference', observedAt: 'same', value: 1, confidence: 'authoritative' });
     const v = { id: 'x', invariant: 'x', description: '', context: { attemptId: A }, given: [e(1)], then: [e(2)], expect: {} } as Vector;

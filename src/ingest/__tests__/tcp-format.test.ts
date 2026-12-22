@@ -4,14 +4,14 @@ import { TCP } from './fixtures/tcp.js';
 import { ctx, obsOf, withAttr, type El } from './helpers.js';
 
 /**
- * #377 (DERIVATIONS §2.1 "on TCP the RaceId token is the fallback, the one read of an id by any parser"; CONFORMANCE-VECTORS §1 "the core reads no class
+ * DERIVATIONS §2.1 "on TCP the RaceId token is the fallback, the one read of an id by any parser"; CONFORMANCE-VECTORS §1 "the core reads no class
  * and no pair from an id"). Channel: TCP `Results` message (it carries no DisId). The parser, not the core, states `format` for a Phase it first sees there.
  * Every test builds its own message and context; nothing is shared. Mutant for every row: a parser that states no `format` from a Results message
  * (today's behaviour) -> `obsOf(..., 'format')` is undefined -> red.
  */
 const fmtOf = (els: El[], id: string): El | undefined => obsOf(els as never, 'format', { phaseId: id });
 
-describe('#377 row 1: a TCP Results message states the Phase\'s format from the RaceId token (DERIVATIONS §2.1 fallback)', () => {
+describe('a TCP Results message states the Phase\'s format from the RaceId token (DERIVATIONS §2.1 fallback)', () => {
   it.each([
     { n: 'BR2 slalom second run', msg: TCP.resultsBr2, fromId: 'K1M_BR2_19', id: 'K1M_BR2_19', format: 'BR2' },
     { n: 'BR1 slalom first run', msg: TCP.resultsBr1, fromId: 'K1M_BR1_19', id: 'K1M_BR1_19', format: 'BR1' },

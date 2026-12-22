@@ -3,8 +3,7 @@ import { corePort } from './core-adapter.js';
 import type { GivenElement, MergePort } from './port.js';
 
 /**
- * #287 row 13 (CONFORMANCE-VECTORS §1, "the same convention describes a Phase no element has described ... the harness adapter's alone"; DA record item 17;
- * DERIVATIONS §10 item 48; review N12 of PR #375): the adapter states `classId`, `format` and `pair` for a Phase the vector leaves undescribed.
+ * CONFORMANCE-VECTORS §1, "the same convention describes a Phase no element has described ... the harness adapter's alone"; DERIVATIONS §10 item 48: the adapter states `classId`, `format` and `pair` for a Phase the vector leaves undescribed.
  * Each test builds its own port and units; the unit names a Phase only through an Attempt observation, as the vectors do.
  */
 const T = '2026-09-19T10:00:00.000Z';
@@ -14,7 +13,7 @@ const named = (phaseId: string, seq = 1): GivenElement[] => [
 const port = (attemptId: string): MergePort => corePort.createMergePort({ attemptId, xmlPollIntervalSeconds: 5 });
 const pairOf = (p: MergePort, id: string): unknown => p.phase(id)['pair'];
 
-describe('#287 row 13: the adapter states classId, format and pair for an undescribed Phase (CONFORMANCE-VECTORS §1)', () => {
+describe('the adapter states classId, format and pair for an undescribed Phase (CONFORMANCE-VECTORS §1)', () => {
   it.each([
     ['K1M_BR2_19', 'K1M', 'BR2', { role: 'second', siblingPhaseId: 'K1M_BR1_19', combination: 'best' }],
     ['K1M_ST_BR2_6', 'K1M_ST', 'BR2', { role: 'second', siblingPhaseId: 'K1M_ST_BR1_6', combination: 'best' }],
@@ -29,7 +28,7 @@ describe('#287 row 13: the adapter states classId, format and pair for an undesc
     expect(pairOf(p, id)).toEqual(pair);
   });
 
-  it('review N12 / item 48: the adapter states a first run\'s pair with siblingPhaseId null and builds no pointer; the sibling the core presents is the second run that names it, in either arrival order', () => {
+  it('item 48: the adapter states a first run\'s pair with siblingPhaseId null and builds no pointer; the sibling the core presents is the second run that names it, in either arrival order', () => {
     const alone = port('K1M_BR1_19:9');
     alone.applyUnit(named('K1M_BR1_19'));
     expect(pairOf(alone, 'K1M_BR1_19')).toEqual({ role: 'first', siblingPhaseId: null, combination: 'best' });

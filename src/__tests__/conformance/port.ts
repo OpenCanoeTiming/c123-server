@@ -1,5 +1,5 @@
 /**
- * The seam between the conformance harness and the core (issue #200).
+ * The seam between the conformance harness and the core.
  *
  * Tests never reach into the core. This file declares what the harness needs; `core-adapter.ts`
  * maps it onto the real code and throws `CoreMissing` until that code exists. Observations are
@@ -29,7 +29,7 @@ export interface VectorContext {
 }
 
 /**
- * The given elements are the core's ingest elements (#398): the vectors' JSON is read as this union here, the one place an untyped object
+ * The given elements are the core's ingest elements: the vectors' JSON is read as this union here, the one place an untyped object
  * becomes an element. A keyless `xml-rewrite-detected` is stamped with `changedAfter` by the harness before `applyUnit` (CONFORMANCE-VECTORS §1
  * "Content age"), and every observation is tagged with the `resource` it addresses (§1 "Scope of a field"). What is the vectors' own: fields of
  * an observation the core does not read, and the `delete` event no part of c123-server models.

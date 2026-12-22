@@ -58,16 +58,16 @@ describe('§2.3 Course', () => {
     expect(s.every((x) => x.caption === undefined)).toBe(true);
     expect(course(crossXml(), 'captions', '1')).toBeUndefined();
   });
-  it('§2.3 review O2 / round 17 ruling 12: RaceConfig states no sectorEndsAfterGate and no layout (TCP strips the S markers; they are the snapshot\'s alone), for slalom and Cross', () => {
+  it('§2.3: RaceConfig states no sectorEndsAfterGate and no layout (TCP strips the S markers; they are the snapshot\'s alone), for slalom and Cross', () => {
     for (const msg of [TCP.raceConfigCross, TCP.raceConfigSlalom]) {
       const els = parseTcp(msg, ctx());
       expect(els.filter((e: El) => e.field === 'sectorEndsAfterGate' || e.field === 'layout')).toEqual([]);
       expect(JSON.stringify(els)).not.toContain('sectorEndsAfterGate');
     }
   });
-  // Round 19 (code item 10, F6/F10a): a RaceConfig names no race and no course, so the parser emits ONE course-refresh element keyed by its gate
+  // A RaceConfig names no race and no course, so the parser emits ONE course-refresh element keyed by its gate
   // string, whatever ctx.boundCourseId is; the core matches it to the Course whose stripped layout equals the string (DERIVATIONS §2.3).
-  // The ruling fixes the element's payload `{ gateString, captions, splitsArmed, fabricated }`; the text does not name the wrapper key, so the tests find
+  // The design fixes the element's payload `{ gateString, captions, splitsArmed, fabricated }`; the text does not name the wrapper key, so the tests find
   // the element by `gateString`, flat or nested one level.
   const refreshOf = (els: unknown): El | undefined => {
     for (const e of els as El[]) {
@@ -76,31 +76,31 @@ describe('§2.3 Course', () => {
     }
     return undefined;
   };
-  it('§2.3 round 19: a recorded cp3-cross RaceConfig yields a course-refresh with the gate string verbatim and the captions ST,1,2,3,4,5,6,RZ,7, with no course bound', () => {
+  it('§2.3: a recorded cp3-cross RaceConfig yields a course-refresh with the gate string verbatim and the captions ST,1,2,3,4,5,6,RZ,7, with no course bound', () => {
     const r = refreshOf(parseTcp(TCP.raceConfigCross, ctx({ boundCourseId: undefined })));
     expect(r).toMatchObject({ gateString: 'DNNRNNNER', captions: ['ST', '1', '2', '3', '4', '5', '6', 'RZ', '7'], splitsArmed: false, fabricated: false });
   });
-  it('§2.3 round 19: the refresh does not depend on ctx.boundCourseId (bound to course 1, bound to nothing, bound to another course: the same payload)', () => {
+  it('§2.3: the refresh does not depend on ctx.boundCourseId (bound to course 1, bound to nothing, bound to another course: the same payload)', () => {
     const a = refreshOf(parseTcp(TCP.raceConfigSlalom, ctx()));
     expect(a).toBeDefined();
     expect(refreshOf(parseTcp(TCP.raceConfigSlalom, ctx({ boundCourseId: undefined })))).toEqual(a);
     expect(refreshOf(parseTcp(TCP.raceConfigSlalom, ctx({ boundCourseId: '2' })))).toEqual(a);
   });
-  it('§2.3 round 19: recorded slalom RaceConfig (23 gates, captions 1..23): the string RNNNNRNNRNNRNNNNRNNRNNN and 23 captions', () => {
+  it('§2.3: recorded slalom RaceConfig (23 gates, captions 1..23): the string RNNNNRNNRNNRNNNNRNNRNNN and 23 captions', () => {
     expect(refreshOf(parseTcp(TCP.raceConfigSlalom, ctx()))).toMatchObject({ gateString: 'RNNNNRNNRNNRNNNNRNNRNNN', captions: Array.from({ length: 23 }, (_, i) => String(i + 1)), fabricated: false });
   });
-  it('§2.3 round 19: NrSplits="0" -> splitsArmed false; NrSplits="2" -> splitsArmed true (what splits presents is the core\'s, §4.8)', () => {
+  it('§2.3: NrSplits="0" -> splitsArmed false; NrSplits="2" -> splitsArmed true (what splits presents is the core\'s, §4.8)', () => {
     expect(refreshOf(parseTcp(rc({ NrSplits: '0' }), ctx()))?.splitsArmed).toBe(false);
     expect(refreshOf(parseTcp(rc({ NrSplits: '2' }), ctx()))?.splitsArmed).toBe(true);
   });
-  it('§2.3 round 19: a refresh states no course number, no layout and no sector ends (the snapshot\'s alone)', () => {
+  it('§2.3: a refresh states no course number, no layout and no sector ends (the snapshot\'s alone)', () => {
     const els = parseTcp(TCP.raceConfigCross, ctx());
     const r = refreshOf(els)!;
     expect(r.courseId).toBeUndefined();
     expect(JSON.stringify(els)).not.toContain('sectorEndsAfterGate');
     expect(els.filter((e: El) => e.field === 'layout')).toEqual([]);
   });
-  it('§2.3 round 19: the transmitted gate count is ignored; a count that disagrees with the string sets fabricated (NrGates="30", 23-gate string) and raises the ingest-only diagnostic, the string still carried', () => {
+  it('§2.3: the transmitted gate count is ignored; a count that disagrees with the string sets fabricated (NrGates="30", 23-gate string) and raises the ingest-only diagnostic, the string still carried', () => {
     const els = parseTcp(rc({ NrGates: '30' }), ctx());
     expect(refreshOf(els)).toMatchObject({ gateString: 'RNNNNRNNRNNRNNNNRNNRNNN', fabricated: true });
     expect(els.some((e: El) => e.diagnostic?.kind === 'fabricated-course')).toBe(true);
@@ -109,7 +109,7 @@ describe('§2.3 Course', () => {
     ['(a) empty gate string while the count is non-zero', { NrGates: '25', GateConfig: '', GateCaptions: '' }],
     ['(b) captions empty while the gate string is not', { GateCaptions: '' }],
     ['(c) the string\'s gate count differs from the transmitted count', { GateConfig: 'RNNNNRNNRNNRNNNNRNNRNN' }],
-  ])('§2.3 round 19 fabricated course %s: fabricated true, the diagnostic raised, and the RaceConfig decides no not-configured (no gates/slots observation of any course)', (_n, over) => {
+  ])('§2.3 fabricated course %s: fabricated true, the diagnostic raised, and the RaceConfig decides no not-configured (no gates/slots observation of any course)', (_n, over) => {
     const els = parseTcp(rc(over), ctx());
     expect(refreshOf(els)?.fabricated).toBe(true);
     expect(els.some((e: El) => e.diagnostic?.kind === 'fabricated-course')).toBe(true);

@@ -1,7 +1,7 @@
 /**
- * Shared helpers for the #201 parser tests. No shared mutable state: every helper builds fresh data.
+ * Shared helpers for the parser tests. No shared mutable state: every helper builds fresh data.
  *
- * ASSUMED SHAPES (DERIVATIONS/CONTRACTS do not fix them; #201 says "the same elements the conformance port
+ * ASSUMED SHAPES (DERIVATIONS/CONTRACTS do not fix them; the parsers' design says "the same elements the conformance port
  * takes", src/__tests__/conformance/port.ts). If the implementation differs, only this file and `ctx()` change.
  *
  *   parseTcp(message: string, ctx): GivenElement[]      parseXmlSnapshot(xml: string, ctx): GivenElement[]
@@ -15,7 +15,7 @@
  *     observedAt, eventTime?, judgingComplete? }` (fields: status, outcome, gates, courseOrder, timeToBeat, onCourse).
  *   - Entry/Class/Phase/Course values are observation elements too, addressed by `entryId` / `classId` /
  *     `phaseId` / `courseId` (+ `resource`), `field` = the contract field name.
- *   - Classification rows: a scope snapshot of ClassificationRows (round 18, DERIVATIONS §0.5: no push element).
+ *   - Classification rows: a scope snapshot of ClassificationRows (DERIVATIONS §0.5: no push element).
  *   - A diagnostic is `{ diagnostic: { kind, ... } }`; an unparseable message is `{ unparseable: { reason, ... } }`.
  *   - Not-applicable / not-configured is `{ field, state: 'unavailable', reason }` (no value).
  *   - ctx: see `ctx()`.
@@ -117,12 +117,12 @@ export function statusOf(els: GivenElement[], phaseId: string, bib: string): unk
   return (els as El[]).find((e) => e.field === 'status' && e.attemptId === `${phaseId}:${bib}`)?.value;
 }
 /**
- * Event observation (ASSUMED SHAPE, #283/#368 N1: `types.ts` lists an Event fact among the element shapes but does
+ * Event observation (ASSUMED SHAPE: `types.ts` lists an Event fact among the element shapes but does
  * not fix its key or fields). Assumed `{ eventFact: { field, value, source, observedAt } }` — the
  * `field`/`value`/`source`/`observedAt` convention every other observation uses (`obsOf`), with the top-level
  * `eventFact` key standing in for an id key since the Event has no per-call address. NOT `event`: that key already
  * names the string-valued connection/operator signals CONFORMANCE-VECTORS §1 ("Connection and operator events")
- * dispatches (`tcp-connected`, `xml-rewrite-detected`, ...), a closed set finding #368 N1 says an object-valued
+ * dispatches (`tcp-connected`, `xml-rewrite-detected`, ...), a closed set an object-valued
  * `event` fact must not join. If the implementation differs, only this helper changes.
  */
 export function eventObsOf(els: GivenElement[], field: string): El | undefined {

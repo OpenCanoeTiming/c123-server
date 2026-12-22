@@ -1,5 +1,5 @@
 /**
- * Tiny fixture for meta.test.ts rows 4 and 5: the same registration code the real suite uses
+ * Tiny fixture for meta.test.ts (the ledger and its ratchet): the same registration code the real suite uses
  * (`registerVectorTests`), a port that passes exactly one vector, and a ledger listing two.
  * Run in a child vitest; never part of the suite itself.
  */

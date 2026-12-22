@@ -3,9 +3,9 @@ import { parseTcp, parseXmlSnapshot } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, xmlFixture, type El } from './helpers.js';
 
-// DERIVATIONS §4.4, §4.5, §0.5; round 17 ruling 1 (review O3): `Prev*` is not read. It restates the first-run row of the same
+// DERIVATIONS §4.4, §4.5, §0.5: `Prev*` is not read. It restates the first-run row of the same
 // snapshot on the second-run Attempt, carries no dtFinish, so nothing could attribute it. Run 1 is `siblingPhaseId:bib`, its own
-// Attempt. And ruling 2 / §0.5: the parser never emits `run`; the core stamps it.
+// Attempt. And §0.5: the parser never emits `run`; the core stamps it.
 // Raw: slalom.xml K1M_BR2_19 second-run rows: bib 108 PrevTime 88380 PrevPen 0 PrevTotal 88380 PrevRnk 20; bib 105 PrevStatus DNS.
 const keys = (v: unknown, out: Set<string> = new Set()): Set<string> => {
   if (Array.isArray(v)) v.forEach((x) => keys(x, out));
@@ -14,8 +14,8 @@ const keys = (v: unknown, out: Set<string> = new Set()): Set<string> => {
 };
 const slalom = () => parseXmlSnapshot(xmlFixture('slalom.xml'), ctx());
 
-describe('§4.5 Prev* is not read (review O3, round 17 ruling 1)', () => {
-  it('§4.5 ruling 1: no element on a second-run Attempt carries run 1 (bibs 108, 1, 105 of K1M_BR2_19)', () => {
+describe('§4.5 Prev* is not read', () => {
+  it('§4.5: no element on a second-run Attempt carries run 1 (bibs 108, 1, 105 of K1M_BR2_19)', () => {
     const els = slalom() as El[];
     for (const bib of ['108', '1', '105']) {
       expect(els.filter((e) => e.attemptId === `K1M_BR2_19:${bib}` && e.run !== undefined)).toEqual([]);
@@ -26,7 +26,7 @@ describe('§4.5 Prev* is not read (review O3, round 17 ruling 1)', () => {
       expect(keys(els).has('run')).toBe(false);
     }
   });
-  it('§4.5 ruling 1: nothing in the output is built from PrevTime: bib 1 (PrevTime 78800, PrevPen 4, PrevTotal 82800) yields no outcome observation outside its row', () => {
+  it('§4.5: nothing in the output is built from PrevTime: bib 1 (PrevTime 78800, PrevPen 4, PrevTotal 82800) yields no outcome observation outside its row', () => {
     const els = slalom() as El[];
     expect(els.filter((e) => e.field === 'outcome' && e.attemptId === 'K1M_BR2_19:1')).toEqual([]);
     expect(els.filter((e) => e.field === 'placement' && e.attemptId?.startsWith('K1M_BR2_19:'))).toEqual([]);

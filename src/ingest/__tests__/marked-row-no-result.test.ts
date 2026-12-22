@@ -3,7 +3,7 @@ import { parseTcp } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, rowOf } from './helpers.js';
 
-// Round 20 (#204) parser items 17 and 18 (design-round20 "What changes in code"; DERIVATIONS §4.6(b), §0.5; CONTRACTS §2.6).
+// A marked row never states no-result (DERIVATIONS §4.6(b), §0.5; CONTRACTS §2.6).
 // Rows are the recorded nkz-19so K1M_BR1_19 rows of fixtures/tcp.ts (bib 55: Time 48.64 Rank 1, ten judged cells then blank; bib 64: IRM DNS, no time);
 // an edited attribute is marked "derived". Expected values come from the rules, not from the parser.
 
@@ -49,7 +49,7 @@ describe('D2: `Gates=""` is thirty missing cells, not no statement, on a row sta
   });
 });
 
-describe('a marked row never carries no-result on the parser\'s output (CONTRACTS §2.6 round 20; item 18; DERIVATIONS §0.5 "the parser emits the time beside the mark")', () => {
+describe('a marked row never carries no-result on the parser\'s output (CONTRACTS §2.6; DERIVATIONS §0.5 "the parser emits the time beside the mark")', () => {
   it.each(['DNS', 'DNF', 'CAP', 'RAL', 'DSQ', 'DSQ-R', 'DQB', 'NON-RK', 'XYZ'])('recorded bib 64 with IRM=%s and no time: a status mark, no outcome key, never kind no-result', (irm) => {
     const r = rowOf(parseTcp(TCP.resultsBr1Marks.replace(/IRM="DNS"/g, `IRM="${irm}"`), ctx()), 'K1M_BR1_19', '64');
     expect(typeof r.status).toBe('string');

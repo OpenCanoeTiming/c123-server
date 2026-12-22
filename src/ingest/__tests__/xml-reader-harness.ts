@@ -1,8 +1,8 @@
 /**
- * Fake Clock and fake fs for the #202 XML reader tests (TEST-ARCHITECTURE §5: the fake Clock is not a global
+ * Fake Clock and fake fs for the XML reader tests (TEST-ARCHITECTURE §5: the fake Clock is not a global
  * fake-timer patch; time moves only when `advance` says so). No shared state: every call builds fresh objects.
  *
- * ASSUMED INTERFACES (issue #202 Shape names them, not their signatures):
+ * ASSUMED INTERFACES (the reader's design names them, not their signatures):
  *   Clock  = TEST-ARCHITECTURE §5 (now, setTimeout, clearTimeout, requestFrame, cancelFrame)
  *   fs     = { stat(path): Promise<{ mtimeMs: number; size: number }>; read(path): Promise<string> }, rejecting when missing
  *   onUnit = (elements: IngestElement[]) => void        one call is one ingest unit

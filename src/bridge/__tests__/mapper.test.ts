@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #492: the bridge mapper (CONTRACTS §8.3 L1738-L1742, L1779-L1784, L1789-L1792, L1809-L1813, L1845). Real units through the on-site harness
+ * The bridge mapper (CONTRACTS §8.3 L1738-L1742, L1779-L1784, L1789-L1792, L1809-L1813, L1845). Real units through the on-site harness
  * (src/onsite/__tests__/onsite-harness.ts, datasets.ts); the listener seam of `emit` (src/onsite/context.ts) hands each unit's stamped messages
  * and the core to the mapper. Derived cases are recorded records received later or with one attribute edited, as the harness's `derived`.
  */
@@ -25,7 +25,7 @@ import type { UnitListener } from '../../onsite/context.js';
 import { drops, mapUnit } from '../mapper.js';
 import type { CoreView, PushDescriptor } from '../types.js';
 
-/** The unit listeners of every process a test boots (#536: each process has its own; `OnsiteOptions.unitListeners`). */
+/** The unit listeners of every process a test boots (each process has its own; `OnsiteOptions.unitListeners`). */
 const listeners: UnitListener[] = [];
 const boot = (o: BootOptions): ReturnType<typeof bootEnv> => bootEnv({ ...o, unitListeners: [...listeners] });
 
@@ -47,7 +47,7 @@ function capture(): Seen[] {
 const pushes = (seen: Seen[], from = 0): PushDescriptor[] => seen.slice(from).flatMap((s) => s.pushes);
 const strip = (fields: J): J => { const { phaseId: _p, bib: _b, ...rest } = fields; return rest; };
 
-describe('#492 attempt.updated: exactly the fields of the message, envelopes as they are (C L1779-L1784)', () => {
+describe('attempt.updated: exactly the fields of the message, envelopes as they are (C L1779-L1784)', () => {
   it('nkz bib 7: the wipe resets outcome with an explicit not-yet, and every attempt.updated becomes one PUT of its fields', async () => {
     const seen = capture();
     const env = await boot({ startAt: NKZ.startAt, eventDate: NKZ.day });
@@ -67,7 +67,7 @@ describe('#492 attempt.updated: exactly the fields of the message, envelopes as 
   });
 });
 
-describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L1813)', () => {
+describe('whole resources as the core presents them (C L1789-L1792, L1809-L1813)', () => {
   async function odp(): Promise<{ env: Env; seen: Seen[] }> {
     const seen = capture();
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
@@ -110,7 +110,7 @@ describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L
     const courses = pushes(seen).filter((d) => d.key.startsWith('course:'));
     expect(courses.map((d) => d.key)).toEqual(['course:1', 'course:2']);
     const c1 = courses[0]!.body as CoursePut;
-    expect(Object.keys(c1).sort()).toEqual(['gates', 'layout', 'sectorEndsAfterGate', 'slots', 'splitsAfterGate']); // #496: captions not yet received
+    expect(Object.keys(c1).sort()).toEqual(['gates', 'layout', 'sectorEndsAfterGate', 'slots', 'splitsAfterGate']); // captions not yet received
     expect(c1.gates).toHaveLength(19);
     expect(c1.sectorEndsAfterGate).toEqual([4, 8, 11, 14, 17, 19]);
   });
@@ -129,7 +129,7 @@ describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L
     expect(mapUnit(quiet, seen.at(-1)!.core)).toEqual([]);
   });
 
-  it('odp listings: the on-course set is pushed in course order, not by id (C §8.3 L1823 "in course order"; #527)', async () => {
+  it('odp listings: the on-course set is pushed in course order, not by id (C §8.3 L1823 "in course order")', async () => {
     const seen = capture();
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     for (const u of ODP.listings(['2', '1'], [21, 22], [41, 42])) await feed(env, u);
@@ -166,7 +166,7 @@ describe('#492 whole resources as the core presents them (C L1789-L1792, L1809-L
   });
 });
 
-describe('#492 removals and the re-baseline (C L1740-L1742)', () => {
+describe('removals and the re-baseline (C L1740-L1742)', () => {
   const OTHER = 'C1M_BR1_18';
   /** phase-removal-qph.test.ts's derived snapshot: the schedule names OTHER instead of the Phase, its results table dropped. */
   const removedXml = (ms: number): { observedAt: string; data: string } => {
@@ -214,7 +214,7 @@ describe('#492 removals and the re-baseline (C L1740-L1742)', () => {
   });
 });
 
-describe('#492 classification (C L1738)', () => {
+describe('classification (C L1738)', () => {
   async function cls(): Promise<{ env: Env; seen: Seen[] }> {
     const seen = capture();
     const env = await boot({ startAt: '2026-04-26T10:00:00.000Z', eventDate: '2026-04-26' });
@@ -249,7 +249,7 @@ describe('#492 classification (C L1738)', () => {
   });
 });
 
-describe('#492 the listener seam of emit', () => {
+describe('the listener seam of emit', () => {
   it('a listener that throws stops neither the unit, the socket push nor the next listener', async () => {
     listeners.push(() => { throw new Error('listener failure'); });
     const seen = capture();

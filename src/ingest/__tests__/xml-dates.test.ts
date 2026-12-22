@@ -1,5 +1,5 @@
 /**
- * #373 row 13 (M2 P3a follow-up; DERIVATIONS §10 item 42, following item 40 (b); §0.5; §2.1; §3).
+ * DERIVATIONS §10 item 42, following item 40 (b); §0.5; §2.1; §3: the calendar check of every date the XML states.
  * Item 40 (b)'s calendar check (the date part is the first ten characters, and it is unparseable
  * unless it names a calendar day) applies to every date the XML states, not only the Event's:
  * `Schedule.StartTime` (a Phase's `date`, `scheduledStart`, and the date pairing and `eventTime`

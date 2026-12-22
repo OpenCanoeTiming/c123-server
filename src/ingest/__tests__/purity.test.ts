@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-// #201 Shape: pure, no I/O, no clock (TEST-ARCHITECTURE §5). Static check of src/ingest/ outside __tests__.
+// The ingest parsers are pure: no I/O, no clock (TEST-ARCHITECTURE §5). Static check of src/ingest/ outside __tests__.
 const ingest = join(dirname(fileURLToPath(import.meta.url)), '..');
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

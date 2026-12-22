@@ -1,5 +1,5 @@
 /**
- * #253 rows 15-17: parsers after contract round 18. DERIVATIONS §0.3 (mode, empty table), §0.5, §4.10, §2.3;
+ * Snapshot mode and empty tables. DERIVATIONS §0.3 (mode, empty table), §0.5, §4.10, §2.3;
  * CONTRACTS §2.12. Both parsers, tcp and xml.
  */
 import { describe, it, expect } from 'vitest';
@@ -15,7 +15,7 @@ const xerRow = (bib: string, rnk: string): string =>
 const tcpXer = (rows: string): string =>
   `<Canoe123 System="Main"><Results RaceId="WX1_XER_26" ClassId="WX1" Current="N" MainTitle="Women's Kayak Cross" SubTitle="Results">${rows}</Results></Canoe123>`;
 
-describe('row 15 no on-site classification push (DERIVATIONS §0.5, §4.10)', () => {
+describe('no on-site classification push (DERIVATIONS §0.5, §4.10)', () => {
   it('§0.5 the TCP parser emits no {push:"classification"} element; the snapshot stays', () => {
     const els = parseTcp(TCP.resultsXer, ctx()) as El[];
     expect(els.filter((e) => e.push !== undefined)).toEqual([]);
@@ -31,7 +31,7 @@ describe('row 15 no on-site classification push (DERIVATIONS §0.5, §4.10)', ()
   });
 });
 
-describe('row 16 structural mode of a classification snapshot (DERIVATIONS §0.3)', () => {
+describe('structural mode of a classification snapshot (DERIVATIONS §0.3)', () => {
   it('§0.3 XML: a ranked row gives results mode (recorded XER bib 4, Rnk 1)', () => {
     expect(snap(parseXmlSnapshot(xmlFixture('cross.xml'), ctx()), 'WX1_XER_26')).toMatchObject({ source: 'xml', mode: 'results' });
   });
@@ -69,7 +69,7 @@ describe('row 16 structural mode of a classification snapshot (DERIVATIONS §0.3
   });
 });
 
-describe('row 17 sector ends (CONTRACTS §2.12, DERIVATIONS §2.3)', () => {
+describe('sector ends (CONTRACTS §2.12, DERIVATIONS §2.3)', () => {
   const ends = (els: unknown, id: string) => obsOf(els as any, 'sectorEndsAfterGate', { courseId: id })?.value as number[] | undefined;
   const strictlyIncreasing = (a: number[]) => a.every((v, i) => i === 0 || v > a[i - 1]!);
   it('§2.3 "DSNSNSRSNSNSNSESRS" gives [1,2,3,4,5,6,7]: the S after the roll zone repeats gate 6 and adds nothing', () => {

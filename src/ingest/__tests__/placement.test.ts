@@ -33,7 +33,7 @@ describe('§4.7 placement, pairTotal, countingRun, qualified, heats', () => {
     parts[2] = parts[2].replace('IRM=""', 'IRM="RAL"');
     const r = rowOf(parseTcp(parts.join('<Row '), ctx()), 'K1M_BR1_19', '83');
     expect(r.placement).toEqual({ rank: 2, order: 2 });
-    expect(r.status).toBe('ral'); // round 19 (code item 9): a mark with a time emits the mark and the duration
+    expect(r.status).toBe('ral'); // a mark with a time emits the mark and the duration
     expect(r.outcome.kind).toBe('duration');
   });
   it('§4.7 OnCourse.Result[T]@Rank is never a placement', () => {
@@ -75,7 +75,7 @@ describe('§4.7 placement, pairTotal, countingRun, qualified, heats', () => {
     expect(rowOf(parseTcp(TCP.resultsJuniorXt, ctx()), 'MX1J_XT_26_JUN', '12').qualified).toBe(true);
     expect(rowOf(parseXmlSnapshot(xmlFixture('cross.xml'), ctx()), 'WX1J_XS_26_JUN', '1').qualified).toBe(true);
   });
-  it('§4.7 round 17 ruling 14: qualified is known false on a run Phase without a cut (slalom BR1), not unavailable', () => {
+  it('§4.7: qualified is known false on a run Phase without a cut (slalom BR1), not unavailable', () => {
     expect(rowOf(parseTcp(TCP.resultsBr1, ctx()), 'K1M_BR1_19', '83').qualified).toBe(false);
   });
   it('§4.7 Behind is not placement data and Category ranks are not read from rows without CatId (XML bib 1 has <CatId />)', () => {

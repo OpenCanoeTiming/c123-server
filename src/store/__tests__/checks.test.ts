@@ -1,6 +1,6 @@
 /**
- * #211: the durable gate checks and flags store (CONTRACTS §2.10, ADR-016, TEST-ARCHITECTURE §3.5), over an injected fake
- * filesystem. Interfaces: see checks-harness.ts. Rows 2 to 9 and 11 of the issue's test plan.
+ * The durable gate checks and flags store (CONTRACTS §2.10, ADR-016, TEST-ARCHITECTURE §3.5), over an injected fake
+ * filesystem. Interfaces: see checks-harness.ts.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const open = (f: FakeChecksFs, eventId = 'event-1', clock = fakeClock(), extra: 
   openChecksStore({ fs: f.fs, dir: DIR, eventId, clock, newId: counterIds(), ...extra } as Parameters<typeof openChecksStore>[0]);
 const key = (attemptId: string, run: number, gate: number) => `${attemptId}:${run}:${gate}`;
 
-describe('restart round-trip (TEST-ARCHITECTURE §3.5 "restart round-trip"; row 2)', () => {
+describe('restart round-trip (TEST-ARCHITECTURE §3.5 "restart round-trip")', () => {
   it('§3.5 restart round-trip: checks and flags written, a new store instance over the same directory reads back equal', async () => {
     const f = fakeChecksFs();
     const clock = fakeClock();
@@ -69,7 +69,7 @@ describe('restart round-trip (TEST-ARCHITECTURE §3.5 "restart round-trip"; row 
   });
 });
 
-describe('crash mid-write (TEST-ARCHITECTURE §3.5 "crash mid-write"; ADR-016; row 3)', () => {
+describe('crash mid-write (TEST-ARCHITECTURE §3.5 "crash mid-write"; ADR-016)', () => {
   it('§3.5 crash mid-write: a failure between the temporary file and the rename leaves the previous complete state on disk', async () => {
     const f = fakeChecksFs();
     const s = await open(f);
@@ -124,7 +124,7 @@ describe('crash mid-write (TEST-ARCHITECTURE §3.5 "crash mid-write"; ADR-016; r
   });
 });
 
-describe('acknowledge after durable write (ADR-016, CONTRACTS §2.10 "acknowledged only after it is durable"; row 4)', () => {
+describe('acknowledge after durable write (ADR-016, CONTRACTS §2.10 "acknowledged only after it is durable")', () => {
   it('ADR-016 acknowledge after durable write: the promise does not resolve while the rename is pending, and resolves after it with the new state on disk', async () => {
     const f = fakeChecksFs();
     const s = await open(f);
@@ -198,7 +198,7 @@ describe('acknowledge after durable write (ADR-016, CONTRACTS §2.10 "acknowledg
   });
 });
 
-describe('event switch without merging (CONTRACTS §2.10 "keyed by eventId"; row 5)', () => {
+describe('event switch without merging (CONTRACTS §2.10 "keyed by eventId")', () => {
   it('§3.5 event switch: a new event opens an empty store and leaves the old file unchanged; back to the old event reads it', async () => {
     const f = fakeChecksFs();
     const a = await open(f, 'event-A');
@@ -231,7 +231,7 @@ describe('event switch without merging (CONTRACTS §2.10 "keyed by eventId"; row
   });
 });
 
-describe('derived status (CONTRACTS §2.10; rows 6 to 9)', () => {
+describe('derived status (CONTRACTS §2.10)', () => {
   it('§3.5 re-run not carried over: a run-1 check reads plain for run 2, and still verified under run 1', async () => {
     const f = fakeChecksFs();
     const s = await open(f);
@@ -334,7 +334,7 @@ describe('derived status (CONTRACTS §2.10; rows 6 to 9)', () => {
   });
 });
 
-describe('Windows (row 11; CONTRACTS §2.10 "temporary file then a rename")', () => {
+describe('Windows (CONTRACTS §2.10 "temporary file then a rename")', () => {
   it.each(['win32', 'linux'] as const)('§3.5 the rename path works where the target exists, on %s: replaced in one step, the target is never removed, overwritten in place or renamed away', async (platform) => {
     const f = fakeChecksFs();
     const s = await open(f, 'event-1', fakeClock(), { platform });
@@ -350,7 +350,7 @@ describe('Windows (row 11; CONTRACTS §2.10 "temporary file then a rename")', ()
     expect(r.list().flags.length).toBe(1);
   });
 
-  it('ADR-016 the store states its win32 atomic-replace in code (issue row 11: "stated in code")', () => {
+  it('ADR-016 the store states its win32 atomic-replace in code ("stated in code")', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(resolve(here, '../checks.ts'), 'utf8');
     expect(src).toMatch(/win32/);

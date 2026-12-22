@@ -1,5 +1,5 @@
 /**
- * #493: the bridge's delivery to live (DERIVATIONS §11.9 L2001-L2013, §5 L1539-L1543; CONTRACTS §2.8 L859-L861, §8.3 L1813-L1816;
+ * The bridge's delivery to live (DERIVATIONS §11.9 L2001-L2013, §5 L1539-L1543; CONTRACTS §2.8 L859-L861, §8.3 L1813-L1816;
  * CLIENT-OBLIGATIONS L32). A fake Clock (time moves only on `advance`) and a scripted `fetch`: answers and failures in order, every call
  * recorded with the time it left. The evidence is the contract text the issue cites and the old system's breaker that stayed open
  * (DERIVATIONS §11.9).
@@ -80,7 +80,7 @@ const path = (c: Call): string => new URL(c.url).pathname;
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
-describe('#493 one current state per resource (D L2004-L2005)', () => {
+describe('one current state per resource (D L2004-L2005)', () => {
   it('three changes of one Attempt while a request is in flight produce exactly one further request, merged field by field', async () => {
     const { clock, f, d } = setup();
     f.hold();
@@ -135,7 +135,7 @@ describe('#493 one current state per resource (D L2004-L2005)', () => {
   });
 });
 
-describe('#493 rate: running at most once a second per Attempt, status and gates at once (C L1813-L1816)', () => {
+describe('rate: running at most once a second per Attempt, status and gates at once (C L1813-L1816)', () => {
   it('a running tick is not sent twice within a second; the latest one leaves when the second has passed', async () => {
     const { clock, f, d } = setup();
     d.push([attempt('P1', '7', running(10))]);
@@ -174,7 +174,7 @@ describe('#493 rate: running at most once a second per Attempt, status and gates
   });
 });
 
-describe('#493 failure: backoff for ever, no breaker (D L2006-L2007)', () => {
+describe('failure: backoff for ever, no breaker (D L2006-L2007)', () => {
   it('network errors: the waits are 1, 2, 4 … s capped at 60 s, still trying after five failures and after a minute', async () => {
     const { clock, f, d } = setup([], new Error('ECONNREFUSED'));
     d.push([entry('E1')]);
@@ -217,7 +217,7 @@ describe('#493 failure: backoff for ever, no breaker (D L2006-L2007)', () => {
   });
 });
 
-describe('#493 rejected: 401/403 stop sending and keep everything waiting (D L2008-L2009)', () => {
+describe('rejected: 401/403 stop sending and keep everything waiting (D L2008-L2009)', () => {
   it('a 401 is not retried and nothing waiting is thrown away; a new configuration sends it all', async () => {
     const { clock, f, d } = setup([json(401, { error: { code: 'unauthorized', message: 'bad key' } })]);
     d.push([entry('E1'), entry('E2')]);
@@ -256,7 +256,7 @@ describe('#493 rejected: 401/403 stop sending and keep everything waiting (D L20
   });
 });
 
-describe('#493 400: that resource dropped and logged by error.code, the others go on (D L2006; CLIENT-OBLIGATIONS L32)', () => {
+describe('400: that resource dropped and logged by error.code, the others go on (D L2006; CLIENT-OBLIGATIONS L32)', () => {
   it('a 400 on one Entry does not stop the others; it is logged with code and details and sent again only when it changes', async () => {
     const details = [{ field: 'members', issue: 'required' }];
     const { clock, f, d, log } = setup([], (c) =>
@@ -276,7 +276,7 @@ describe('#493 400: that resource dropped and logged by error.code, the others g
   });
 });
 
-describe('#493 re-push: after an outage every waiting resource, after a restart the whole current state (D L2010-L2011)', () => {
+describe('re-push: after an outage every waiting resource, after a restart the whole current state (D L2010-L2011)', () => {
   it('after an outage everything changed during it is sent, once each', async () => {
     const { clock, f, d } = setup([new Error('down'), new Error('down'), new Error('down')]);
     d.push([entry('E1')]);
@@ -315,7 +315,7 @@ describe('#493 re-push: after an outage every waiting resource, after a restart 
   });
 });
 
-describe('#493 the request (http.ts): base address, X-API-Key, JSON', () => {
+describe('the request (http.ts): base address, X-API-Key, JSON', () => {
   it('a PUT carries the key and a JSON body under the base address; a DELETE carries no body', async () => {
     const { clock, f, d } = setup();
     d.push([entry('E1'), attemptDel('P1', '7')]);

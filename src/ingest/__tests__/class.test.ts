@@ -46,12 +46,12 @@ describe('§1 Class', () => {
       '<Schedule><RaceId>ZZ1_BR1_19</RaceId><ClassId>ZZ1</ClassId><DisId>BR1</DisId></Schedule><Schedule><RaceId>ZZ1_XS_19</RaceId><ClassId>ZZ1</ClassId><DisId>XS</DisId></Schedule>');
     expect(obsOf(parseXmlSnapshot(x, ctx()), 'discipline', { classId: 'ZZ1' })?.value).toBe('cross');
   });
-  it.each(['SLER', 'WWER'])('§1 review O1: a slalom class with a %s Phase is not cross (BR1 + classification token; only XER is a Cross classification)', (tok) => {
+  it.each(['SLER', 'WWER'])('§1: a slalom class with a %s Phase is not cross (BR1 + classification token; only XER is a Cross classification)', (tok) => {
     const x = miniXml('<Classes><ClassId>ZZ1</ClassId><Class>ZZ</Class></Classes>',
       `<Schedule><RaceId>ZZ1_BR1_19</RaceId><ClassId>ZZ1</ClassId><DisId>BR1</DisId></Schedule><Schedule><RaceId>ZZ1_${tok}_19</RaceId><ClassId>ZZ1</ClassId><DisId>${tok}</DisId></Schedule>`);
     expect(obsOf(parseXmlSnapshot(x, ctx()), 'discipline', { classId: 'ZZ1' })).toMatchObject({ value: 'slalom', confidence: 'inferred' });
   });
-  it('§1 review O1: XER is on the Cross list of §1, so BR1 + XER is cross (the boundary is SLER/WWER, not the whole classification family)', () => {
+  it('§1: XER is on the Cross list of §1, so BR1 + XER is cross (the boundary is SLER/WWER, not the whole classification family)', () => {
     const x = miniXml('<Classes><ClassId>ZZ1</ClassId><Class>ZZ</Class></Classes>',
       '<Schedule><RaceId>ZZ1_BR1_19</RaceId><ClassId>ZZ1</ClassId><DisId>BR1</DisId></Schedule><Schedule><RaceId>ZZ1_XER_19</RaceId><ClassId>ZZ1</ClassId><DisId>XER</DisId></Schedule>');
     expect(obsOf(parseXmlSnapshot(x, ctx()), 'discipline', { classId: 'ZZ1' })?.value).toBe('cross');

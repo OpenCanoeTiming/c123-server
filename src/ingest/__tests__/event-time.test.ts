@@ -31,7 +31,7 @@ describe('§0.2 eventTime', () => {
   it('§0.2 autumn switch 2026-10-25: 3:30:00, after the repeated hour, is +01:00 (02:30Z)', () => {
     expect(instant(finish('3:30:00.000', phaseDate('2026-10-25'))?.eventTime)).toBe(Date.UTC(2026, 9, 25, 2, 30, 0));
   });
-  it('§0.2 review correction: the repeated hour pins the later instant, standard time: 2:30:00 on 2026-10-25 is 01:30Z', () => {
+  it('§0.2: the repeated hour pins the later instant, standard time: 2:30:00 on 2026-10-25 is 01:30Z', () => {
     expect(instant(finish('2:30:00.000', phaseDate('2026-10-25'))?.eventTime)).toBe(Date.UTC(2026, 9, 25, 1, 30, 0));
   });
   it('§0.2 the skipped spring hour is shifted forward by the gap: 2:30:00 on 2026-03-29 is 03:30 CEST = 01:30Z', () => {

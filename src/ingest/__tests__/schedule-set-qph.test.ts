@@ -6,7 +6,7 @@ import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 /**
- * #382 row 2 (M2 P3c, Q-PH: a Phase that leaves the schedule is removed): DERIVATIONS §0.3 "The schedule statement" and §10 item 54 (a), (k);
+ * A Phase that leaves the schedule is removed: DERIVATIONS §0.3 "The schedule statement" and §10 item 54 (a), (k);
  * CONFORMANCE-VECTORS §1 "Schedule statements". The parser emits ONE schedule statement per whole read,
  * `{ ingestSeq, schedule: { source: 'xml', phaseIds }, observedAt }`, the RaceIds of the snapshot's `Schedule` rows (the `<unassigned>`
  * placeholder and class `NA` excluded, §0.4), BEFORE the read's race tables. It is the trigger of the removal (item 54 (a)): the races the
@@ -16,7 +16,7 @@ import type { GivenElement } from '../../__tests__/conformance/port.js';
  *
  * Channel: the parser's emitted elements (the `schedule` element). Each test builds its own XML text; no clock, no shared data.
  * The name of an "emptied" flag on the statement is not fixed by any document (the vector states `phaseIds: []` alone), so it is not asserted here;
- * see the record of #382's tests.
+ * see the record of these tests.
  */
 const NS = 'xmlns="http://siwidata.com/Canoe123/Data.xsd"';
 const sched = (raceId: string, cls: string, dis: string, order = 1): string =>
@@ -25,7 +25,7 @@ const doc = (inner: string): string => `<?xml version="1.0" standalone="yes"?><C
 const statements = (els: GivenElement[]): Array<Record<string, any>> => (els as Array<Record<string, any>>).filter((e) => e['schedule'] !== undefined);
 const sorted = (xs: unknown): string[] => [...(xs as string[])].sort();
 
-describe('#382 row 2: the parser states the races the Schedule table names', () => {
+describe('the parser states the races the Schedule table names', () => {
   it('§0.3 schedule statement, item 54 (a): a snapshot with Schedule rows for races A and B emits exactly one statement of exactly {A, B}, source xml', () => {
     const els = parseXmlSnapshot(doc(sched('K1M_BR1_19', 'K1M', 'BR1', 1) + sched('K1M_BR2_19', 'K1M', 'BR2', 2)), ctx());
     const st = statements(els);

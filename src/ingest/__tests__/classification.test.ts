@@ -5,7 +5,7 @@ import { ctx, xmlFixture, type El } from './helpers.js';
 
 // DERIVATIONS §4.10. Raw: resultsXer (cp3-cross WX1_XER_26 rows: bib 4 Rank=1 RankOrder=1 Id 61039.WX1; bib 1 Rank=2 Id 9024.WX1),
 // cross.xml (WX1_XER_26 bib 4: Rnk 1 RnkOrder 1 RecordType F).
-// Round 18 (DERIVATIONS §0.5, §4.10): a classification table is a scope snapshot of ClassificationRows and nothing else.
+// DERIVATIONS §0.5, §4.10: a classification table is a scope snapshot of ClassificationRows and nothing else.
 const classif = (els: unknown, phaseId: string): El | undefined => {
   const e = (els as El[]).find((x) => x.snapshot?.phaseId === phaseId);
   return e && { ...e.snapshot, observedAt: e.observedAt };

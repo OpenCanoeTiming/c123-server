@@ -1,5 +1,5 @@
 /**
- * #559: what the server builds for a view, a message or an answer is a contract type. `Record<string, unknown>` and the `J` alias stay only
+ * What the server builds for a view, a message or an answer is a contract type. `Record<string, unknown>` and the `J` alias stay only
  * where a value is really not known yet, or outside what the server sends: each use in non-test `src/` is listed here with its reason, and a
  * use not listed, or a listed one that is gone, fails. Counted per file: each `Record<string, unknown>`, each `type J` and each
  * `import type { J }`.
@@ -49,7 +49,7 @@ function sources(dir: string): string[] {
   });
 }
 
-describe('#559 untyped JSON in non-test src/ only where it is listed with a reason', () => {
+describe('untyped JSON in non-test src/ only where it is listed with a reason', () => {
   const found = new Map<string, number>();
   for (const file of sources(SRC)) {
     const uses = (readFileSync(file, 'utf8').match(UNTYPED) ?? []).length;

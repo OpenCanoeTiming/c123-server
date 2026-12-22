@@ -5,7 +5,7 @@ import { createContextTracker } from '../context-tracker.js';
 import { ctx, obsOf, withAttr, OBSERVED_AT, type El } from './helpers.js';
 
 /**
- * #287 (M2 P3b): sibling pairing by `classId` and `format`, never by the RaceId (CONTRACTS §2.4 "Pairing", DERIVATIONS §2.1 and its example,
+ * Sibling pairing by `classId` and `format`, never by the RaceId (CONTRACTS §2.4 "Pairing", DERIVATIONS §2.1 and its example,
  * DERIVATIONS §10 item 48; maintainer decision 2026-11-11; design-authority record item 17).
  *
  * Channel: the XML snapshot (`Schedule.ClassId`, `DisId`, `StartTime`); on TCP the class comes from what the context tracker (`createContextTracker`,
@@ -34,8 +34,8 @@ const valueOf = (els: El[], field: string, id: string): unknown => obsOf(els as 
 /** The old rule's notion of "same class": the RaceId up to the format token. Used only in preconditions. */
 const prefixOf = (id: string): string => id.replace(/_[A-Z0-9]+_\d+(_[A-Z]+)?$/, '');
 
-describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, DisId, StartTime)', () => {
-  it('row 1, CONTRACTS §2.4 Pairing example, DERIVATIONS §2.1: K1M_ST_BR1_6 + K1M_ST_BR2_6, both ClassId K1M_ST, the second run names the first, the first run states null (item 49 a)', () => {
+describe('pairing by classId and format (XML snapshot: Schedule.ClassId, DisId, StartTime)', () => {
+  it('CONTRACTS §2.4 Pairing example, DERIVATIONS §2.1: K1M_ST_BR1_6 + K1M_ST_BR2_6, both ClassId K1M_ST, the second run names the first, the first run states null (item 49 a)', () => {
     const els = parse([
       { id: 'K1M_ST_BR1_6', cls: 'K1M_ST', dis: 'BR1', day: '2026-09-06' },
       { id: 'K1M_ST_BR2_6', cls: 'K1M_ST', dis: 'BR2', day: '2026-09-06' },
@@ -48,7 +48,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     expect(pairOf(els, 'K1M_ST_BR1_6')).toMatchObject({ role: 'first', combination: 'best' });
   });
 
-  it('row 2, CONTRACTS §2.4 Pairing example: K1M-ZS_BR1_25 + K1M-ZS_BR2_25, both ClassId K1M-ZS, the second run names the first, the first run states null (hyphenated class)', () => {
+  it('CONTRACTS §2.4 Pairing example: K1M-ZS_BR1_25 + K1M-ZS_BR2_25, both ClassId K1M-ZS, the second run names the first, the first run states null (hyphenated class)', () => {
     const els = parse([
       { id: 'K1M-ZS_BR2_25', cls: 'K1M-ZS', dis: 'BR2', day: '2026-04-25' },
       { id: 'K1M-ZS_BR1_25', cls: 'K1M-ZS', dis: 'BR1', day: '2026-04-25' },
@@ -58,14 +58,14 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     expect(sibOf(els, 'K1M-ZS_BR1_25')).toBeNull();
   });
 
-  it('row 3, CONTRACTS §2.4 Pairing examples: MX1J_XT_26_JUN (ClassId MX1J, DisId XT) is a single run, pair null', () => {
+  it('CONTRACTS §2.4 Pairing examples: MX1J_XT_26_JUN (ClassId MX1J, DisId XT) is a single run, pair null', () => {
     const els = parse([{ id: 'MX1J_XT_26_JUN', cls: 'MX1J', dis: 'XT', day: '2026-04-26' }]);
     expect(valueOf(els, 'classId', 'MX1J_XT_26_JUN')).toBe('MX1J');
     expect(valueOf(els, 'format', 'MX1J_XT_26_JUN')).toBe('XT');
     expect(pairOf(els, 'MX1J_XT_26_JUN')).toBeNull();
   });
 
-  it('row 4, DERIVATIONS §2.1 "no id is parsed" (constructed): X_BR1_26_JUN + X_BR2_26_JUN, ClassId X, the second run names the first across the _JUN suffix, the first run states null', () => {
+  it('DERIVATIONS §2.1 "no id is parsed" (constructed): X_BR1_26_JUN + X_BR2_26_JUN, ClassId X, the second run names the first across the _JUN suffix, the first run states null', () => {
     const els = parse([
       { id: 'X_BR1_26_JUN', cls: 'X', dis: 'BR1', day: '2026-04-26' },
       { id: 'X_BR2_26_JUN', cls: 'X', dis: 'BR2', day: '2026-04-26' },
@@ -75,7 +75,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     expect(sibOf(els, 'X_BR1_26_JUN')).toBeNull();
   });
 
-  it('row 5, CONTRACTS §2.4 Pairing (rename example): K1M_BR1_19 + K1M-X_BR2_19, both ClassId K1M-X, the second run names the first although the RaceId prefixes differ; the first run states null', () => {
+  it('CONTRACTS §2.4 Pairing (rename example): K1M_BR1_19 + K1M-X_BR2_19, both ClassId K1M-X, the second run names the first although the RaceId prefixes differ; the first run states null', () => {
     const rows: Row[] = [
       { id: 'K1M_BR1_19', cls: 'K1M-X', dis: 'BR1', day: '2026-09-19' },
       { id: 'K1M-X_BR2_19', cls: 'K1M-X', dis: 'BR2', day: '2026-09-19' },
@@ -93,11 +93,11 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     ['snapshot order BR1, BR1, BR2', [0, 1, 2]],
     ['snapshot order BR2 first', [2, 1, 0]],
     ['snapshot order BR1 of the 20th first', [1, 2, 0]],
-  ])('rows 6 to 8 in %s', (_name, order) => {
+  ])('the sibling pairing of several first runs and several second runs in %s', (_name, order) => {
     const pick = (rows: Row[]): Row[] => order.filter((i) => rows[i] !== undefined).map((i) => rows[i] as Row);
     const R = (id: string, dis: string, day: string): Row => ({ id, cls: 'K1M', dis, day });
 
-    it('row 6, DERIVATIONS §2.1 example, §10 item 48: BR1 19th, BR1 20th, BR2 20th: the BR2 names the BR1 of the 20th; both BR1 state null (the core derives the first run side)', () => {
+    it('DERIVATIONS §2.1 example, §10 item 48: BR1 19th, BR1 20th, BR2 20th: the BR2 names the BR1 of the 20th; both BR1 state null (the core derives the first run side)', () => {
       const els = parse(pick([R('K1M_BR1_19', 'BR1', '2026-09-19'), R('K1M_BR1_20', 'BR1', '2026-09-20'), R('K1M_BR2_20', 'BR2', '2026-09-20')]));
       expect(valueOf(els, 'date', 'K1M_BR1_19')).toBe('2026-09-19'); // precondition: the days really differ
       expect(valueOf(els, 'date', 'K1M_BR1_20')).toBe('2026-09-20');
@@ -106,7 +106,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
       expect(sibOf(els, 'K1M_BR1_19')).toBeNull();
     });
 
-    it('row 7, DERIVATIONS §2.1 example, §10 item 48: BR1 19th, BR1 20th, BR2 21st: the BR2 is null and so are both BR1 (several first runs, none on its day)', () => {
+    it('DERIVATIONS §2.1 example, §10 item 48: BR1 19th, BR1 20th, BR2 21st: the BR2 is null and so are both BR1 (several first runs, none on its day)', () => {
       const els = parse(pick([R('K1M_BR1_19', 'BR1', '2026-09-19'), R('K1M_BR1_20', 'BR1', '2026-09-20'), R('K1M_BR2_21', 'BR2', '2026-09-21')]));
       expect(valueOf(els, 'date', 'K1M_BR2_21')).toBe('2026-09-21');
       expect(pairOf(els, 'K1M_BR2_21')).toMatchObject({ role: 'second', combination: 'best' }); // the pair is stated, its sibling is the null
@@ -115,7 +115,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
       expect(sibOf(els, 'K1M_BR1_20')).toBeNull();
     });
 
-    it('row 8, DERIVATIONS §2.1 example: BR1 19th, BR2 20th: a single match pairs across the days: the BR2 names the BR1, the BR1 states null', () => {
+    it('DERIVATIONS §2.1 example: BR1 19th, BR2 20th: a single match pairs across the days: the BR2 names the BR1, the BR1 states null', () => {
       const els = parse(pick([R('K1M_BR1_19', 'BR1', '2026-09-19'), R('K1M_BR2_20', 'BR2', '2026-09-20')]));
       expect(valueOf(els, 'date', 'K1M_BR1_19')).not.toBe(valueOf(els, 'date', 'K1M_BR2_20'));
       expect(sibOf(els, 'K1M_BR2_20')).toBe('K1M_BR1_19');
@@ -123,7 +123,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     });
   });
 
-  it('row 8b, DERIVATIONS §10 item 48 (the recorded shape, six of seven recordings): two BR1 and two BR2 of one class, one of each per day: each BR2 names its same-day BR1, each BR1 states null', () => {
+  it('DERIVATIONS §10 item 48 (the recorded shape, six of seven recordings): two BR1 and two BR2 of one class, one of each per day: each BR2 names its same-day BR1, each BR1 states null', () => {
     const R = (id: string, dis: string, day: string): Row => ({ id, cls: 'K1M', dis, day });
     const rows = [
       R('K1M_BR1_19', 'BR1', '2026-09-19'), R('K1M_BR2_19', 'BR2', '2026-09-19'),
@@ -138,7 +138,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     }
   });
 
-  it('row 9, CONTRACTS §2.4 "no part of a RaceId is read": K1M_BR1_6 (class K1M) and K1M_BR2_6 (class K1M_ST) share a prefix and never pair across classes', () => {
+  it('CONTRACTS §2.4 "no part of a RaceId is read": K1M_BR1_6 (class K1M) and K1M_BR2_6 (class K1M_ST) share a prefix and never pair across classes', () => {
     const same = parse([
       { id: 'K1M_BR1_6', cls: 'K1M', dis: 'BR1', day: '2026-09-06' },
       { id: 'K1M_BR2_6', cls: 'K1M', dis: 'BR2', day: '2026-09-06' },
@@ -155,7 +155,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     expect(sibOf(els, 'K1M_BR1_6')).toBeNull();
   });
 
-  it('row 9, CONTRACTS §2.4: a second run of class K1M_ST picks the K1M_ST first run, not the K1M first run whose RaceId prefix it shares', () => {
+  it('CONTRACTS §2.4: a second run of class K1M_ST picks the K1M_ST first run, not the K1M first run whose RaceId prefix it shares', () => {
     const els = parse([
       { id: 'K1M_BR1_6', cls: 'K1M', dis: 'BR1', day: '2026-09-06' },
       { id: 'K1M_ST_BR1_6', cls: 'K1M_ST', dis: 'BR1', day: '2026-09-06' },
@@ -186,7 +186,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     expect(pairOf(els, 'K1M_BR1_19')).toMatchObject({ role: 'first', siblingPhaseId: null });
   });
 
-  it('row 11, CONTRACTS §2.4 NHT bullet (closing DERIVATIONS §10 item 31): NHT1 and NHT2 are single runs, pair null, no pair between them', () => {
+  it('CONTRACTS §2.4 NHT bullet (closing DERIVATIONS §10 item 31): NHT1 and NHT2 are single runs, pair null, no pair between them', () => {
     const els = parse([
       { id: 'K1M_NHT1_19', cls: 'K1M', dis: 'NHT1', day: '2026-09-19' },
       { id: 'K1M_NHT2_19', cls: 'K1M', dis: 'NHT2', day: '2026-09-19' },
@@ -202,7 +202,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
     }
   });
 
-  it('row 11, CONTRACTS §2.4 format table (#287 issue comment, TS1/TS2 "a sum pair if not already"): TS1 + TS2 of one class are a sum pair: TS2 names TS1, TS1 states null', () => {
+  it('CONTRACTS §2.4 format table (TS1/TS2 "a sum pair if not already"): TS1 + TS2 of one class are a sum pair: TS2 names TS1, TS1 states null', () => {
     const els = parse([
       { id: 'K1M_TS1_19', cls: 'K1M', dis: 'TS1', day: '2026-09-19' },
       { id: 'K1M_TS2_19', cls: 'K1M', dis: 'TS2', day: '2026-09-19' },
@@ -213,7 +213,7 @@ describe('#287 pairing by classId and format (XML snapshot: Schedule.ClassId, Di
   });
 });
 
-describe('#287 row 10 TCP path: the class comes from what the context tracker has learned (snapshot or an earlier Results), never from the RaceId (DERIVATIONS §2.1 classId and pair bullets)', () => {
+describe('TCP path: the class comes from what the context tracker has learned (snapshot or an earlier Results), never from the RaceId (DERIVATIONS §2.1 classId and pair bullets)', () => {
   const fresh = () => createContextTracker('Europe/Prague', '2026-09-19', 'cz-rgc');
   type Tracker = ReturnType<typeof fresh>;
   const stamp = (t: Tracker): Tracker['ctx'] => { t.ctx.observedAt = OBSERVED_AT; return t.ctx; };
