@@ -1,5 +1,5 @@
 /**
- * The bridge's delivery to live (#493; DERIVATIONS §11.9, §5 `live`; CONTRACTS §2.8, §8.3). The mapper's descriptors in, requests out:
+ * The bridge's delivery to live (DERIVATIONS §11.9, §5 `live`; CONTRACTS §2.8, §8.3). The mapper's descriptors in, requests out:
  * one current state per resource, coalesced; running ticks at most once a second per Attempt; backoff for ever with no breaker; `429` waits
  * for `Retry-After`; `401`/`403`/`404` stop sending and keep everything waiting until the configuration changes; a `400` drops that resource until it
  * changes again. Requests leave one at a time, in the order the keys first waited, so changes of one resource are never in flight twice and a
@@ -120,7 +120,7 @@ export function createDelivery(opts: DeliveryOptions): Delivery {
   }
 
   /**
-   * A push that did not land waits again, first in line, under anything newer for its key; a push a waiting one makes void (#531) is not
+   * A push that did not land waits again, first in line, under anything newer for its key; a push a waiting one makes void (a whole-Phase replace over it) is not
    * requeued, so a newer change of its key keeps its place after that one.
    */
   function requeue(key: PushKey, sent: PushDescriptor): void {
@@ -257,7 +257,7 @@ export function createDelivery(opts: DeliveryOptions): Delivery {
       requeue(key, push);
       return pump();
     }
-    // #494: the ingest answers no 404 (CONTRACTS §8.3, §1.4): a 404 is a wrong base address, a configuration error like a refused key
+    // The ingest answers no 404 (CONTRACTS §8.3, §1.4): a 404 is a wrong base address, a configuration error like a refused key
     if (status === 401 || status === 403 || status === 404) {
       requeue(key, push);
       noteError(code ?? (status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : 'not-found'));

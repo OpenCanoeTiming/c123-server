@@ -5,7 +5,7 @@
  * dist/utils/appVersion.js) because the relative path "../../package.json"
  * resolves to the project root in both cases.
  *
- * APP_VERSION is the semver from package.json, the one version of the server (#550): `/api/discover` reports it, and the
+ * APP_VERSION is the semver from package.json, the one version of the server: `/api/discover` reports it, and the
  * installer's file name and Windows entry are derived from it (scripts/installer-version.mjs).
  */
 

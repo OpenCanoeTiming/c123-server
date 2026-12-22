@@ -67,11 +67,11 @@ export interface ChecksStore {
     input: GateKey & { comment: string; suggestedValue?: number; createdBy?: string; flagId?: string },
   ): Promise<GateFlag>;
   resolveFlag(flagId: string, input: { note?: string; resolvedBy?: string }): Promise<GateFlag>;
-  /** Copies: nothing a caller holds aliases what the store holds (#273 N3). */
+  /** Copies: nothing a caller holds aliases what the store holds. */
   list(): ChecksState;
   /**
    * Every check with its own `status`, derived now against `presented` and never stored (CONTRACTS §2.10, §7.1).
-   * `attemptIds`: only the checks of these Attempts (#549); absent, all.
+   * `attemptIds`: only the checks of these Attempts; absent, all.
    */
   checksWithStatus(
     presented: WorkflowGiven['presented'],

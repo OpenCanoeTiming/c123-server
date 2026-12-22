@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The production entry (#464): `npm start`, the `c123-server` bin and the installed launcher start the supervisor (#461) with the on-site
- * process, and the tray (#462) unless `--no-tray`. The command line is mapped in supervisor/args.ts.
+ * The production entry: `npm start`, the `c123-server` bin and the installed launcher start the supervisor with the on-site
+ * process, and the tray unless `--no-tray`. The command line is mapped in supervisor/args.ts.
  */
 import { readFileSync } from 'node:fs';
 import { parseCli, USAGE } from './supervisor/args.js';

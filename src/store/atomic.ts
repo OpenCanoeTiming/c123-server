@@ -1,5 +1,5 @@
 /**
- * The one atomic file write of the on-site process's durable files (CONTRACTS §2.10, #535): the data goes to `<target>.tmp` (synced by the
+ * The one atomic file write of the on-site process's durable files (CONTRACTS §2.10): the data goes to `<target>.tmp` (synced by the
  * fs seam), then the temporary file is renamed over the target. The target is never written in place. `serialQueue` makes the writes of
  * one file follow one another. Every store uses this module, so a fault fixed here is fixed for all.
  */

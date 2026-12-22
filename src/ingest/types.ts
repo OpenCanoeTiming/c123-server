@@ -1,9 +1,9 @@
 /**
- * Shapes of the ingest unit (#201). One upstream message or one XML snapshot is one unit: every element it
+ * Shapes of the ingest unit. One upstream message or one XML snapshot is one unit: every element it
  * yields shares `source` and `observedAt` (CONTRACTS §1.6, CONFORMANCE-VECTORS §1 "Ingest units").
  *
  * The elements are the vocabulary of the conformance port (`src/__tests__/conformance/port.ts`), minus what only the
- * core can know. `ingestSeq` here is the position inside the unit; the core renumbers. Each kind is named (#398): a
+ * core can know. `ingestSeq` here is the position inside the unit; the core renumbers. Each kind is named: a
  * field no kind has, or a kind without what it always carries, does not compile.
  */
 import type { ClassificationRow, Course } from '@opencanoetiming/c123-contract';
@@ -101,7 +101,7 @@ export type EventSignal = Stamp & { source?: Upstream } & (
     /** The content age of the snapshot that follows, `null` = unknown (INV-2c). */
     | { event: 'xml-rewrite-detected'; changedAfter: string | null }
   );
-/** The Event's own `name`/`details` (#283/#368 N1): never under `event`. */
+/** The Event's own `name`/`details`: never under `event`. */
 export interface EventFact extends Stamp {
   eventFact: { field: string; value: unknown; source: Upstream };
   source?: Upstream;
@@ -151,7 +151,7 @@ export type UnstampedElement = Stated<IngestElement>;
 export type Known<O> = Extract<O, { state: 'known' }> extends { value: infer V } ? V : never;
 export type CourseSlot = Known<Course['slots']>[number];
 
-/** What a derivation needs from outside the message. No clock, no I/O (#201 Shape). */
+/** What a derivation needs from outside the message. No clock, no I/O. */
 export interface IngestContext {
   /** When the message was received (ISO). Stamped on every element; never read as a time of the timing clock. */
   observedAt: string;

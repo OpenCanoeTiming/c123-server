@@ -451,9 +451,9 @@ export class Unit {
     this.els.push({ diagnostic: d, source: this.source });
   }
   /**
-   * #283: an Event fact (the snapshot carries no per-call address for it, §2.2). The key is its own, `eventFact`,
+   * An Event fact (the snapshot carries no per-call address for it, §2.2). The key is its own, `eventFact`,
    * never `event`: that key already names the string-valued connection/operator signals CONFORMANCE-VECTORS §1
-   * dispatches, a closed set an object-valued fact must not join (#368 N1).
+   * dispatches, a closed set an object-valued fact must not join.
    */
   eventFact(field: string, value: unknown): void {
     this.els.push({ eventFact: { field, value, source: this.source }, source: this.source });
