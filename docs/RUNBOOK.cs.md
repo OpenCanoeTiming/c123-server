@@ -6,7 +6,7 @@ První verze pro operátora na notebooku v areálu. Každá situace má tři vě
 
 Adresa dashboardu: `http://localhost:27123` (na jiném zařízení `http://<IP notebooku>:27123`).
 
-Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tabule a tablety · 6 Když něco vypadá špatně · 7 Přijatá rizika · 8 Zpět na starou řadu · 9 Co v první verzi není.
+Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tabule a tablety · 6 Když něco vypadá špatně · 7 Přijatá rizika · 8 Zpět na starou řadu · 9 Záznam dne · 10 Co v první verzi není.
 
 ---
 
@@ -22,7 +22,11 @@ Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení s
 
 **Verze `preview`** na GitHubu (`releases/tag/preview`) je poslední `main`, tedy nová řada. Není to cesta zpět na starou řadu (viz 8).
 
-**Která řada je nainstalovaná:** Nastavení Windows → Aplikace ukazuje u nové řady **C123 Server 2.0.0** (vydání) nebo **C123 Server 2.0.0 preview** (sestavení `preview`), u staré řady **C123 Server 0.12.2**. `http://localhost:27123/api/discover` odpoví stejným číslem verze.
+**Windows může instalátor zablokovat.** Není podepsaný: SmartScreen ho blokuje, dokud nezvolíte **Další informace** (More info). Je to očekávané.
+
+**Instalace přes běžící starý server ho nahradí.** Instalátor starý server zastaví a zaujme jeho místo; potom na notebooku žádný starý server nezůstane. Cesta zpět (8) proto potřebuje instalátor staré řady a staré klienty na notebooku **před** dnem závodu, jako soubory.
+
+**Která řada je nainstalovaná:** Nastavení Windows → Aplikace ukazuje u nové řady **C123 Server 2.0.0** (vydání) nebo **C123 Server 2.0.0 preview** (sestavení `preview`), u staré řady **C123 Server 0.12.2**. Stejné číslo nese název souboru instalátoru. `http://localhost:27123/api/discover` odpoví stejným číslem verze.
 
 **Start.** Nabídka Start, **C123 Server**. Okno se neotevře, objeví se ikona v oznamovací oblasti (tray).
 
@@ -38,7 +42,9 @@ Nabídka ikony (pravé tlačítko): **Open Dashboard**, **Quit**. Windows k tomu
 
 **Síť v areálu.** Měřicí linka běží v izolované síti, ne ve veřejné, jak to vyžaduje už samotné Canoe123: jejími jedinými členy jsou měřicí notebook, tabule a tablety. Server na to nemá žádné nastavení.
 
-**Druhý start** téhož serveru se ukončí (jeden server na port). Ikona se na okamžik může objevit dvakrát.
+**Druhý start** (třeba druhý dvojklik na zástupce), když server běží, nic neudělá: nový proces zapíše `already running, exiting` a skončí, zůstane jeden dohlížeč, jeden server a jedna ikona. Ikona se na okamžik může objevit dvakrát. Dva starty ve stejný okamžik při neběžícím serveru se nezkoušely.
+
+**Zatím neověřeno na notebooku v areálu** (Canoe123 tam nemělo licenci): barva ikony a oznámení při spojení s Canoe123, banner o neshodě XML (4) a odinstalace. Popis těchto věcí je zamýšlené chování, ne něco, co se na notebooku vidělo.
 
 **Quit.** Pravé tlačítko na ikoně, **Quit**: ikona zmizí a server se zastaví do 10 s. Quit hned po startu, ještě před prvním spojením, se může zastavit až po 10 s.
 
@@ -128,11 +134,15 @@ Známý limit: **jméno zadané operátorem se nevrací**. Po návratu je jméno
 | **Auto - main event file** | hlavní soubor eventu, který má Canoe123 otevřený | když offline kopie chybí |
 | **Manual path** | cestu, kterou zadáte (**Set Path**) | když automatika nenajde nic |
 
+Na notebooku v areálu (Canoe123 nainstalované, bez licence) automatický režim našel obě cesty Canoe123 a vybral offline kopii. Použitá cesta je na řádku `Current path:`, v automatickém režimu s `(autodetect)` za ní.
+
 U režimů je cesta a značka `(not found)` / `(not configured)`; zelená cesta existuje. Automatika hledá znovu každých 30 s. Změna režimu se ukládá a **nezakládá nový event**.
 
 **Co uděláte při změně.** Zvolte režim; u **Manual path** napište cestu a **Set Path**. **Jak poznáte:** `Current path:` ukáže novou cestu a `XML snapshot` je `connected`. Cesta k neexistujícímu souboru se přijme a `XML snapshot` ukáže `unreachable`; červená chyba pod blokem je jen pro prázdnou cestu.
 
 Pozor: automatika, která nic nenajde, ponechá předchozí soubor a ohlásí ho jako automatický.
+
+**Několik závodů dne v jednom souboru Canoe123.** Když jeden soubor drží několik závodů dne jako podtřídy (například `K1M-HO` a `K1M-ST`), dejte každé podtřídě v Canoe123 vlastní název třídy a tabuli připněte celým kódem podtřídy (`?category=K1M-HO`). Systém ukazuje každou podtřídu jako samostatnou třídu s vlastními jízdami a výsledky; živý web je vypíše jako samostatné třídy, ne seskupené pod `K1M`. Mají-li dvě podtřídy stejný název třídy, seznam závodů na tabletu ani titulek tabule je od sebe nerozliší.
 
 ### Banner o neshodě XML
 
@@ -223,6 +233,10 @@ Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nov
 - **Osiřelý proces drží port** po tvrdém ukončení: viz 6, Restart.
 - **Tabule bez `?server=`**: chybová obrazovka, dokud ji nepřenačtete (5).
 - **LED Wall s Rows 10 přetéká**: snižte Rows (5).
+- **Zápis penalizace, který na tabletu při založení nového eventu ještě čeká,** se bez hlášení zahodí. Nový event zakládejte před závodem, ne za jízdy; stalo-li se to, tablet **přenačtěte** (reload) a penalizaci zkontrolujte v Canoe123.
+- **Živá aktualizace odmítnutá s 400** (nahrazení poslané po re-baseline) už nenese změny Attempt, které pohltila; na živém webu mohou chybět. Udělejte **Re-baseline** téhož rozsahu.
+- **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace klientovi se záznamem. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
+- **Dlouhý výpadek Canoe123 zaplní log.** Zapisuje tři řádky na pokus o spojení a soubor 512 KB se přetočí zhruba za den; `onsite.log.1` drží jen předchozí část. Po dlouhém výpadku logy zkopírujte dřív, než se přetočí (2).
 
 Ostatní poznámky z #394 a z milníku `Hardening (after Jarní slalom)` se operátora netýkají (seznam v popisu PR).
 
@@ -230,15 +244,46 @@ Ostatní poznámky z #394 a z milníku `Hardening (after Jarní slalom)` se oper
 
 ## 8. Zpět na starou řadu
 
-*Zástupný text; časovanou kontrolní listinu napíše zkouška v #401.*
+Kontrolní listina pro případ, že nová řada při závodě selže a správce rozhodne o návratu. Dobu, kterou to trvá, měří správce v #401 a pak ji sem zapíše; do té doby tento text žádné číslo netvrdí.
 
-Dvě věci, které platí už teď:
-1. Přes tuto instalaci nainstalujte **označené vydání staré řady**: soubor `c123-server-setup-0.12.2.exe` z vydání `v0.12.2` (`releases/tag/v0.12.2`). Ne `c123-server-setup-2.0.0.exe` ani `c123-server-setup-2.0.0-preview.<commit>.exe` nové řady. Potom Nastavení → Aplikace ukazuje **C123 Server 0.12.2**.
-2. Nový datový adresář `%APPDATA%\c123-server\onsite` zůstane; stará řada ho nečte a nic v něm nemění.
+**Předpoklady, před dnem závodu** (nová instalace nenechá na notebooku žádný starý server, viz 1):
+- [ ] Instalátor staré řady je na notebooku jako soubor: `c123-server-setup-0.12.2.exe` z vydání `v0.12.2` (`releases/tag/v0.12.2`), 23 909 461 bajtů. Ne `c123-server-setup-2.0.0.exe` ani `c123-server-setup-2.0.0-preview.<commit>.exe`, to je nová řada.
+- [ ] Na notebooku jsou i staré klienty (scoreboard a tablet pro penalizace).
+- [ ] Kde tyto soubory leží: složka, kterou správce zvolil (#401). Po zvolení ji sem zapište.
+
+**Kroky, v tomto pořadí**
+1. Zapište si, které penalizace se poslaly v posledních minutách, a **Event id** (3). Kontroly a příznaky nové řady se do staré nepřenášejí.
+2. Pravé tlačítko na ikonu v tray, **Quit**; počkejte, až ikona zmizí (až 10 s).
+3. Spusťte `c123-server-setup-0.12.2.exe` (práva správce). Nahradí novou řadu.
+4. **Jak poznáte:** Nastavení → Aplikace ukazuje **C123 Server 0.12.2**.
+5. Spusťte starý server a staré klienty, jak říkají dokumenty staré řady, a na nich otevřete tabule a tablet pro penalizace.
+6. **Jak poznáte, že to zabralo:** tabule ukazují aktuální závod a výsledky ze stejného Canoe123.
+7. V Canoe123 zkontrolujte penalizace zapsané v posledních minutách před přepnutím.
+
+**Co se přepnutím ztratí.** Kontroly a příznaky nové řady zůstanou v `%APPDATA%\c123-server\onsite` a stará řada je nečte; čekající zápisy penalizací tam zůstanou také. Živý event nové řady už nedostává data. Kde živý web staré řady v den závodu běží a že data dostává, zapíše správce (#401); do té doby to tu není uvedeno.
+
+Nový datový adresář zůstane; stará řada ho nečte a nic v něm nemění.
 
 ---
 
-## 9. V první verzi není
+## 9. Záznam dne
+
+Rekordér běží vedle nové řady na stejném notebooku: drží vlastní spojení s Canoe123 a oba čtou stejný soubor XML. Je v `c123-protocol-docs` (adresář `tools`; jednou tam spusťte `npm ci`, nástroj potřebuje `ws`). Z `c123-protocol-docs/`:
+
+```bash
+node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<cesta k souboru eventu .xml>"
+```
+
+- `<canoe123-host>`: IP počítače, na kterém běží Canoe123 (`127.0.0.1`, když rekordér běží na tom počítači).
+- `--name`: název eventu; stane se součástí názvu adresáře.
+- `--xml-path`: soubor XML, který Canoe123 zapisuje, tentýž, který čte server (řádek `Current path:` ve 4). Bez něj se XML snímky nezaznamenávají.
+- Výstup: `recordings/{datum}-{název}/` vedle `tools/`: `manifest.json` a jeden soubor `NNN-*.jsonl` na 30 minut.
+
+**Jak poznáte, že nahrává:** vlastní dashboard rekordéru vypisuje každý zdroj s počítadlem zpráv. `TCP:27333` musí být `connected` a jeho počítadlo musí růst; řádek XML musí po změně souboru XML ukázat snímky. `manifest.json` se aktualizuje při uzavírání souborů a první soubor během závodu roste. Pozastavení nebo konec: klávesa `[Q]` uzavře soubor a zapíše manifest.
+
+---
+
+## 10. V první verzi není
 
 - **Upozornění na novou verzi (update banner)**: přijde s vydáním.
 - **Návrat k dřívějšímu eventu na admin stránce**: je jen příkaz ze 3.
