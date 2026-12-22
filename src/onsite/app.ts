@@ -8,11 +8,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Router } from 'express';
 import type { MergeCore } from '../core/index.js';
-import { classWhole, courseWhole, onsiteEntry, onsiteEvent, phaseOfAttempt, type CurrentEvent } from './wire.js';
+import { classWhole, courseWhole, onsiteEntryOf, onsiteEvent, phaseOfAttempt, type CurrentEvent } from './wire.js';
 import type { J } from '../utils/json.js';
+import type { EntryView } from '../core/types.js';
 import type {
+  ClassEntriesResponse,
   ClassStandingsResponse,
   DiagnosticsResponse,
+  ErrorEnvelope,
   GateCheck,
   GateFlag,
   OnCourseResponse,
@@ -47,6 +50,7 @@ export interface OnsiteApi {
   rebaseline(scope: RebaselineScope): Promise<RebaselineOutcome>;
   /** §7.3, §7.4: the write routes. Each answers with the status, body and `Location` the contract names; a refusal carries the error envelope. */
   penalty(a: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply>;
+  /** The WriteRequest as the writes file holds it: that file is checked for its `writeId` only, so it stays `J`. */
   writeOf(writeId: string): J | undefined;
   putCheck(a: AttemptRoute, gate: string, body: unknown): Promise<RestReply>;
   deleteCheck(a: AttemptRoute, gate: string): Promise<RestReply>;
@@ -71,13 +75,14 @@ export interface AttemptRoute {
 }
 export interface RestReply {
   status: number;
-  body?: J;
+  body?: ErrorEnvelope | GateCheck | GateFlag;
+  /** A write's answer, sent as the body: the WriteRequest as the writes file holds it (see `writeOf`). */
+  write?: J | undefined;
   location?: string;
 }
 
-export const errorBody = (code: string, message: string, details?: unknown): J => ({
-  error: { code, message, ...(details !== undefined ? { details } : {}) },
-});
+/** §1.4's error envelope; `error` is written `code`, `message`, then `details`, the order the body is sent in. */
+export const errorBody = (error: ErrorEnvelope['error']): ErrorEnvelope => ({ error });
 
 export function createApp(api: OnsiteApi): express.Express {
   const app = express();
@@ -99,7 +104,7 @@ export function createApp(api: OnsiteApi): express.Express {
   app.get('/api/events/current', (_req, res) => {
     const event = api.event();
     if (event === undefined) {
-      res.status(404).json(errorBody('event-not-found', 'no event is configured'));
+      res.status(404).json(errorBody({ code: 'event-not-found', message: 'no event is configured' }));
       return;
     }
     const core = api.core();
@@ -116,13 +121,13 @@ export function createApp(api: OnsiteApi): express.Express {
   const classOr404 = (req: Request, res: Response): string | undefined => {
     const id = String(req.params['classId']);
     if (api.core().classIds().includes(id)) return id;
-    res.status(404).json(errorBody('class-not-found', `no Class ${id} in this event`));
+    res.status(404).json(errorBody({ code: 'class-not-found', message: `no Class ${id} in this event` }));
     return undefined;
   };
   const phaseOr404 = (req: Request, res: Response): string | undefined => {
     const id = String(req.params['phaseId']);
     if (api.core().phaseIds().includes(id)) return id;
-    res.status(404).json(errorBody('phase-not-found', `no Phase ${id} in this event`));
+    res.status(404).json(errorBody({ code: 'phase-not-found', message: `no Phase ${id} in this event` }));
     return undefined;
   };
 
@@ -147,9 +152,10 @@ export function createApp(api: OnsiteApi): express.Express {
       entries: core
         .entryIds()
         .map((e) => core.entry(e))
-        .filter((e) => e['classId'] === id)
-        .map(onsiteEntry),
-    });
+        // the filter is the narrowing: an Entry it keeps has the Class's id as its `classId`
+        .filter((e): e is EntryView & { classId: string } => e['classId'] === id)
+        .map(onsiteEntryOf),
+    } satisfies ClassEntriesResponse);
   });
   app.get('/api/classes/:classId/standings', (req, res) => {
     const id = classOr404(req, res);
@@ -204,16 +210,24 @@ export function createApp(api: OnsiteApi): express.Express {
   app.post('/api/rebaseline', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const scope = scopeOf(req.body, (details) => {
-        res.status(400).json(errorBody('validation-failed', 'malformed re-baseline request', details));
+        res
+          .status(400)
+          .json(errorBody({ code: 'validation-failed', message: 'malformed re-baseline request', details }));
       });
       if (scope === undefined) return;
       const r = await api.rebaseline(scope);
       if (r.ok) res.json(r.body);
       else if (r.status === 404)
+        res.status(404).json(
+          errorBody({
+            code: r.code,
+            message: `no Phase ${(scope as { phaseId?: string }).phaseId ?? ''} in this event`,
+          }),
+        );
+      else
         res
-          .status(404)
-          .json(errorBody(r.code, `no Phase ${(scope as { phaseId?: string }).phaseId ?? ''} in this event`));
-      else res.status(409).json(errorBody(r.code, `the XML snapshot is ${r.reason}`, { reason: r.reason }));
+          .status(409)
+          .json(errorBody({ code: r.code, message: `the XML snapshot is ${r.reason}`, details: { reason: r.reason } }));
     } catch (e) {
       next(e);
     }
@@ -233,7 +247,9 @@ export function createApp(api: OnsiteApi): express.Express {
       res.status(201).json({ event });
     } catch (e) {
       if (e instanceof ValidationError)
-        res.status(400).json(errorBody('validation-failed', 'cannot start a new event', e.details));
+        res
+          .status(400)
+          .json(errorBody({ code: 'validation-failed', message: 'cannot start a new event', details: e.details }));
       else next(e);
     }
   });
@@ -246,7 +262,7 @@ export function createApp(api: OnsiteApi): express.Express {
   const nameFromOf = (e: CurrentEvent): 'manual' | 'xml' | null =>
     e.nameFrom === 'operator' ? 'manual' : e.snapshotTitle !== undefined ? 'xml' : null;
   const noEvent = (res: Response): void => {
-    res.status(404).json(errorBody('event-not-found', 'no event is configured'));
+    res.status(404).json(errorBody({ code: 'event-not-found', message: 'no event is configured' }));
   };
   app.get('/api/admin/events/current', (_req, res) => {
     const event = api.event();
@@ -265,7 +281,9 @@ export function createApp(api: OnsiteApi): express.Express {
       else res.json({ event: onsiteEvent(event) });
     } catch (e) {
       if (e instanceof ValidationError)
-        res.status(400).json(errorBody('validation-failed', 'cannot rename the event', e.details));
+        res
+          .status(400)
+          .json(errorBody({ code: 'validation-failed', message: 'cannot rename the event', details: e.details }));
       else next(e);
     }
   });
@@ -283,7 +301,9 @@ export function createApp(api: OnsiteApi): express.Express {
       else res.json(l);
     } catch (e) {
       if (e instanceof ValidationError)
-        res.status(400).json(errorBody('validation-failed', 'cannot save the live setting', e.details));
+        res
+          .status(400)
+          .json(errorBody({ code: 'validation-failed', message: 'cannot save the live setting', details: e.details }));
       else next(e);
     }
   });
@@ -291,8 +311,9 @@ export function createApp(api: OnsiteApi): express.Express {
   // ---- §7.3, §7.4: writes, checks and flags
   const send = (res: Response, r: RestReply): void => {
     if (r.location !== undefined) res.header('Location', r.location);
-    if (r.body === undefined) res.status(r.status).end();
-    else res.status(r.status).json(r.body);
+    const body = r.body ?? r.write;
+    if (body === undefined) res.status(r.status).end();
+    else res.status(r.status).json(body);
   };
   const route = (req: Request): AttemptRoute => ({
     phaseId: String(req.params['phaseId']),
@@ -318,7 +339,9 @@ export function createApp(api: OnsiteApi): express.Express {
   app.get('/api/writes/:writeId', (req, res) => {
     const w = api.writeOf(String(req.params['writeId']));
     if (w === undefined)
-      res.status(404).json(errorBody('write-not-found', `no write ${String(req.params['writeId'])}`));
+      res
+        .status(404)
+        .json(errorBody({ code: 'write-not-found', message: `no write ${String(req.params['writeId'])}` }));
     else res.json(w);
   });
   app.put(
@@ -353,23 +376,31 @@ export function createApp(api: OnsiteApi): express.Express {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const type = (err as { type?: string }).type;
     if (type === 'entity.parse.failed')
-      res
-        .status(400)
-        .json(
-          errorBody('validation-failed', 'the body is not valid JSON', [{ field: 'body', issue: 'not valid JSON' }]),
-        );
+      res.status(400).json(
+        errorBody({
+          code: 'validation-failed',
+          message: 'the body is not valid JSON',
+          details: [{ field: 'body', issue: 'not valid JSON' }],
+        }),
+      );
     else if (type === 'charset.unsupported' || type === 'encoding.unsupported')
       res.status(400).json(
-        errorBody('validation-failed', 'the body cannot be read', [
-          {
-            field: 'body',
-            issue: type === 'charset.unsupported' ? 'unsupported charset' : 'unsupported content encoding',
-          },
-        ]),
+        errorBody({
+          code: 'validation-failed',
+          message: 'the body cannot be read',
+          details: [
+            {
+              field: 'body',
+              issue: type === 'charset.unsupported' ? 'unsupported charset' : 'unsupported content encoding',
+            },
+          ],
+        }),
       );
     else if (type === 'entity.too.large')
-      res.status(413).json(errorBody('payload-too-large', 'the request body is larger than this route accepts'));
-    else res.status(500).json(errorBody('internal-error', 'unexpected error'));
+      res
+        .status(413)
+        .json(errorBody({ code: 'payload-too-large', message: 'the request body is larger than this route accepts' }));
+    else res.status(500).json(errorBody({ code: 'internal-error', message: 'unexpected error' }));
   });
   return app;
 }

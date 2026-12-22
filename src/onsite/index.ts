@@ -22,6 +22,7 @@ import { createStepLog } from './step-log.js';
 import { ValidationError } from './validate.js';
 import { onsiteEvent, type CurrentEvent } from './wire.js';
 import type { J } from '../utils/json.js';
+import type { GateCheck, GateFlag } from '@opencanoetiming/c123-contract';
 import { background, createBase, emit, enqueue, type OnsiteContext, type UnitListener } from './context.js';
 import { bootEvent, buildEventState, writeEventFile } from './event-state.js';
 import { unit } from './units.js';
@@ -110,6 +111,7 @@ export interface OnsiteHandle {
   kill(): void;
   /** Without `eventId` a new one is minted; one given that was current before is the return to it. */
   startNewEvent(e: { eventId?: string; name: string }): Promise<void>;
+  /** The check and flag operations, run in the queue; each answers undefined once the process has stopped. */
   checks: {
     putCheck(i: {
       attemptId: string;
@@ -117,7 +119,7 @@ export interface OnsiteHandle {
       gate: number;
       valueAtCheck: number | null;
       checkedBy?: string;
-    }): Promise<J>;
+    }): Promise<GateCheck | undefined>;
     deleteCheck(k: { attemptId: string; run: number; gate: number }): Promise<void>;
     createFlag(i: {
       attemptId: string;
@@ -126,8 +128,8 @@ export interface OnsiteHandle {
       comment: string;
       suggestedValue?: number;
       createdBy?: string;
-    }): Promise<J>;
-    resolveFlag(flagId: string, i: { note?: string; resolvedBy?: string }): Promise<J>;
+    }): Promise<GateFlag | undefined>;
+    resolveFlag(flagId: string, i: { note?: string; resolvedBy?: string }): Promise<GateFlag | undefined>;
   };
 }
 
@@ -378,12 +380,12 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     },
     startNewEvent,
     checks: {
-      putCheck: async (input) => (await enqueue(cx, () => doPutCheck(cx, input))) as J,
+      putCheck: (input) => enqueue(cx, () => doPutCheck(cx, input)),
       deleteCheck: async (key) => {
         await enqueue(cx, () => doDeleteCheck(cx, key));
       },
-      createFlag: async (input) => (await enqueue(cx, () => doCreateFlag(cx, input))) as J,
-      resolveFlag: async (flagId, input) => (await enqueue(cx, () => doResolveFlag(cx, flagId, input))) as J,
+      createFlag: (input) => enqueue(cx, () => doCreateFlag(cx, input)),
+      resolveFlag: (flagId, input) => enqueue(cx, () => doResolveFlag(cx, flagId, input)),
     },
   };
 }
