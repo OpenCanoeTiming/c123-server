@@ -95,6 +95,20 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          // Type-level tests of the ingest elements (issue #398): the union of named kinds, run through tsc like the on-site ones.
+          name: 'ingest-types',
+          include: [],
+          typecheck: {
+            enabled: true,
+            only: true,
+            include: ['src/ingest/__tests__/*.test-d.ts'],
+            tsconfig: 'src/ingest/__tests__/tsconfig.typecheck.json',
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
           name: 'tools',
           include: process.env.C123_GATES_STUBS === '1' ? [...TOOLS, ...STUBS] : TOOLS,
           exclude: SKIP_LINUX_ONLY ? [...EXCLUDE, ...LINUX_ONLY] : EXCLUDE,
