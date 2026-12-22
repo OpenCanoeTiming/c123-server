@@ -1151,7 +1151,12 @@ action, and penalty corrections never touch it. A Phase's results changed when a
     with no start (`DERIVATIONS.md` §4.1); the generation's recorded start, if any, is kept.
 - **No-results:**
   - `not-started | at-start → dns`;
-  - `on-course → dnf | dsq | dsq-r | dqb | cap | ral | other`.
+  - `on-course → dnf | dsq | dsq-r | dqb | cap | ral | other`;
+  - `not-started → cap`, `on-course → dns` and `finished → dns | dnf`, when a result row of the
+    same generation states the mark: the operator types a mark the on-course stream does not show
+    (recorded: `CAP` on a competitor unstaged before any start; `DNS` typed on a competitor on
+    course, then withdrawn; a time replaced by `DNS` in a Kayak Cross time trial and by `DNF` in
+    slalom). The row's time, if any, is retained as §2.6 says.
 - **Left without a finish** (§2.6; never a Cross heat):
   - `on-course → left-without-finish`, when the Attempt leaves upstream's on-course list with a
     start and no finish standing at the leave;
@@ -1164,10 +1169,6 @@ action, and penalty corrections never touch it. A Phase's results changed when a
     start correction (§2.6) is no transition of its own: the listing's status is this section's.
 - **Post-finish decisions and corrections:**
   - `finished → non-ranked | dsq | dsq-r | dqb | ral | other`;
-  - `finished → dns`, when a result row of the same generation states DNS for an Attempt it had
-    stated a time for: the operator replaces a recorded time by the mark (recorded in a Kayak Cross
-    time trial, where placeholder times are overwritten). The row's time, if any, is retained as
-    §2.6 says;
   - any no-result status `→ finished`, when a mark is withdrawn.
 - **Retraction and contradiction** (`DECISIONS/ADR-015`):
   - `finished → on-course`, on a contradicted finish (§2.6; §4 INV-2d);
