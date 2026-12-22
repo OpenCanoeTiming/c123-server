@@ -1,4 +1,4 @@
-// #283 row 5: a recorded Events table whose SubTitle is empty (<SubTitle />), for the "recorded excerpts" vector.
+// A recorded Events table whose SubTitle is empty (<SubTitle />), for the "recorded excerpts" vector.
 // No committed fixture carries this (fixtures/xml.ts's three documents all have a non-empty SubTitle). Cut verbatim
 // from 2026-04-19-jarni-ne-odp, chunk 001-1128-setup.jsonl, the snapshot at ts=25 (first XmlSnapshot of the
 // recording): the <Events> element as recorded, with the embedded <ReportImageLeft> report logo (base64, irrelevant

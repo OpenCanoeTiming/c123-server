@@ -16,7 +16,7 @@ import type { GivenElement } from './port.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 
-/** The six `live-ingest` vectors live-mini-server runs (CONFORMANCE-VECTORS §1, round 14). Named, not counted. */
+/** The six `live-ingest` vectors live-mini-server runs (CONFORMANCE-VECTORS §1). Named, not counted. */
 const LIVE_INGEST = [
   'live-explicit-not-yet-resets-field',
   'live-bare-value-wrapped-as-bridge',
@@ -26,7 +26,7 @@ const LIVE_INGEST = [
   'live-classification-rows-replaced-whole',
 ];
 
-describe('vector count and ids (issue #200 rows 1, 2)', () => {
+describe('vector count and ids', () => {
   it('vector count and ids: the JSON, CONFORMANCE-VECTORS §1 and the server set agree (122 total, 116 server)', () => {
     const all = loadVectors();
     const doc = readFileSync(resolve(root, 'docs/arch/CONFORMANCE-VECTORS.md'), 'utf8');
@@ -92,7 +92,7 @@ describe('vector count and ids (issue #200 rows 1, 2)', () => {
     for (const v of serverVectors()) expect(() => assertClosedKeys(v), v.id).not.toThrow();
   });
 
-  it('row 15 vacuity: every expect and every expectSequence step holds a key other than note (review O4)', () => {
+  it('vacuity: every expect and every expectSequence step holds a key other than note', () => {
     const real = (e: Record<string, unknown>) => Object.keys(e).some((k) => k !== 'note');
     for (const v of serverVectors()) {
       expect(real(v.expect), `${v.id}: expect`).toBe(true);
@@ -106,7 +106,7 @@ describe('vector count and ids (issue #200 rows 1, 2)', () => {
       expect(src, f).not.toMatch(/\.(skip|todo|only|skipIf|runIf)\b|\b(xit|xdescribe|fit|fdescribe)\(/);
     }
     // the only selection is the live-ingest tag, in one named function
-    // The wiring that a child run cannot tell apart while every id is still listed (review O1, edit 4): the ledger
+    // The wiring that a child run cannot tell apart while every id is still listed: the ledger
     // must be the file's, not derived from the vectors. The child runs in suite-runs.test.ts cover the rest.
     const wiring = readFileSync(resolve(here, 'vectors.test.ts'), 'utf8');
     expect(wiring).toContain('vectors: serverVectors(),');
@@ -116,7 +116,7 @@ describe('vector count and ids (issue #200 rows 1, 2)', () => {
   });
 });
 
-describe('expected-red ledger and modes (issue #200 rows 3, 4, 5)', () => {
+describe('expected-red ledger and modes', () => {
   it('expected-red lists only real ids: every listed id is a server vector, no duplicates', () => {
     const listed = loadExpectedRed();
     const real = new Set(serverVectors().map((v) => v.id));
@@ -125,17 +125,14 @@ describe('expected-red ledger and modes (issue #200 rows 3, 4, 5)', () => {
     for (const id of LIVE_INGEST) expect(listed).not.toContain(id);
   });
 
-  it('expected-red after #271 (M2 P3c): the two category standing vectors left with #271\'s core change (CONTRACTS §5 step 4); with #382\'s three gone the ledger is empty', () => {
-    // The ratchet: ids leave as core issues land. #203 took the merge vectors, #205 the standing-assembly ones, #211 the five `check-*` workflow vectors.
-    // Round C part 2 changed one vector's expected outcome by the maintainer's decision of 2026-11-11 and added three that assert the same rule;
-    // the core follows in the M2 server batch (the fourth new vector, the empty table, passes today).
-    // Round C part 4 changed one standing vector and added one, and moved the absent-row vectors to the removal and added one, by the maintainer's decisions of 2026-11-12.
-    // #365 (M2 P3a part 2 of 3) lands the removal in the core: the five absent-XML-row vectors leave the ledger, the two standing-age-category ones are P3c's.
+  it('expected-red is empty: the two category standing vectors left with the category numbering (CONTRACTS §5 step 4) and the three Phase-removal ones with the removal', () => {
+    // The ratchet: ids leave the ledger as the core behaviour they need lands: the merge vectors, the standing-assembly ones, the five `check-*` workflow
+    // vectors, then the removal of Attempts absent from the XML (the maintainer's decision of 2026-11-12), the Cross time-trial leave (a leave of a Kayak
+    // Cross time trial is slalom's, decision of 2026-11-16), the Phase removal when it leaves the schedule (the fourth vector, an empty schedule, passes on a
+    // core that removes nothing) and the category numbering (§5 step 4): the two standing-age-category vectors.
     const nonMerge = serverVectors().filter((v) => !Array.isArray(v.given)).map((v) => v.id);
     expect(nonMerge.filter((id) => id.startsWith('check-')).length).toBe(5);
-    // M2 P3c (maintainer, 2026-11-16): a Kayak Cross time-trial leave is slalom's (three vectors), and a Phase that leaves the schedule is removed
-    // (three vectors; the fourth, an empty schedule, passes on a core that removes nothing). #305 lands the time-trial leave, #382 the Phase removal:
-    // their three each leave the ledger. #271 lands the category numbering (§5 step 4): the two standing-age-category vectors leave it too.
+    // Every vector of those changes now passes, so nothing is listed.
     expect(loadExpectedRed()).toEqual([]);
   });
 
@@ -158,7 +155,7 @@ describe('expected-red ledger and modes (issue #200 rows 3, 4, 5)', () => {
   });
 });
 
-describe('harness can fail (issue #200 row 15)', () => {
+describe('harness can fail', () => {
   it('a wrong port fails every vector: each server vector raises a wrong-answer mismatch, none passes vacuously', () => {
     const port = wrongPort();
     const passed: string[] = [];
@@ -192,8 +189,8 @@ describe('harness can fail (issue #200 row 15)', () => {
   });
 });
 
-describe('core-adapter contract (issue #200 row 13, "Seam")', () => {
-  it('the gate checks (#211), the Standing assembly (#205) and createMergePort (#203) are all wired to src/core: none throws CoreMissing', () => {
+describe('core-adapter contract ("Seam")', () => {
+  it('the gate checks, the Standing assembly and createMergePort are all wired to src/core: none throws CoreMissing', () => {
     expect(() => corePort.assembleStanding({ entries: [] }, { kind: 'phase', phaseId: 'p' })).not.toThrow();
     expect(() => corePort.gateStatus({ checks: [], flags: [], presented: {} })).not.toThrow(CoreMissing);
   });

@@ -15,7 +15,7 @@ const schedule = (races: Array<{ id: string; status?: number | string; order?: n
   '</Schedule></Canoe123>';
 
 /**
- * Class context for a TCP Schedule (#287; DERIVATIONS §2.1, CONTRACTS §2.4): a TCP Schedule states no class, so pairing needs the classes an earlier
+ * Class context for a TCP Schedule (DERIVATIONS §2.1, CONTRACTS §2.4): a TCP Schedule states no class, so pairing needs the classes an earlier
  * XML snapshot taught the context tracker. This builds that ctx the way the drivers do: a snapshot of Schedule rows (ClassId K1M, DisId = the id's token,
  * StartTime = the id's day in September), `learn`ed, then the tracker's ctx for the TCP message.
  */
@@ -87,7 +87,7 @@ describe('§2.1 Phase identity and structure', () => {
     const sib: Record<string, string> = { BR1: 'BR2', BR2: 'BR1', HT1: 'HT2', HT2: 'HT1', EL1: 'EL2', EL2: 'EL1', TR1: 'TR2', TR2: 'TR1', SR1: 'SR2', SR2: 'SR1', SUF: 'BR2' };
     const races = [{ id }];
     if (sib[tok as string]) races.push({ id: `K1M_${sib[tok as string]}_19` });
-    // #287: the Schedule states no class; the classes come from the snapshot the tracker learned (the test's pairing intent is unchanged)
+    // the Schedule states no class; the classes come from the snapshot the tracker learned (the test's pairing intent is unchanged)
     const els = parseTcp(schedule(races), learnedCtx(races.map((r) => r.id)));
     expect(ph(els, 'stage', id)).toMatchObject({ value: stage, confidence: 'authoritative' });
     expect(ph(els, 'kind', id)?.value).toBe(kind);
@@ -104,7 +104,7 @@ describe('§2.1 Phase identity and structure', () => {
   });
   it('§2.1 several first runs exist: the sibling is the one with the same schedule date (K1M_BR2_19 pairs with K1M_BR1_19, not K1M_BR1_20)', () => {
     const day = (id: string): string => (id.endsWith('_20') ? '2026-09-20' : '2026-09-19');
-    const els = parseTcp(schedule([{ id: 'K1M_BR1_20' }, { id: 'K1M_BR1_19' }, { id: 'K1M_BR2_19' }]), learnedCtx(['K1M_BR1_20', 'K1M_BR1_19', 'K1M_BR2_19'], day)); // classes and dates learned from a snapshot (#287)
+    const els = parseTcp(schedule([{ id: 'K1M_BR1_20' }, { id: 'K1M_BR1_19' }, { id: 'K1M_BR2_19' }]), learnedCtx(['K1M_BR1_20', 'K1M_BR1_19', 'K1M_BR2_19'], day)); // classes and dates learned from a snapshot
     expect((ph(els, 'pair', 'K1M_BR2_19')?.value as El).siblingPhaseId).toBe('K1M_BR1_19');
   });
   it('§2.1 date is the date part of XML.Schedule.StartTime (2026-09-19T11:04:20+02:00), source xml, authoritative', () => {

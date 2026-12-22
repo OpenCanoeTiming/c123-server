@@ -1,6 +1,6 @@
 /**
- * The bridge's push descriptors (#492; CONTRACTS §8.3): what one on-site unit asks the live tier to change, one resource each. Nothing here is sent;
- * the sender (#493) keeps one current state per `key`.
+ * The bridge's push descriptors (CONTRACTS §8.3): what one on-site unit asks the live tier to change, one resource each. Nothing here is sent;
+ * the sender (the delivery) keeps one current state per `key`.
  */
 import type {
   AttemptPut,

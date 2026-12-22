@@ -1,7 +1,7 @@
 /**
- * #531: after a re-baseline (CONTRACTS §4 step 4, §8.3) an Attempt change that waits in a slot queued before the whole-Phase replace must not
+ * After a re-baseline (CONTRACTS §4 step 4, §8.3) an Attempt change that waits in a slot queued before the whole-Phase replace must not
  * leave before it and be overwritten by it. Evidence: recording `jarni-so-odp` with a re-baseline of `C1M_BR2_18`, where live kept
- * `C1M_BR2_18:10 courseOrder 2` while the on-site server held 1 (found by `check:live`); the sequence below is the issue's reproduction.
+ * `C1M_BR2_18:10 courseOrder 2` while the on-site server held 1 (found by `check:live`); the sequence below reproduces it.
  */
 import { describe, expect, it } from 'vitest';
 import { fakeClock, type FakeClock } from '../../ingest/__tests__/xml-reader-harness.js';
@@ -75,7 +75,7 @@ const replace = (rows: J[]): PushDescriptor =>
 const other: PushDescriptor =
   { key: 'oncourse', method: 'PUT', path: '/ingest/v2/oncourse', body: { attemptIds: [], featuredByUpstream: null } } as PushDescriptor;
 
-describe('#531 an Attempt change queued before a whole-Phase replace is not overwritten by it', () => {
+describe('an Attempt change queued before a whole-Phase replace is not overwritten by it', () => {
   it('the issue sequence: live ends at the on-site value, courseOrder 1', async () => {
     const clock = fakeClock();
     const live = fakeLive(clock);

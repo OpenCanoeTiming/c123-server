@@ -1,6 +1,6 @@
 /**
- * The bridge as the on-site process runs it (#494; DERIVATIONS §5 `live`, §11.9; CONTRACTS §2.8): one delivery (#493) for the current event's
- * enabled entry, fed by the mapper (#492). Without an enabled entry there is no delivery: `not-configured`, nothing waits, nothing leaves.
+ * The bridge as the on-site process runs it (DERIVATIONS §5 `live`, §11.9; CONTRACTS §2.8): one delivery for the current event's
+ * enabled entry, fed by the mapper. Without an enabled entry there is no delivery: `not-configured`, nothing waits, nothing leaves.
  *
  * - `reset` is the event change: the delivery of the previous event stops at once with everything it held, and one for the new event's own entry
  *   starts with the whole state of the core;

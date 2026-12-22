@@ -4,7 +4,7 @@ import { TCP } from './fixtures/tcp.js';
 import { CLS } from '../../core/__tests__/fixtures/classification-excerpts.js';
 import { ctx, type El } from './helpers.js';
 
-// #335 (reopened 2026-11-15; maintainer's decision, PR #363). CONTRACTS §1.3 + DERIVATIONS §0.1 / §4.10: a classification row's bib (XER, SLER, WWER) is
+// Maintainer's decision (2026-11-15). CONTRACTS §1.3 + DERIVATIONS §0.1 / §4.10: a classification row's bib (XER, SLER, WWER) is
 // relayed as Canoe123 writes it, trimmed, the inner whitespace collapsed to one space ("t   13" -> "t 13"). An Attempt row's bib is trimmed only.
 // Recorded text: TCP.resultsXer (cp3-cross WX1_XER_26 013 ts=28146) and the MX1_XER_26 XML excerpt CLS[4] (cp3-cross 011-0958 ts=1642220, rows "t    7", "t   13" ...);
 // only the Bib text is edited, as the test names say. Expected values are the rule's, never read from the parser.

@@ -4,7 +4,7 @@ import { TCP } from './fixtures/tcp.js';
 import { ctx, type El } from './helpers.js';
 
 // DERIVATIONS §5: what the wire provides for SourceStatus. ASSUMED element: { sourceStatus: { tcp: { upstreamInstance?, timingClockOffsetSeconds? } }, observedAt }.
-// Connection state, live state and xml.lastRewriteDetectedAt are not on the TCP wire (I/O, #202/#210): recorded in the result file.
+// Connection state, live state and xml.lastRewriteDetectedAt are not on the TCP wire (I/O: the XML reader and the on-site process): recorded in the result file.
 const ss = (els: unknown): El | undefined => (els as El[]).find((e) => e.sourceStatus)?.sourceStatus?.tcp;
 describe('§5 SourceStatus', () => {
   it.each([

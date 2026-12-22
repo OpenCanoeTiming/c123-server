@@ -3,14 +3,14 @@ import { parseTcp, parseXmlSnapshot } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, xmlFixture, obsOf, rowOf } from './helpers.js';
 
-// #247 (DERIVATIONS §0.2): `eventTime = Phase.date + time of day + the venue's IANA zone`, never a fixed offset. Recorded lines (nkz-19so, fixtures/tcp.ts and
+// DERIVATIONS §0.2: `eventTime = Phase.date + time of day + the venue's IANA zone`, never a fixed offset. Recorded lines (nkz-19so, fixtures/tcp.ts and
 // fixtures/xml.ts) with the Phase's date on each switch day of 2026 (2026-03-29 spring, 2026-10-25 autumn). The recorded times of day (9:55, 11:11) lie after
 // the switch hour on both days, so the offsets that §0.2 fixes are +02:00 on the spring day and +01:00 on the autumn day; a fixed +02:00 passes the first only.
 // The repeated autumn hour is not exercised here: its rule has its own unit tests (event-time.test.ts).
 
 const utc = (iso: string): number => Date.parse(iso);
 
-describe('#247 §0.2 on switch days, recorded lines', () => {
+describe('§0.2 on switch days, recorded lines', () => {
   const finished = (date: string) => parseTcp(TCP.onCourseFinished, ctx({ phaseDates: { K1M_BR1_19: date } }));
 
   it('TCP OnCourse (dtStart 9:54:18.070, dtFinish 9:55:46.920), Phase date 2026-03-29: +02:00, the status eventTime and the onCourse instants', () => {

@@ -1,7 +1,7 @@
 /**
- * #496: the Course push carries `layout`, `slots` and `captions`, each while the on-site core presents it `known` and left out otherwise
+ * The Course push carries `layout`, `slots` and `captions`, each while the on-site core presents it `known` and left out otherwise
  * (CONTRACTS §8.3, "A Course is results data, and the venue sends it whole"; R-34, R-37). The event resource is not the bridge's (R-33):
- * `event.changed` pushes nothing. Real units through the on-site harness, on the recorded data set of src/onsite/__tests__ as #492 does;
+ * `event.changed` pushes nothing. Real units through the on-site harness, on the recorded data set of src/onsite/__tests__ as mapper.test.ts does;
  * the derived case is the recorded RaceConfig of the odp recording received again after the snapshot that binds its course.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import type { UnitListener } from '../../onsite/context.js';
 import { mapUnit } from '../mapper.js';
 import type { CoreView, PushDescriptor } from '../types.js';
 
-/** The unit listeners of every process a test boots (#536: each process has its own; `OnsiteOptions.unitListeners`). */
+/** The unit listeners of every process a test boots (each process has its own; `OnsiteOptions.unitListeners`). */
 const listeners: UnitListener[] = [];
 const boot = (o: BootOptions): ReturnType<typeof bootEnv> => bootEnv({ ...o, unitListeners: [...listeners] });
 
@@ -41,7 +41,7 @@ async function odp(): Promise<{ env: Env; seen: Seen[] }> {
   return { env, seen };
 }
 
-describe('#496 the Course push carries layout, slots and captions while known (C §8.3, R-34)', () => {
+describe('the Course push carries layout, slots and captions while known (C §8.3, R-34)', () => {
   it('odp: courses 1 and 2 are pushed with the layout and slots the core presents known, and without a captions key while captions are not-yet', async () => {
     const { seen } = await odp();
     const core = seen.at(-1)!.core;
@@ -71,7 +71,7 @@ describe('#496 the Course push carries layout, slots and captions while known (C
   });
 });
 
-describe('#496 the event resource is not the bridge\'s (C §8.3, R-33)', () => {
+describe('the event resource is not the bridge\'s (C §8.3, R-33)', () => {
   it('odp: renaming the current event in the admin UI emits event.changed and yields no push', async () => {
     const { env, seen } = await odp();
     const at = seen.length;

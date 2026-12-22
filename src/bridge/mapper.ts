@@ -1,5 +1,5 @@
 /**
- * The bridge mapper (#492; CONTRACTS §8.3): the stamped messages of one on-site unit and a read-only view of the core in, the live pushes they
+ * The bridge mapper (CONTRACTS §8.3): the stamped messages of one on-site unit and a read-only view of the core in, the live pushes they
  * ask for out. Pure: no I/O, no clock. Whole resources (Class, Course, Phase, Entry) are read from the core as it presents them now; an Attempt
  * push carries exactly the fields of its message, envelopes as they are, so an explicit `not-yet` reaches live as the reset it is.
  */
@@ -122,8 +122,8 @@ function entryPut(e: Partial<EntryView>): EntryPut | undefined {
 
 /**
  * A pending push a later descriptor makes void: a Phase `DELETE` drops every push of that Phase's Attempts (§8.3), their whole-Phase replace,
- * and its classification rows, which the `DELETE` removes on live too (#493). A whole-Phase replace drops every pending push of that Phase's
- * Attempts: it replaces every Attempt of the Phase with the state the core presents now, so it already carries their content (#531).
+ * and its classification rows, which the `DELETE` removes on live too. A whole-Phase replace drops every pending push of that Phase's
+ * Attempts: it replaces every Attempt of the Phase with the state the core presents now, so it already carries their content.
  */
 export function drops(pendingKey: PushKey, by: PushDescriptor): boolean {
   if (by.method === 'PUT' && by.key.startsWith('phase-attempts:'))

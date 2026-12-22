@@ -65,7 +65,7 @@ export const newRecorder = (): Recorder => ({ contexts: [], units: [], appliedAt
 const WRONG = '__wrong__';
 
 /**
- * A port that answers every question wrongly and distinguishably (row 15). Reads of any field give
+ * A port that answers every question wrongly and distinguishably. Reads of any field give
  * an envelope no vector expects; lists contain one bogus element; counts are never 0 or 1.
  */
 export function wrongPort(): ConformancePort {

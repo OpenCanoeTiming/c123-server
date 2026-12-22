@@ -3,7 +3,7 @@ import { parseTcp, parseXmlSnapshot } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, xmlFixture, obsOf, rowOf, instant, withAttr, type El } from './helpers.js';
 
-// DERIVATIONS §4.11, §4.12: what the parser SUPPLIES. Deciding a generation, a retraction, a contradiction or a stale mark is the core's (#203).
+// DERIVATIONS §4.11, §4.12: what the parser SUPPLIES. Deciding a generation, a retraction, a contradiction or a stale mark is the core's.
 // keeps the header and the closing tags: only whole <Row> elements are dropped
 const keepRow = (msg: string, needle: string): string => msg.replace(/<Row [\s\S]*?<\/Row>/g, (r) => (r.includes(needle) ? r : ''));
 
@@ -84,7 +84,7 @@ describe('§4.12 retraction and contradiction inputs', () => {
   });
 });
 
-describe('round 26 G11 (#278): an empty Total of a second-run row is pairTotal null, as an empty Rank is placement null (DERIVATIONS §4.7, §4.12; ne-odp C1M_BR2_19:64, 11:40:07.366Z)', () => {
+describe('an empty Total of a second-run row is pairTotal null, as an empty Rank is placement null (DERIVATIONS §4.7, §4.12; ne-odp C1M_BR2_19:64, 11:40:07.366Z)', () => {
   it('§4.12 second-run TCP row with Time, Total, Rank and RankOrder empty (synthetic from bib 108): the row carries pairTotal: null and placement: null as keys', () => {
     let m = keepRow(TCP.resultsBr2, 'Id="9047.K1M"');
     if (!m.includes('Id="9047.K1M"')) throw new Error('fixture row missing');

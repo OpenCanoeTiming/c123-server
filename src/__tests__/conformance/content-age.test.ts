@@ -1,5 +1,5 @@
 /**
- * Harness: content age resolved before applyUnit (CONFORMANCE-VECTORS §1 "Content age"; #253 row 18).
+ * Harness: content age resolved before applyUnit (CONFORMANCE-VECTORS §1 "Content age").
  * No core involved: a scripted port records the units the harness hands over.
  */
 import { describe, it, expect } from 'vitest';
@@ -22,7 +22,7 @@ function run(given: El[], context: El = {}, extra: Partial<Vector> = {}): GivenE
   return rec.units;
 }
 
-describe('harness content age (CONFORMANCE-VECTORS §1 "Content age", round 18)', () => {
+describe('harness content age (CONFORMANCE-VECTORS §1 "Content age")', () => {
   it('rule keyless-event-stamped: a keyless xml-rewrite-detected gets changedAfter = observedAt minus the default 5 s before applyUnit', () => {
     const units = run([rewrite(1, '2026-09-15T10:41:02.000Z'), xmlObs(2, '2026-09-15T10:41:02.000Z')]);
     expect((units[0]![0] as El).changedAfter).toBe('2026-09-15T10:40:57.000Z');
@@ -148,7 +148,7 @@ describe('harness content age (CONFORMANCE-VECTORS §1 "Content age", round 18)'
   });
 });
 
-describe('vector inv2c-first-read-unknown-age-refused (CONTRACTS §4 INV-2c, INV-7: a first read, of unknown age, retracts nothing a tcp observation states; #253 row 19)', () => {
+describe('vector inv2c-first-read-unknown-age-refused (CONTRACTS §4 INV-2c, INV-7: a first read, of unknown age, retracts nothing a tcp observation states)', () => {
   const v = loadVectors().find((x) => x.id === 'inv2c-first-read-unknown-age-refused');
   it('exists, is a server vector, and is in the ledger', () => {
     expect(v).toBeDefined();

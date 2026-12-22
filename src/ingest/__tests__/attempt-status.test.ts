@@ -46,7 +46,7 @@ describe('§4.1 status and result marks', () => {
     const base = TCP.resultsBr1Marks; // bib 64 and 68, IRM="DNS"
     it.each([
       ['DNS', 'dns'], ['DNF', 'dnf'], ['CAP', 'cap'], ['RAL', 'ral'], ['DSQ', 'dsq'], ['DSQ-R', 'dsq-r'], ['DQB', 'dqb'],
-    ])('§4.1 IRM=%s -> status %s and no outcome (round 20 code item 18: no-result is the core\'s presentation)', (irm, mark) => {
+    ])('§4.1 IRM=%s -> status %s and no outcome (no-result is the core\'s presentation)', (irm, mark) => {
       const els = parseTcp(base.replace(/IRM="DNS"/g, `IRM="${irm}"`), ctx());
       expect(rowOf(els, 'K1M_BR1_19', '64').outcome).toBeUndefined();
       expect(statusOf(els, 'K1M_BR1_19', '64')).toBe(mark);
@@ -60,7 +60,7 @@ describe('§4.1 status and result marks', () => {
       expect(statusOf(els, 'K1M_BR1_19', '64')).toBe('other');
       expect(rowOf(els, 'K1M_BR1_19', '64').outcome).toBeUndefined();
     });
-    it('§4.1 round 19 (code item 9): a row carrying a mark and a time emits the mark in status AND the time as outcome duration; no-result is the core\'s presentation (DNF on bib 55 which keeps Time="48.64")', () => {
+    it('§4.1: a row carrying a mark and a time emits the mark in status AND the time as outcome duration; no-result is the core\'s presentation (DNF on bib 55 which keeps Time="48.64")', () => {
       const msg = TCP.resultsBr1.replace('IRM=""', 'IRM="DNF"'); // bib 55 keeps Time="48.64" Rank="1"
       const r = rowOf(parseTcp(msg, ctx()), 'K1M_BR1_19', '55');
       expect(r.status).toBe('dnf');
@@ -88,7 +88,7 @@ describe('§4.1 status and result marks', () => {
     it('§4.1 on a second-run row a mark describes run 2 only; placement and pairTotal still come from the row (bib 108, IRM="DNF")', () => {
       const els = parseTcp(withAttr(TCP.resultsBr2, 'IRM', '', 'DNF'), ctx());
       const r = rowOf(els, 'K1M_BR2_19', '108');
-      expect(r.status).toBe('dnf'); // round 19 (code item 9): the mark in status, the row's time beside it
+      expect(r.status).toBe('dnf'); // the mark in status, the row's time beside it
       expect(r.outcome.kind).toBe('duration');
       expect(r.placement).toEqual({ rank: 20, order: 20 });
       expect(r.pairTotal).toBe(88.38);
@@ -96,7 +96,7 @@ describe('§4.1 status and result marks', () => {
   });
 
   describe('result marks, XML.Results.Status', () => {
-    it('§4.1 recorded <Status>DNS</Status> (K1M_BR2_19 bib 105) -> dns, no outcome (round 20 code item 18)', () => {
+    it('§4.1 recorded <Status>DNS</Status> (K1M_BR2_19 bib 105) -> dns, no outcome', () => {
       const els = parseXmlSnapshot(xmlFixture('slalom.xml'), ctx());
       expect(statusOf(els, 'K1M_BR2_19', '105')).toBe('dns');
       expect(rowOf(els, 'K1M_BR2_19', '105').outcome).toBeUndefined();

@@ -3,7 +3,7 @@ import { parseTcp, parseXmlSnapshot } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, xmlFixture, rowOf, obsOf, snapshotOf, unparseable, type El } from './helpers.js';
 
-// Row 19: every message type and XML table on a real excerpt (fixtures/tcp.ts provenance comment; fixtures/*.xml are verbatim
+// Every message type and XML table on a real excerpt (fixtures/tcp.ts provenance comment; fixtures/*.xml are verbatim
 // recorded elements wrapped in the recorded root). Names and clubs are as recorded (public results).
 // Expected values below were read by hand from the raw text in the fixtures.
 const noFailure = (els: unknown) => expect(unparseable(els as any)).toEqual([]);
@@ -22,7 +22,7 @@ describe('real TCP excerpts', () => {
   it('TVS nkz-19so: Odd_Bib 55 / Even_Bib 54 of K1M_BR1_19 parse', () => {
     noFailure(parseTcp(TCP.tvs, ctx()));
   });
-  it('RaceConfig nkz-19so per §2.3 (round 19): a course-refresh keyed by the 23-gate string; layout and sectorEndsAfterGate are absent (snapshot-only)', () => {
+  it('RaceConfig nkz-19so per §2.3: a course-refresh keyed by the 23-gate string; layout and sectorEndsAfterGate are absent (snapshot-only)', () => {
     const els = parseTcp(TCP.raceConfigSlalom, ctx()) as Array<Record<string, any>>;
     const r = els.map((e) => (e.gateString !== undefined ? e : Object.values(e).find((v: any) => v && typeof v === 'object' && v.gateString !== undefined))).find(Boolean) as Record<string, any>;
     expect(r.gateString).toHaveLength(23);
@@ -30,7 +30,7 @@ describe('real TCP excerpts', () => {
     expect(obsOf(els, 'layout')).toBeUndefined();
     expect(obsOf(els, 'sectorEndsAfterGate')).toBeUndefined();
   });
-  it('RaceConfig cp3-cross (round 19): DNNRNNNER with captions ST,1,2,3,4,5,6,RZ,7 in the course-refresh', () => {
+  it('RaceConfig cp3-cross: DNNRNNNER with captions ST,1,2,3,4,5,6,RZ,7 in the course-refresh', () => {
     const els = parseTcp(TCP.raceConfigCross, ctx({ boundCourseId: undefined })) as Array<Record<string, any>>;
     const r = els.map((e) => (e.gateString !== undefined ? e : Object.values(e).find((v: any) => v && typeof v === 'object' && v.gateString !== undefined))).find(Boolean) as Record<string, any>;
     expect(r.gateString).toBe('DNNRNNNER');
@@ -106,7 +106,7 @@ describe('real TCP excerpts', () => {
   });
   it('Results classification XER (cp3-cross): a snapshot of two ClassificationRows (§4.10), no Attempts', () => {
     const els = parseTcp(TCP.resultsXer, ctx()) as El[];
-    expect(els.some((e) => e.push === 'classification')).toBe(false); // round 18: the snapshot is the only carrier
+    expect(els.some((e) => e.push === 'classification')).toBe(false); // the snapshot is the only carrier
     const snaps = els.filter((e) => e.snapshot);
     expect(snaps.map((e) => e.snapshot.phaseId)).toEqual(['WX1_XER_26']);
     expect(snaps[0].snapshot.rows).toHaveLength(2);

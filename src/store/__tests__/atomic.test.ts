@@ -1,5 +1,5 @@
 /**
- * #535: the one atomic file write (CONTRACTS §2.10): a temporary file, then a rename over the target, one write of a file after another.
+ * The one atomic file write (CONTRACTS §2.10): a temporary file, then a rename over the target, one write of a file after another.
  * The module's own behaviour on the injected file system.
  */
 import { describe, expect, it } from 'vitest';

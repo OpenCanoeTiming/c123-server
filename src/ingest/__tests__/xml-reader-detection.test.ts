@@ -1,5 +1,5 @@
 /**
- * #203 round 19, reader (code item 11; DERIVATIONS §0.3; #255a, #255b, #255c). Harness: xml-reader-harness.ts, a fake Clock and fs, every test builds its own.
+ * The XML reader's detection (DERIVATIONS §0.3): when a read is stamped, a stuck file, a first invalid read. Harness: xml-reader-harness.ts, a fake Clock and fs, every test builds its own.
  */
 import { describe, it, expect } from 'vitest';
 import { createXmlReader } from '../xml-reader.js';
@@ -26,7 +26,7 @@ function setup(files: Record<string, FakeFile> = { [P]: file('slalom.xml', 1000)
 }
 const event = (u: El[]): El => u.find((e) => e.event === 'xml-rewrite-detected')!;
 
-describe('#255a observedAt is taken after the detecting stat returns (DERIVATIONS §0.3 "What the reader stamps")', () => {
+describe('observedAt is taken after the detecting stat returns (DERIVATIONS §0.3 "What the reader stamps")', () => {
   it('a stat with 1 s latency that sees the new signature: observedAt is the instant it returned, changedAfter the call time of the previous poll\'s stat; the write is before observedAt', async () => {
     const s = setup();
     const t0 = await s.first();
@@ -61,7 +61,7 @@ describe('#255a observedAt is taken after the detecting stat returns (DERIVATION
   });
 });
 
-describe('#255b a stuck file is re-read once per poll without counting a burst (DERIVATIONS §0.3 "Validation and the states")', () => {
+describe('a stuck file is re-read once per poll without counting a burst (DERIVATIONS §0.3 "Validation and the states")', () => {
   it('invalid as it stands for five polls: tornReads 4 and abandonedReads 1 from the one burst, failed polls drive the states, the reads continue one per poll', async () => {
     const s = setup({ [P]: { mtimeMs: 1000, size: 10, content: truncated(whole('slalom.xml')) } });
     const t0 = await s.first();
@@ -74,7 +74,7 @@ describe('#255b a stuck file is re-read once per poll without counting a burst (
   });
 });
 
-describe('#255c a first read invalid and then valid under one signature (DERIVATIONS §0.3 "changedAfter")', () => {
+describe('a first read invalid and then valid under one signature (DERIVATIONS §0.3 "changedAfter")', () => {
   it('changedAfter is null (key present): no other signature was seen', async () => {
     const s = setup({ [P]: { mtimeMs: 1000, size: 10, content: truncated(whole('slalom.xml')) } });
     const t0 = await s.first();

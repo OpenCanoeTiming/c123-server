@@ -1,5 +1,5 @@
 /**
- * #211 row 10 (tools project): the store over the real filesystem adapter (`createRealChecksFs` in src/adapters/real-io.ts,
+ * Tools project: the store over the real filesystem adapter (`createRealChecksFs` in src/adapters/real-io.ts,
  * the production seam beside `createRealXmlFs`) on a temp directory: restart round-trip, and a real child process killed
  * between the temporary file and the rename. No sleep pacing: the child announces the window on stdout and the test kills
  * on that line (a handshake); the test waits on the line and on the exit event, never on a duration.
@@ -48,7 +48,7 @@ function lineWaiter(stream: NodeJS.ReadableStream) {
   };
 }
 
-describe('checks store on the real filesystem (TEST-ARCHITECTURE §3.5; row 10)', () => {
+describe('checks store on the real filesystem (TEST-ARCHITECTURE §3.5)', () => {
   it('§3.5 restart round-trip on a real directory: written, a new store instance (and the same events elsewhere) read back equal', async () => {
     const base = mkdtempSync(join(tmpdir(), 'checks-'));
     try {

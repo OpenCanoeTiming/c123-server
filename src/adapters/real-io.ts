@@ -1,6 +1,6 @@
 /**
  * Real adapters for the injected seams of `src/ingest/` (kept out of it so the ingest purity rule stands):
- * the production `Clock` (TEST-ARCHITECTURE §5) and the `fs` the XML reader polls through (#202).
+ * the production `Clock` (TEST-ARCHITECTURE §5) and the `fs` the XML reader polls through.
  */
 import { mkdir, open, readFile, readdir, rename, stat, unlink } from 'node:fs/promises';
 import type { Clock, XmlFs } from '../ingest/xml-reader.js';
@@ -62,7 +62,7 @@ export function createRealXmlFs(): XmlFs {
 const RETRYABLE = new Set(['EPERM', 'EACCES', 'EBUSY']);
 
 /**
- * The checks store's filesystem (#211). `writeFile` syncs to disk before it resolves. `rename` replaces an existing
+ * The checks store's filesystem. `writeFile` syncs to disk before it resolves. `rename` replaces an existing
  * target in one step: POSIX rename(2) on Linux, MoveFileEx with REPLACE_EXISTING on win32 (what Node's rename uses);
  * on win32 a transient EPERM/EACCES/EBUSY (antivirus or indexer holding the target) is retried a few times.
  */

@@ -1,8 +1,8 @@
 /**
- * Fake filesystem and helpers for the #211 store tests (CONTRACTS §2.10, ADR-016, TEST-ARCHITECTURE §3.5, §5).
+ * Fake filesystem and helpers for the checks store tests (CONTRACTS §2.10, ADR-016, TEST-ARCHITECTURE §3.5, §5).
  * No shared state: every call builds fresh objects. No real clock: the store gets `{ now() }` and the fake never sleeps.
  *
- * ASSUMED INTERFACE (issue #211 names `src/store/checks.ts` and an injected filesystem "like the reader's", not the signatures):
+ * ASSUMED INTERFACE (the design names `src/store/checks.ts` and an injected filesystem "like the reader's", not the signatures):
  *   ChecksFs = {
  *     mkdir(dir): Promise<void>                        recursive, no error when it exists
  *     readFile(path): Promise<string>                  rejects with code 'ENOENT' when missing

@@ -3,7 +3,7 @@ import { parseTcp, parseXmlSnapshot } from '../index.js';
 import { TCP } from './fixtures/tcp.js';
 import { ctx, xmlFixture, rowOf, penalties } from './helpers.js';
 
-// #266 Q1 (DERIVATIONS §4.6(b), §4.11, §4.1): `*` is upstream's under-review flag, not a result mark: it sets no `status`, so a row carrying `*`
+// DERIVATIONS §4.6(b), §4.11, §4.1: `*` is upstream's under-review flag, not a result mark: it sets no `status`, so a row carrying `*`
 // and no time states no result and no `gates` vector. Recorded: jarni-so-odp K1W_BR2_18:16, an XML `*` row. Every test builds its row from the
 // recorded fixture row with one attribute changed (XML channel: slalom.xml K1M_BR2_19 bib 105, a blank-Gates `<Status>DNS</Status>` row;
 // TCP channel: resultsBr1Marks bib 64, `IRM="DNS"` with blank Gates).
@@ -21,7 +21,7 @@ const tcpWith = (irm: string, pp: string): string => {
 };
 const stated = (r: Record<string, unknown>): string[] => ['cells', 'gates', 'faults'].filter((k) => k in r);
 
-describe('#266 Q1: a row with * and no time states no cells (DERIVATIONS §4.6(b), §4.11)', () => {
+describe('a row with * and no time states no cells (DERIVATIONS §4.6(b), §4.11)', () => {
   it('§4.6(b) channel xml: a row with * and no time states no gates (jarni-so-odp K1W_BR2_18:16 shape)', () => {
     // precondition: the same row with a result mark (DNS) states the all-null vector, so the test would see a key if one were stated
     const control = rowOf(parseXmlSnapshot(xmlWith('DNS'), ctx()), PHASE, '105');

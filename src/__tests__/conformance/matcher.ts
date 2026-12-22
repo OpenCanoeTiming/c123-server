@@ -25,7 +25,7 @@ const show = (x: unknown): string => (x === undefined ? 'undefined (absent)' : J
 const VARIANT_CLOSED = new Set(['not-yet', 'unavailable']);
 
 /**
- * An expectation on a presented field envelope (CONFORMANCE-VECTORS §1, round 16). Keyed on the presented
+ * An expectation on a presented field envelope (CONFORMANCE-VECTORS §1). Keyed on the presented
  * envelope's `state`: a `not-yet` or `unavailable` envelope must equal the expectation whole (CONTRACTS §1.2:
  * `not-yet` carries no other key, `unavailable` only `reason`), so a stateless expectation is met only by `known`;
  * inside a `known` envelope the subset rule applies. An expectation stating an `Outcome` `value` states its `kind`.

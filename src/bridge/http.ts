@@ -1,5 +1,5 @@
 /**
- * The one place that builds a request to live (#493; CONTRACTS §8.1, §8.3): the base address, the `X-API-Key` that is the event's scope,
+ * The one place that builds a request to live (CONTRACTS §8.1, §8.3): the base address, the `X-API-Key` that is the event's scope,
  * a JSON body on a `PUT`. The `fetch` is injected.
  */
 import type { PushDescriptor } from './types.js';

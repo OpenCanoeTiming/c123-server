@@ -1,5 +1,5 @@
 /**
- * XML snapshot reader (#202; DERIVATIONS §0.3, §5; CONTRACTS INV-2c, INV-7).
+ * XML snapshot reader (DERIVATIONS §0.3, §5; CONTRACTS INV-2c, INV-7).
  * Polls the Canoe123 XML file by modification time and size (never `fs.watch`), validates each read, retries a torn
  * read, and emits one ingest unit per whole snapshot: `xml-rewrite-detected`, then `parseXmlSnapshot`'s elements.
  * Time and file access are injected (`Clock`, `XmlFs`); the real adapters live outside `src/ingest/`.
@@ -175,7 +175,7 @@ export function createXmlReader(opts: XmlReaderOptions): XmlReader {
     ];
     els.forEach((e, i) => unit.push({ ...e, ingestSeq: i + 1, observedAt: stamp }));
     opts.onUnit(unit);
-    if (my !== epoch) return false; // onUnit re-entered setPath/stop (#251)
+    if (my !== epoch) return false; // onUnit re-entered setPath/stop
     lastRewriteDetectedAt = stamp;
     return true;
   }

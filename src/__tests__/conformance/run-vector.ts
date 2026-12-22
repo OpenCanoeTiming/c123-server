@@ -258,7 +258,7 @@ function runStanding(v: Vector, port: ConformancePort): void {
 }
 
 /**
- * `gateStatus` (CONFORMANCE-VECTORS §1, round 16): exact over the presented gates. Every `attemptId:run:gate` of
+ * `gateStatus` (CONFORMANCE-VECTORS §1): exact over the presented gates. Every `attemptId:run:gate` of
  * `presented` (with the presented `run`) is asserted, `plain` where the vector lists none; a listed key outside that
  * domain is asserted as listed; an unlisted key outside it is not asserted.
  */

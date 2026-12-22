@@ -1,5 +1,5 @@
 /**
- * #558: what the tray and its notifier report goes through the log function the supervisor gives them (supervisor.log).
+ * What the tray and its notifier report goes through the log function the supervisor gives them (supervisor.log).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as childProcess from 'node:child_process';
@@ -18,7 +18,7 @@ vi.mock('systray2', () => ({
 import { NotificationManager } from '../NotificationManager.js';
 import { TrayManager } from '../TrayManager.js';
 
-describe('tray log (#558)', () => {
+describe('tray log', () => {
   let platform: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');

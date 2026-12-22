@@ -1,6 +1,6 @@
 /**
- * Child-vitest tests (project `tools`, issue #232 split): they run the real `vectors.test.ts`, and the ratchet
- * fixture, as separate vitest processes, so the real wiring is under test (review O1).
+ * Child-vitest tests (project `tools`, kept apart from the unit tests): they run the real `vectors.test.ts`, and the ratchet
+ * fixture, as separate vitest processes, so the real wiring is under test.
  */
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
@@ -35,7 +35,7 @@ function child(config: string, rootDir: string, strict: boolean): Run {
   return { exit: r.status, results };
 }
 
-describe('the real vectors.test.ts in a child vitest (issue #200 rows 1, 2, 5; review O1)', () => {
+describe('the real vectors.test.ts in a child vitest (strict mode, the ledger and the titles)', () => {
   const ids = serverVectors().map((v) => `vector ${v.id}`);
   const suite = (strict: boolean) => child(resolve(here, 'fixtures/suite-vitest.config.ts'), root, strict);
 
@@ -48,8 +48,8 @@ describe('the real vectors.test.ts in a child vitest (issue #200 rows 1, 2, 5; r
   }, 120_000);
 
   it('VECTORS_STRICT=1: exactly the 116 titles again, the ledger is ignored and empty: every vector reads passed, exit 0', () => {
-    // Strict mode shows the true state. The ledger is empty since M2 P3c: #305 took the three Cross time-trial leave vectors,
-    // #382 the three Phase-removal ones, #271 the two category standing vectors.
+    // Strict mode shows the true state. The ledger is empty: the three Cross time-trial leave vectors, the three Phase-removal ones
+    // and the two category standing vectors all pass.
     const listed = new Set(loadExpectedRed().map((id) => `vector ${id}`));
     expect(listed.size).toBe(0);
     const { exit, results } = suite(true);
@@ -60,7 +60,7 @@ describe('the real vectors.test.ts in a child vitest (issue #200 rows 1, 2, 5; r
   }, 120_000);
 });
 
-describe('the ledger ratchet in a fixture child vitest (issue #200 rows 4, 5)', () => {
+describe('the ledger ratchet in a fixture child vitest (listed ids run as expected failures)', () => {
   const runFixture = (strict: boolean) => {
     const { exit, results } = child(resolve(here, 'fixtures/ratchet-vitest.config.ts'), resolve(here, 'fixtures'), strict);
     return { exit, status: Object.fromEntries(results.map((r) => [r.title, r.status])) };

@@ -1,5 +1,5 @@
 /**
- * #558: the TCP source and the UDP discovery write their state through the log function they are given (the operator's file),
+ * The TCP source and the UDP discovery write their state through the log function they are given (the operator's file),
  * not through a module-global logger; and they write state, never one line per received message.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ const listen = async (onConn?: (s: net.Socket) => void): Promise<number> => {
   return (server.address() as net.AddressInfo).port;
 };
 
-describe('TcpSource log (#558)', () => {
+describe('TcpSource log', () => {
   it('a connect leaves "connected"; a lost connection leaves "disconnected" and the reconnect line', async () => {
     let conn: net.Socket | undefined;
     const port = await listen((s) => (conn = s));
@@ -84,7 +84,7 @@ describe('TcpSource log (#558)', () => {
   });
 });
 
-describe('UdpDiscovery log (#558)', () => {
+describe('UdpDiscovery log', () => {
   it('a reset with no host known logs nothing', async () => {
     const lines: string[] = [];
     discovery = new UdpDiscovery({ port: 20000 + Math.floor(Math.random() * 20000), timeout: 0, log: (l) => lines.push(l) });

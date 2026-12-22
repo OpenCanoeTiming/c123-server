@@ -61,7 +61,7 @@ describe('§3 Entry', () => {
     const m = en(parseXmlSnapshot(x, ctx()), 'members', 'T.K1MT')?.value as El[];
     expect(m.map((p) => p.familyName)).toEqual(['RIGHT']);
   });
-  it('§3 round 17 ruling 27: no per-member envelope: an absent ICFId is externalId null inside the known members value, and no members[0].externalId element exists', () => {
+  it('§3: no per-member envelope: an absent ICFId is externalId null inside the known members value, and no members[0].externalId element exists', () => {
     const x = mini(person('5.K1M', { cls: 'K1M' }));
     const els = parseXmlSnapshot(x, ctx());
     const o = en(els, 'members', '5.K1M');

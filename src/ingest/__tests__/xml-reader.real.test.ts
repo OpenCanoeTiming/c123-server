@@ -1,5 +1,5 @@
 /**
- * #202 row 12 (tools project): a real child process rewrites a real recorded XML non-atomically (truncate, then
+ * Tools project: a real child process rewrites a real recorded XML non-atomically (truncate, then
  * chunks) while the real reader, built on the real adapters (`createRealClock`, `createRealXmlFs`), polls fast.
  * No sleep pacing: the writer and the test wait on each other through a stdin/stdout handshake, and the test waits
  * on conditions (the reader having seen a torn file; the expected unit having arrived), never on a duration.

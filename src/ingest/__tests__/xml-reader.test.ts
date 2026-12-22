@@ -1,5 +1,5 @@
 /**
- * #202 XML reader. Interfaces assumed: see xml-reader-harness.ts. Rules: DERIVATIONS §0.3, §5; CONTRACTS §1.6, INV-2c, INV-7;
+ * XML reader. Interfaces assumed: see xml-reader-harness.ts. Rules: DERIVATIONS §0.3, §5; CONTRACTS §1.6, INV-2c, INV-7;
  * CONFORMANCE-VECTORS §1 (content age, ingest units).
  */
 import { describe, it, expect } from 'vitest';
@@ -139,7 +139,7 @@ describe('XML reader: validation and retry (DERIVATIONS §0.3)', () => {
     expect(s.units.length).toBe(0);
     expect(s.last()?.abandonedReads).toBe(1);
     expect(s.last()?.tornReads).toBe(4);
-    expect(s.last()?.state).toBe('reconnecting'); // round 18, §2.8: torn, stat unchanged since detection, is a failed poll
+    expect(s.last()?.state).toBe('reconnecting'); // §2.8: torn, stat unchanged since detection, is a failed poll
     await s.clock.advance(100); // no fifth read inside the same poll
     expect(s.f.readLog.length).toBe(4);
     // stat unchanged since the abandoned detection; the next poll still reads (file differs from last good read)
@@ -171,7 +171,7 @@ describe('XML reader: validation and retry (DERIVATIONS §0.3)', () => {
     expect(evA.observedAt).toBe(iso(detA)); // not the time the retry succeeded (detA + 200)
     expect(s.last()?.lastRewriteDetectedAt).toBe(iso(detA));
     expect(detA).toBeGreaterThanOrEqual(wroteA);
-    // INV-2c (round 18): content age is the event's changedAfter, never later than the write; and it is the previous
+    // INV-2c: content age is the event's changedAfter, never later than the write; and it is the previous
     // poll's stat, not a time derived from observedAt.
     expect(Date.parse(evA.changedAfter)).toBeLessThanOrEqual(wroteA);
     expect(Date.parse(evA.changedAfter)).toBeLessThan(detA);
@@ -190,7 +190,7 @@ describe('XML reader: validation and retry (DERIVATIONS §0.3)', () => {
     const evB = s.units[1]!.find((e) => e.event === 'xml-rewrite-detected')!;
     expect(evB.observedAt).toBe(iso(detB)); // the first detection, not the poll that finally read it
     expect(s.last()?.lastRewriteDetectedAt).toBe(iso(detB));
-    // INV-2c (round 18): changedAfter is not later than the write
+    // INV-2c: changedAfter is not later than the write
     expect(Date.parse(evB.changedAfter)).toBeLessThanOrEqual(wroteB);
     expect(Date.parse(evB.changedAfter)).toBeLessThan(detB);
     s.reader.stop();
@@ -339,8 +339,8 @@ describe('XML reader: stop (DERIVATIONS §0.3)', () => {
   });
 });
 
-describe('XML reader: review objections (PR #250)', () => {
-  it('O1 §0.3 baseline stat is taken after the successful read: a file that moved across the read gives no surplus unit of the same content (INV-2c, INV-7 guard)', async () => {
+describe('XML reader: polling, baseline stat and abandoned writes', () => {
+  it('§0.3 baseline stat is taken after the successful read: a file that moved across the read gives no surplus unit of the same content (INV-2c, INV-7 guard)', async () => {
     const s = setup();
     await started(s);
     s.units.length = 0;
@@ -358,7 +358,7 @@ describe('XML reader: review objections (PR #250)', () => {
     s.reader.stop();
   });
 
-  it('O2 §0.3 polls are anchored to polledAt + interval: a 1.5 s read does not stretch the gap between stats (INV-2c interval bound)', async () => {
+  it('§0.3 polls are anchored to polledAt + interval: a 1.5 s read does not stretch the gap between stats (INV-2c interval bound)', async () => {
     const s = setup();
     s.f.ctl.readMs = 1500;
     s.reader.start();
@@ -373,7 +373,7 @@ describe('XML reader: review objections (PR #250)', () => {
     s.reader.stop();
   });
 
-  it('O2 §0.3 the first read gets the moved-during-read check too: a file that moves during the first read gives one unit, the final content (INV-2c, INV-7 guard)', async () => {
+  it('§0.3 the first read gets the moved-during-read check too: a file that moves during the first read gives one unit, the final content (INV-2c, INV-7 guard)', async () => {
     const s = setup();
     s.f.duringNextRead(() => { s.f.files[P] = file('cross-untimed.xml', 3000); });
     s.reader.start();
@@ -386,7 +386,7 @@ describe('XML reader: review objections (PR #250)', () => {
     s.reader.stop();
   });
 
-  it('O3 §5 a different stat seen by a later poll restarts detection: an abandoned bad write does not stamp a later, different version', async () => {
+  it('§5 a different stat seen by a later poll restarts detection: an abandoned bad write does not stamp a later, different version', async () => {
     const s = setup();
     await started(s);
     s.units.length = 0;
@@ -403,13 +403,13 @@ describe('XML reader: review objections (PR #250)', () => {
     expect(ev.event).toBe('xml-rewrite-detected');
     expect(ev.observedAt).toBe(iso(det));
     expect(s.last()?.lastRewriteDetectedAt).toBe(iso(det));
-    expect(Date.parse(ev.changedAfter)).toBeLessThanOrEqual(wrote); // round 18: changedAfter, not observedAt - interval
+    expect(Date.parse(ev.changedAfter)).toBeLessThanOrEqual(wrote); // changedAfter, not observedAt - interval
     expect(Date.parse(ev.changedAfter)).toBeLessThan(det);
     for (const e of s.units[0]!) expect(e.observedAt).toBe(iso(det));
     s.reader.stop();
   });
 
-  it('O4 §0.3 a rejected read takes the same bounded retry as a torn one: one transient EBUSY, retried 200 ms later, no reconnecting', async () => {
+  it('§0.3 a rejected read takes the same bounded retry as a torn one: one transient EBUSY, retried 200 ms later, no reconnecting', async () => {
     const s = setup();
     s.f.rejectReads(1);
     s.reader.start();
@@ -418,7 +418,7 @@ describe('XML reader: review objections (PR #250)', () => {
     await s.clock.advance(1000);
     expect(s.f.readLog.map((r) => r.at)).toEqual([first, first + 200]);
     expect(s.units.length).toBe(1);
-    // round 18 (DERIVATIONS §5): begin() reports reconnecting until the first poll reports; after that, no failure
+    // DERIVATIONS §5: begin() reports reconnecting until the first poll reports; after that, no failure
     const firstConnected = s.statuses.findIndex((x) => x.state === 'connected');
     expect(firstConnected).toBeGreaterThanOrEqual(0);
     expect(s.statuses.slice(0, firstConnected).every((x) => x.state === 'reconnecting')).toBe(true);
@@ -426,7 +426,7 @@ describe('XML reader: review objections (PR #250)', () => {
     s.reader.stop();
   });
 
-  it('O4 §5 an abandoned rejected read is a failed poll that a successful stat does not clear: reconnecting, then unreachable at the 5th', async () => {
+  it('§5 an abandoned rejected read is a failed poll that a successful stat does not clear: reconnecting, then unreachable at the 5th', async () => {
     const s = setup();
     s.f.ctl.alwaysReject = Object.assign(new Error('EBUSY read'), { code: 'EBUSY' });
     s.reader.start();
@@ -469,8 +469,8 @@ async function withRejectionWatch(fn: () => Promise<void>): Promise<unknown[]> {
   return seen;
 }
 
-describe('XML reader: a throw inside a poll (review N1, DERIVATIONS §5: a source failure is a state, not an exit)', () => {
-  it('N1 §5 onUnit throws once: no unhandled rejection, the poll is failed (reconnecting), timers keep firing, the next poll redelivers the same content with the first detection stamp (INV-2c)', async () => {
+describe('XML reader: a throw inside a poll (DERIVATIONS §5: a source failure is a state, not an exit)', () => {
+  it('§5 onUnit throws once: no unhandled rejection, the poll is failed (reconnecting), timers keep firing, the next poll redelivers the same content with the first detection stamp (INV-2c)', async () => {
     let calls = 0;
     const s = setup({ deliver: () => { calls++; if (calls === 1) throw new Error('boom'); } });
     const seen = await withRejectionWatch(async () => {
@@ -497,7 +497,7 @@ describe('XML reader: a throw inside a poll (review N1, DERIVATIONS §5: a sourc
     s.reader.stop();
   });
 
-  it('N1 §5 onUnit always throws: unreachable after XML_UNREACHABLE_AFTER_FAILED_POLLS polls, reconnecting before, no crash', async () => {
+  it('§5 onUnit always throws: unreachable after XML_UNREACHABLE_AFTER_FAILED_POLLS polls, reconnecting before, no crash', async () => {
     const s = setup({ deliver: () => { throw new Error('boom'); } });
     const N = XML_UNREACHABLE_AFTER_FAILED_POLLS;
     const seen = await withRejectionWatch(async () => {
@@ -516,7 +516,7 @@ describe('XML reader: a throw inside a poll (review N1, DERIVATIONS §5: a sourc
     s.reader.stop();
   });
 
-  it('N1 §5 onStatus throws: no unhandled rejection, polling continues', async () => {
+  it('§5 onStatus throws: no unhandled rejection, polling continues', async () => {
     let armed = false;
     const s = setup({ files: {}, statusHook: () => { if (armed) throw new Error('boom'); } });
     const seen = await withRejectionWatch(async () => {

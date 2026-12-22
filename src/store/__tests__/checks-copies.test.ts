@@ -1,5 +1,5 @@
 /**
- * #210 row 10, review B3 (#273 N3): the checks store hands out copies, never its live state. Store level, so the wiring's own copying cannot hide it.
+ * The checks store hands out copies, never its live state. Store level, so the wiring's own copying cannot hide it.
  * Interfaces: checks-harness.ts.
  */
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ async function open() {
   return { fake, store };
 }
 
-describe('contract §2.10 durable state, #273 N3: the store hands out copies', () => {
+describe('contract §2.10 durable state: the store hands out copies', () => {
   it('list() returns arrays and records that mutating does not reach: neither the next list() nor the file', async () => {
     const { fake, store } = await open();
     await store.putCheck({ attemptId: A1, run: 1, gate: 8, valueAtCheck: 2, checkedBy: 'a' });

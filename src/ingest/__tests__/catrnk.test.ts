@@ -3,7 +3,7 @@ import { parseXmlSnapshot } from '../index.js';
 import { ctx, rowOf, xmlFixture, type El } from './helpers.js';
 import { xmlFile } from '../../core/__tests__/kit-271.js';
 
-// #271 N3, DERIVATIONS §10 item 53 (c), CONTRACTS §5 step 4: the parser carries the snapshot's category rank (`CatRnk`) of the rows of first-run and
+// DERIVATIONS §10 item 53 (c), CONTRACTS §5 step 4: the parser carries the snapshot's category rank (`CatRnk`) of the rows of first-run and
 // single-run races that state a `CatId`, and nothing from a second-run row (`CatRnk`, `TotalCatRnk`, `PrevCatRnk`) or a row with no `CatId`.
 // The row key the rank is carried under is the implementation's choice (no document names it); the tests compare rows built from the same
 // text with only the rank values changed: a rank is carried iff changing it changes the row, and then in exactly one leaf holding that number.
@@ -23,7 +23,7 @@ const diff = (a: El, b: El): Array<{ path: string; a: unknown; b: unknown }> => 
 const first = (catRnk: number, catId = 'ZM') => [{ id: '9047.K1M', bib: '108', catId, rnk: 20, catRnk, timeMs: 88380 }];
 const parse = (xml: string) => parseXmlSnapshot(xml, ctx());
 
-describe('#271 N3: the parser carries CatRnk (DERIVATIONS item 53 (c), CONTRACTS §5 step 4)', () => {
+describe('the parser carries CatRnk (DERIVATIONS item 53 (c), CONTRACTS §5 step 4)', () => {
   it('obligation item 53 (c): a first-run row with a CatId carries its CatRnk (6 vs 7 differ in exactly one leaf holding the number)', () => {
     const a = rowOf(parse(xmlFile(first(6))), 'K1M_BR1_19', '108');
     const b = rowOf(parse(xmlFile(first(7))), 'K1M_BR1_19', '108');

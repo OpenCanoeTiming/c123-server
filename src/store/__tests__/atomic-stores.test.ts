@@ -1,5 +1,5 @@
 /**
- * #535: every durable store writes through the one atomic-write module (CONTRACTS §2.10), and the small helpers are defined once.
+ * Every durable store writes through the one atomic-write module (CONTRACTS §2.10), and the small helpers are defined once.
  * A store that writes around the module (its own temporary file and rename) never calls the spy on `writeAtomic`.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -25,7 +25,7 @@ afterEach(disposeAll);
 const spy = vi.mocked(writeAtomic);
 const targets = (): string[] => spy.mock.calls.map((c) => c[1]);
 
-describe('#535: each store writes through writeAtomic', () => {
+describe('each store writes through writeAtomic', () => {
   it('the checks store', async () => {
     spy.mockClear();
     const f = fakeChecksFs();
@@ -75,7 +75,7 @@ describe('#535: each store writes through writeAtomic', () => {
   });
 });
 
-describe('#535: the small helpers are defined once in src/', () => {
+describe('the small helpers are defined once in src/', () => {
   const sources = (dir: string): string[] =>
     readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
