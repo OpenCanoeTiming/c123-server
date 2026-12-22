@@ -11,7 +11,7 @@ import { ctx, obsOf, withAttr, OBSERVED_AT, type El } from './helpers.js';
  * Channel: the XML snapshot (`Schedule.ClassId`, `DisId`, `StartTime`); on TCP the class comes from what the context tracker (`createContextTracker`,
  * as the recording drivers and the on-site server use it) has learned from earlier snapshots and messages.
  * ITEM 49 (a) (DERIVATIONS §10): a parser states a first run's `pair` with `siblingPhaseId: null`, always; the core derives the first run's sibling. So every first-run
- * expectation here is `null`, and the first-run pairing is asserted one tier up, in `src/core/__tests__/pairing-pipeline-287.test.ts` (parser, tracker, core).
+ * expectation here is `null`, and the first-run pairing is asserted one tier up, in `src/core/__tests__/pairing-pipeline.test.ts` (parser, tracker, core).
  * Every test builds its own snapshot; nothing is shared. A precondition assert in each test keeps it from passing vacuously.
  *
  */

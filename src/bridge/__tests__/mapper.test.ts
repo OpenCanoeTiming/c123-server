@@ -168,7 +168,7 @@ describe('whole resources as the core presents them (C L1789-L1792, L1809-L1813)
 
 describe('removals and the re-baseline (C L1740-L1742)', () => {
   const OTHER = 'C1M_BR1_18';
-  /** phase-removal-qph.test.ts's derived snapshot: the schedule names OTHER instead of the Phase, its results table dropped. */
+  /** phase-removal-schedule.test.ts's derived snapshot: the schedule names OTHER instead of the Phase, its results table dropped. */
   const removedXml = (ms: number): { observedAt: string; data: string } => {
     let d = ODP.xmlRec().data;
     d = d.replace(/(<Schedule>[\s\S]*?<RaceId>)C1M_BR2_18(<\/RaceId>[\s\S]*?<DisId>)BR2(<\/DisId>)/, `$1${OTHER}$2BR1$3`);

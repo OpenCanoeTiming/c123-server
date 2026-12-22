@@ -4,7 +4,7 @@ import { R19 } from './fixtures/round19-excerpts.js';
 import { CLS, type ClsRec } from './fixtures/classification-excerpts.js';
 import { attrOf, connected, coreWith, disconnected, instantOf, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
-// Row 13 (#203), tier 2: real excerpts through parseTcp / parseXmlSnapshot and createMergeCore, no adapter in between.
+// Tier 2: real excerpts through parseTcp / parseXmlSnapshot and createMergeCore, no adapter in between.
 // The excerpts are cut from the recordings (fixtures/real-excerpts.ts, provenance on top), stream order as recorded; units are frozen,
 // so a core that mutates parser output throws. Expected values are read from the recorded rows (attrOf), never from an implementation.
 // The recordings hold no connection records (TEST-ARCHITECTURE §9: the recorder does not yet write them): `tcp-connected` before the first
@@ -208,7 +208,7 @@ describe('jarni-ne-do: K1M_BR2_19 bib 22 across a TCP outage (CONTRACTS §4 INV-
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// #204 rows 4 to 8 and the round-20 cold start: real excerpts of every TCP record of a window (fixtures/leave-excerpts.ts, cut by script from the
+// The leave rule and the cold start: real excerpts of every TCP record of a window (fixtures/leave-excerpts.ts, cut by script from the
 // recordings), each fed through parseTcp in recorded order. The recordings hold no connection records (TEST-ARCHITECTURE §9): `tcp-connected`
 // precedes the first record of a window. The leave rule is DERIVATIONS §4.1 (4 s, "or more", evaluated at every ingested TCP message, a message
 // arriving the constant or more after the previous one ends a silence and nothing leaves). The expected in-set / status at each step is that
@@ -262,7 +262,7 @@ function replayAttempt(recs: readonly LeaveRec[], id: string, over: Record<strin
   });
 }
 
-describe('#204 row 4: cp3-cross 09:18:38Z, the 10.7 s TCP stall with the Cross heat WX1J_XS_26_JUN on course (DERIVATIONS §4.1 "Stated as one evaluation")', () => {
+describe('cp3-cross 09:18:38Z, the 10.7 s TCP stall with the Cross heat WX1J_XS_26_JUN on course (DERIVATIONS §4.1 "Stated as one evaluation")', () => {
   const recs = LEAVE.stall10;
   const heat = ['1', '4', '5', '8'].map((b) => `WX1J_XS_26_JUN:${b}`).sort();
 
@@ -291,7 +291,7 @@ describe('#204 row 4: cp3-cross 09:18:38Z, the 10.7 s TCP stall with the Cross h
   });
 });
 
-describe('#204 row 5: nkz-20ne 11:53:51Z, the 21.5 s TCP stall with an empty course (DERIVATIONS §4.1)', () => {
+describe('nkz-20ne 11:53:51Z, the 21.5 s TCP stall with an empty course (DERIVATIONS §4.1)', () => {
   const recs = LEAVE.stall21;
 
   it('the excerpt is what the test says: Total 0 at 11:53:51.872, then 21.53 s with no TCP message, then RaceConfig', () => {
@@ -324,7 +324,7 @@ describe('#204 row 5: nkz-20ne 11:53:51Z, the 21.5 s TCP stall with an empty cou
   });
 });
 
-describe('#204 row 6: the four real unstages of 3.04, 3.68, 3.86 and 4.29 s (DERIVATIONS §4.1 round 20: "A removal and a restage faster than the constant are not seen ... a slower one is a leave and a re-listing")', () => {
+describe('the four real unstages of 3.04, 3.68, 3.86 and 4.29 s (DERIVATIONS §4.1: "A removal and a restage faster than the constant are not seen ... a slower one is a leave and a re-listing")', () => {
   interface Gap { name: string; win: readonly LeaveRec[]; race: string; bib: string; seconds: number; leaves: boolean }
   const gaps: Gap[] = [
     { name: 'jarni-ne-do K1M_BR1_19:51 3.04 s', win: LEAVE.gap304, race: 'K1M_BR1_19', bib: '51', seconds: 3.04, leaves: false },
@@ -363,7 +363,7 @@ describe('#204 row 6: the four real unstages of 3.04, 3.68, 3.86 and 4.29 s (DER
   }
 });
 
-describe('#204 row 8 (per-unit assert against the raw stream, stated as such; the gate-2 checker #249 is not in): no result value is provisional:false in the windows of rows 4 to 6 unless the raw stream closed its run (CONTRACTS §1.2, P11)', () => {
+describe('(per-unit assert against the raw stream, stated as such): no result value is provisional:false in the windows of the three stalls and unstages above unless the raw stream closed its run (CONTRACTS §1.2, P11)', () => {
   const closed = (r: { data: string }): boolean => /Completed="Y"/.test(r.data) && /dtFinish="[^"]+"/.test(r.data);
   // rows 4 and 5 (stall10, stall21) are not here: no stream-derived result value is known in them (a Cross heat on course; an empty course), so they checked nothing
   const windows: Array<[string, readonly LeaveRec[]]> = [['gap304', LEAVE.gap304], ['gap368', LEAVE.gap368], ['gap386', LEAVE.gap386], ['gap429', LEAVE.gap429]];
@@ -390,7 +390,7 @@ describe('#204 row 8 (per-unit assert against the raw stream, stated as such; th
   }
 });
 
-describe('#204 B3 (design-round20 second pass; DERIVATIONS §4.4): cp3-cross WX1_XT_26:19, a staged listing with Completed="Y" and no start closes nothing', () => {
+describe('DERIVATIONS §4.4: cp3-cross WX1_XT_26:19, a staged listing with Completed="Y" and no start closes nothing', () => {
   const recs = LEAVE.gap368;
   const id = 'WX1_XT_26:19';
 
@@ -423,7 +423,7 @@ describe('#204 B3 (design-round20 second pass; DERIVATIONS §4.4): cp3-cross WX1
   });
 });
 
-describe('#204 B3 recorded effect and O2 (design-round20 second pass; #258 O2; DERIVATIONS §4.4): cp3-cross WX1_XT_26:19 over the whole run, no course bound', () => {
+describe('recorded effect of the closure (DERIVATIONS §4.4): cp3-cross WX1_XT_26:19 over the whole run, no course bound', () => {
   const recs = LEAVE.b3;
   const id = 'WX1_XT_26:19';
   const closing = recs.findIndex((r) => r.observedAt === '2026-04-26T07:37:55.676Z');
@@ -450,7 +450,7 @@ describe('#204 B3 recorded effect and O2 (design-round20 second pass; #258 O2; D
     expect(looked).toBeGreaterThan(5);
   });
 
-  it('real: the Completed Y with the finish closes the run (provisional false), and the change is pushed in that same step (#258 O2: the Attempt is marked dirty)', () => {
+  it('real: the Completed Y with the finish closes the run (provisional false), and the change is pushed in that same step (the Attempt is marked dirty)', () => {
     const core = coreWith([connected(recs[0]!.observedAt)]);
     for (const r of recs.slice(0, closing)) core.applyUnit(tcpUnit(r, raceDates(recs), { courses: {} }));
     const from = core.notifications().length;
@@ -461,7 +461,7 @@ describe('#204 B3 recorded effect and O2 (design-round20 second pass; #258 O2; D
   });
 });
 
-describe('#258 cold start (design-round20 "Cold start", code items 2, 3, 15; CONTRACTS §1.2, P11): before any snapshot binds the course', () => {
+describe('cold start (CONTRACTS §1.2, P11): before any snapshot binds the course', () => {
   it('real nkz-19so K1M_BR2_19:80, run 2 running since 09:28:59, the Results row at 09:30:05.265 (no Time, Rank 31, Total 91.42, Gates=""): the carried placement and pairTotal are provisional', () => {
     const recs = LEAVE.cold80;
     const row = recs.at(-1)!;
@@ -492,14 +492,14 @@ describe('#258 cold start (design-round20 "Cold start", code items 2, 3, 15; CON
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// #258 O1 / design-round20 CQ1, P12: the recorded Attempts at which a refused XML mark was presented through `outcome` (fixtures/nine-excerpts.ts,
+// P12: the recorded Attempts at which a refused XML mark was presented through `outcome` (fixtures/nine-excerpts.ts,
 // cut by script). P12 (TEST-ARCHITECTURE; CONTRACTS §2.6, §4 rule 2): `outcome.kind === 'no-result'` iff the presented `status` is a result mark
 // other than `non-ranked`, and then the same status. The expected relation is the contract's; the stream is the recorded one.
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
 import { NINE } from './fixtures/nine-excerpts.js';
 
-describe('#258 O1 recorded instances: P12 holds at every step of the stream around each (no-result is status\'s presentation)', () => {
+describe('recorded instances: P12 holds at every step of the stream around each (no-result is status\'s presentation)', () => {
   const MARKS = new Set(['dns', 'dnf', 'cap', 'ral', 'dsq', 'dsq-r', 'dqb', 'other']);
   for (const c of NINE) {
     it(`real ${c.recording} ${c.id} at ${c.at.slice(11, 23)}Z: the xml row states a mark, and at every step outcome no-result iff status is that mark`, () => {
@@ -528,7 +528,7 @@ describe('#258 O1 recorded instances: P12 holds at every step of the stream arou
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// #205 row 8 (tier 2): the Standing assembled from real cp3-cross streams. Expected values are read from the recorded text by regex (raw Rank, RankOrder,
+// Tier 2: the Standing assembled from real cp3-cross streams. Expected values are read from the recorded text by regex (raw Rank, RankOrder,
 // Rnk, RnkOrder, RecordType), never from the parser or the core. Publication steps are CONTRACTS section 5 step 1 and DERIVATIONS 4.10 applied to the
 // raw records: TCP replaces always; an xml snapshot replaces tcp-built rows when its content age (observedAt minus the 5 s poll) is later than the tcp
 // delivery; a Standing is pushed only when its serialised form changes; asOf is the observedAt of the snapshot that changed it.
@@ -564,7 +564,7 @@ const rec = (kind: 'tcp' | 'xml', time: string, race?: string): ClsRec => {
   return f;
 };
 
-describe('#205 row 8: cp3-cross XER hour, MX1_XER_26 and WX1J_XER_26_JUN: the published sequence of round 18 (DERIVATIONS 4.10; CONTRACTS 5 step 1; TEST-ARCHITECTURE property 15)', () => {
+describe('cp3-cross XER hour, MX1_XER_26 and WX1J_XER_26_JUN: the published sequence (DERIVATIONS 4.10; CONTRACTS 5 step 1; TEST-ARCHITECTURE property 15)', () => {
   const PUBLISHED: Record<string, string[]> = {
     MX1_XER_26: ['10:26:02.742', '10:26:13.728', '10:28:42.303'],
     WX1J_XER_26_JUN: ['10:26:05.202', '10:26:13.728', '10:29:24.174'],
@@ -639,7 +639,7 @@ describe('#205 row 8: cp3-cross XER hour, MX1_XER_26 and WX1J_XER_26_JUN: the pu
   }
 });
 
-describe('#205 row 8: cp3-cross finals: the Standing holds the recorded placements (CONTRACTS 5 steps 1-2; DERIVATIONS 4.7, 4.10; property 15)', () => {
+describe('cp3-cross finals: the Standing holds the recorded placements (CONTRACTS 5 steps 1-2; DERIVATIONS 4.7, 4.10; property 15)', () => {
   it('real cp3-cross WX1_XF_26 final: HeatNr 1 and 2 hold four bibs each, RankOrder runs 1..4 within each heat; the heat standings carry their own four, the phase standing all 8 sorted by (heat, order) (CONTRACTS 5 steps 1-2)', () => {
     const core = coreWith([connected(R19.xfStartList.observedAt), tcpUnit(R19.xfStartList, XF_DAY), tcpUnit(R19.xfFinal, XF_DAY)]);
     const recorded = [...R19.xfFinal.data.matchAll(/<Participant Bib="\s*(\d+)"[^>]*\/><Result [^>]*\bHeatNr="(\d+)"[^>]*\bRank="(\d*)" RankOrder="(\d*)"/g)].map((m) => ({ bib: m[1]!, heat: Number(m[2]), rank: Number(m[3]), order: Number(m[4]) }));

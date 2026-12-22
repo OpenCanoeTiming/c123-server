@@ -1,5 +1,5 @@
 /**
- * Builders shared by the #271 / #358 core tests: a hand-written XML snapshot of one slalom race as Canoe123 writes it (so the real parser
+ * Builders shared by the category-standing, category-check and classification core tests: a hand-written XML snapshot of one slalom race as Canoe123 writes it (so the real parser
  * states the rows, `CatId`, `CatRnk`), and the ingest of it through the reader's unit. No shared mutable state: every call builds fresh text.
  */
 import { at } from './kit.js';

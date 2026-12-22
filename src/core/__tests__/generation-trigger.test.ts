@@ -3,7 +3,7 @@ import { REC } from './fixtures/real-excerpts.js';
 import { R19, type Rec19 } from './fixtures/round19-excerpts.js';
 import { attrOf, connected, coreWith, derive, instantOf, left, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
-// Round 19 (#203), code items 1 and 2: the generation trigger (CONTRACTS §2.6; DERIVATIONS §4.11; ADR-013 Revision 4; TEST-ARCHITECTURE P10).
+// The generation trigger (CONTRACTS §2.6; DERIVATIONS §4.11; ADR-013 Revision 4; TEST-ARCHITECTURE P10).
 // `run` increments at an on-course listing with a start different from the recorded one, NO finish, and a RECORDED generation (a results-table
 // row with a time or a mark, attributed after the start, that stated something new); every other start change is a correction: no `run`, no
 // results-table value, no placement moves at the listing. Expected values are read off the recorded text (attrOf), never from the core.
@@ -212,7 +212,7 @@ describe('the one recorded re-run: nkz-19so C1M_BR1_19:7 (DERIVATIONS §4.11 cas
   });
 });
 
-describe('which marks record the generation (DERIVATIONS §4.11 "Recorded"; third pass C2; code item 1 markAtStart)', () => {
+describe('which marks record the generation (DERIVATIONS §4.11 "Recorded"; markAtStart)', () => {
   const A = 'K1M_BR2_19:54';
   const day = { K1M_BR2_19: '2026-09-19', K1M_BR1_19: '2026-09-19' };
   const corrected = (): Rec19 => derive(R19.m54Start, { observedAt: '2026-09-19T09:47:10.000Z', edit: (d) => d.replace('dtStart="11:46:59.980"', 'dtStart="11:46:58.980"') });
@@ -252,7 +252,7 @@ describe('which marks record the generation (DERIVATIONS §4.11 "Recorded"; thir
   });
 });
 
-describe('what records and what un-records (DERIVATIONS §4.11, second pass B2 and Q1)', () => {
+describe('what records and what un-records (DERIVATIONS §4.11)', () => {
   const A = 'C1M_BR2_18:56';
   const day = { C1M_BR2_18: '2026-04-18' };
   const newStartNoFinish = (observedAt: string): Rec19 =>
@@ -285,7 +285,7 @@ describe('what records and what un-records (DERIVATIONS §4.11, second pass B2 a
   });
 });
 
-describe('a correcting listing that carries the generation\'s finish restates the time even after Completed (DERIVATIONS §4.3, second pass B5; code item 1 observeStreamOutcome)', () => {
+describe('a correcting listing that carries the generation\'s finish restates the time even after Completed (DERIVATIONS §4.3; observeStreamOutcome)', () => {
   const A = 'C1M_BR2_18:56';
   const day = { C1M_BR2_18: '2026-04-18' };
   const finishAt = instantOf('2026-04-18', attrOf(R19.c4Finish.data, 'Result', 'dtFinish'), '+02:00');

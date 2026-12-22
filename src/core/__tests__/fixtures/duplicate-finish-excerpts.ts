@@ -1,4 +1,4 @@
-// Real records for the duplicate-finish pin (#340), cut BY SCRIPT from the c123-protocol-docs recordings, never typed: `data` is the recorded
+// Real records for the duplicate-finish pin, cut BY SCRIPT from the c123-protocol-docs recordings, never typed: `data` is the recorded
 // text verbatim (three whole TCP OnCourse messages of C1M_BR1_19; no XML, so no birth date is held). Names and clubs are as published.
 // `observedAt` = chunk _meta.startTime + ts. Provenance per key (recording, chunk, line in the chunk file): {"d1Running": "2026-04-19-jarni-ne-odp 001 line 23691 ts=647507", "d2First": "2026-04-19-jarni-ne-odp 001 line 23690 ts=647507", "d3Second": "2026-04-19-jarni-ne-odp 001 line 24172 ts=661715"}
 export interface RecDup { readonly recording: string; readonly chunk: string; readonly ts: number; readonly observedAt: string; readonly data: string }

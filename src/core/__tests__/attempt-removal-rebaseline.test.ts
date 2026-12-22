@@ -3,8 +3,7 @@ import type { GivenElement } from '../../__tests__/conformance/port.js';
 import { createMergeCore } from '../index.js';
 
 /**
- * #373 row 12 (M2 P3a follow-up; review of PR #370, CQ2, corrected on review of PR #372, O1/O2;
- * DERIVATIONS §4.12 "Admitted", §10 item 38 (l); CONTRACTS §4 INV-7, re-baseline step 2; §7.2
+ * A removal inside a re-baseline (DERIVATIONS §4.12 "Admitted", §10 item 38 (l); CONTRACTS §4 INV-7, re-baseline step 2; §7.2
  * `attempt.deleted`). Tests only: "Both halves are the merged core's" (DERIVATIONS §10 item 38 (l)).
  *
  * *Messages.* A removal inside a re-baseline's unit is sent as `attempt.deleted`, like every other
@@ -16,7 +15,7 @@ import { createMergeCore } from '../index.js';
  * values but keeps what the same delivery stated of the Attempt's identity and lifecycle `status`,
  * so "met by nothing step 1 discarded" (CONTRACTS §4 step 2) still counts that delivery. A `tcp`
  * delivery later than the re-baseline's own `changedAfter` therefore holds the removal back, the
- * same as for an ordinary (non-re-baseline) snapshot (`attempt-removal-p3a.test.ts`'s own cases).
+ * same as for an ordinary (non-re-baseline) snapshot (`attempt-removal-upstream.test.ts`'s own cases).
  */
 const dur = (s: number) => ({ kind: 'duration', runSeconds: s, penaltySeconds: 0, totalSeconds: s });
 const push = (
@@ -34,7 +33,7 @@ const rebaseline = (ingestSeq: number, observedAt: string, phaseId: string): Giv
 const T = (hms: string): string => `2026-09-15T${hms}Z`;
 const deleted = (msgs: Array<{ type: string; [k: string]: unknown }>, attemptId: string) => msgs.filter((m) => m['type'] === 'attempt.deleted' && m['attemptId'] === attemptId);
 
-describe('§10 item 38 (l) (#373 row 12, review of PR #370 CQ2 / PR #372 O1-O2)', () => {
+describe('§10 item 38 (l): a removal inside a re-baseline', () => {
   it('(i) a per-Phase re-baseline whose read lacks bib 11, off course, every tcp delivery predating changedAfter: removed; unit order write.updated (mismatched), attempt.deleted, scope.replaced without it', () => {
     const P = 'K1M_BR1_30', A = `${P}:11`, B = `${P}:9`;
     const c = createMergeCore();

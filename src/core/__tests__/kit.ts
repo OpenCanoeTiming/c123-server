@@ -35,7 +35,7 @@ export function kit(attemptId: string, phaseId: string) {
   };
   const xml = (observedAt: string, changedAfter: string | null, row: Record<string, unknown>): Unit => [rewrite(observedAt, changedAfter), snap('xml', observedAt, row)];
   /**
-   * #377 (DERIVATIONS §2.1; CONFORMANCE-VECTORS §1): the core reads no id, so a Phase whose units state no `format` or `pair` is given them the way the
+   * (DERIVATIONS §2.1; CONFORMANCE-VECTORS §1): the core reads no id, so a Phase whose units state no `format` or `pair` is given them the way the
    * conformance adapter does: `format` is the id's token; `pair` is the token's role and combination, a second run naming the id that carries its first
    * run's token, a first run and a single run stating null/no sibling. A statement a test makes itself is never overridden.
    */

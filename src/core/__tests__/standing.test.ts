@@ -11,7 +11,7 @@ import { createContextTracker } from '../../ingest/context-tracker.js';
 import { parseXmlSnapshot } from '../../ingest/index.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
-// #205: Standing assembly through the merge core (CONTRACTS 2.7 and 5; DERIVATIONS 4.10; TEST-ARCHITECTURE property 15; ADR-012).
+// Standing assembly through the merge core (CONTRACTS 2.7 and 5; DERIVATIONS 4.10; TEST-ARCHITECTURE property 15; ADR-012).
 // Expected values come from the contract, never from running the core. Hand streams in the element shape of the vectors; one stream builder per test,
 // the ingest sequence is a closure counter, no real clock (times are offsets from kit.ts BASE). The negative assertions ("pushes nothing") are always
 // paired with a positive one earlier in the same test, so a core that pushes no Standing at all cannot pass them.
@@ -43,7 +43,7 @@ function cls() {
       el({ ingestSeq: n(), event: 'xml-rewrite-detected', observedAt: at(t), changedAfter: changedAfter === null ? null : at(changedAfter) }),
       snap('xml', at(t), rows, mode),
     ],
-    /** The operator re-baseline as one ingest unit (CONTRACTS 4 steps 1-2; round 19 item 8): the event, the reader's rewrite event, the snapshot's elements. */
+    /** The operator re-baseline as one ingest unit (CONTRACTS 4 steps 1-2): the event, the reader's rewrite event, the snapshot's elements. */
     rebase: (t: number, changedAfter: number, rows: unknown[], mode: 'results' | 'start-list' = rows.length > 0 ? 'results' : 'start-list'): Unit => [
       el({ ingestSeq: n(), event: 'rebaseline', observedAt: at(t), scope: { kind: 'phase', phaseId: CP } }),
       el({ ingestSeq: n(), event: 'xml-rewrite-detected', observedAt: at(t), changedAfter: at(changedAfter) }),
@@ -52,7 +52,7 @@ function cls() {
   };
 }
 
-describe('#205 row 4: classification rows (DERIVATIONS 4.10; CONTRACTS 5 step 2; property 15 classification case)', () => {
+describe('classification rows (DERIVATIONS 4.10; CONTRACTS 5 step 2; property 15 classification case)', () => {
   it('property 15 / DERIVATIONS 4.10: an empty table before any row pushes nothing; the first row pushes the Standing once, entries in the rows\' own rank and order, sorted by order, asOf the snapshot\'s observedAt', () => {
     const s = cls();
     const c = coreWith([]);
@@ -134,7 +134,7 @@ describe('#205 row 4: classification rows (DERIVATIONS 4.10; CONTRACTS 5 step 2;
   });
 });
 
-describe('#205 row 5: item 22, the maintainer\'s decision: an emptied classification table keeps the last built Standing (DERIVATIONS 4.10; CONTRACTS 5 step 1 "asOf"; property 15; vector classification-emptied-keeps-last-standing)', () => {
+describe('item 22, the maintainer\'s decision: an emptied classification table keeps the last built Standing (DERIVATIONS 4.10; CONTRACTS 5 step 1 "asOf"; property 15; vector classification-emptied-keeps-last-standing)', () => {
   const build = (): { c: Core; s: ReturnType<typeof cls> } => {
     const s = cls();
     const c = coreWith([]);
@@ -183,7 +183,7 @@ describe('#205 row 5: item 22, the maintainer\'s decision: an emptied classifica
   });
 });
 
-describe('#205 row 6: the classification guard compares content age, not the Standing\'s asOf (CONTRACTS 4 INV-2c; DERIVATIONS 4.10; #204 review finding, #265 N6)', () => {
+describe('the classification guard compares content age, not the Standing\'s asOf (CONTRACTS 4 INV-2c; DERIVATIONS 4.10)', () => {
   it('a tcp rotation re-sends equal rows (the Standing and its asOf do not move): an xml snapshot older than that delivery is refused although newer than asOf', () => {
     const s = cls();
     const c = coreWith([]);
@@ -246,7 +246,7 @@ const erow = (bib: string, rank: number, order: number, total: number, extra: Re
 
 /**
  * A TCP Schedule message through parseTcp, as the stream delivers it: `races` are the RaceIds it names. A TCP Schedule states no class (DERIVATIONS §2.1),
- * so the classes (K1M) and formats come from an XML snapshot the context tracker learned first, as the drivers do (#287); the core reads only what is stated.
+ * so the classes (K1M) and formats come from an XML snapshot the context tracker learned first, as the drivers do; the core reads only what is stated.
  */
 function scheduleUnit(races: string[]): Unit {
   const rows = races.map((r) => `<Schedule><RaceId>${r}</RaceId><RaceOrder>1</RaceOrder><StartTime>2026-09-15T09:00:00+02:00</StartTime><ClassId>K1M</ClassId><DisId>${r.split('_')[1]}</DisId><CourseNr>1</CourseNr><RaceStatus>0</RaceStatus></Schedule>`).join('');
@@ -259,7 +259,7 @@ function scheduleUnit(races: string[]): Unit {
   return tcpUnit({ recording: 'hand', chunk: 'hand', ts: 0, observedAt: at(-60), data }, {}, { ...learned, phaseDates: Object.fromEntries(races.map((r) => [r, '2026-09-15'])) });
 }
 
-describe('#205 row 3: scopes (CONTRACTS 5 step 1 standingKey; property 15 first publications)', () => {
+describe('scopes (CONTRACTS 5 step 1 standingKey; property 15 first publications)', () => {
   it('property 15: a phase standing has a stable standingKey "phase:<phaseId>/all", the same string in every message, scope and classId from the Phase', () => {
     const t = table(P1);
     const c = coreWith([]);
@@ -305,7 +305,7 @@ describe('#205 row 3: scopes (CONTRACTS 5 step 1 standingKey; property 15 first 
   });
 });
 
-describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for a second-run Phase (CONTRACTS 5 steps 6-7, round 22; DERIVATIONS 4.7)', () => {
+describe('step 7 compares the ranked value, pairTotal for a second-run Phase (CONTRACTS 5 steps 6-7; DERIVATIONS 4.7)', () => {
   const ahead = (a: string, b: string) => ({ kind: 'order-disagreement', entryId: a, aheadOfEntryId: b });
   /** A second run: `own` is the run's own total, `pair` the combined one; rank and order are the combined placement. */
   const second = (rows: Array<[bib: string, own: number, pair: number]>): { c: Core } => {
@@ -315,7 +315,7 @@ describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for
     return { c };
   };
 
-  it('round 22 second-run-phase-standing-agreeing-order-no-anomaly: placement order agrees with pairTotal while run 2\'s own times are in the other order: the phase standing raises no order-disagreement, and behindSeconds is the combined gap', () => {
+  it('second-run-phase-standing-agreeing-order-no-anomaly: placement order agrees with pairTotal while run 2\'s own times are in the other order: the phase standing raises no order-disagreement, and behindSeconds is the combined gap', () => {
     const { c } = second([['1', 90, 170], ['2', 80, 175]]);
     const phase = keyed(c, `phase:${P2}/all`);
     expect(phase).toHaveLength(1); // the standing was assembled (a core that assembles none cannot pass the next lines)
@@ -324,7 +324,7 @@ describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for
     expect(phase[0]!.entries.map((e) => e['behindSeconds'])).toEqual([0, 5]);
   });
 
-  it('round 22 second-run-pair-standing-agreeing-order-no-anomaly: the pair standing of the same Phase compares pairTotal as before and raises none', () => {
+  it('second-run-pair-standing-agreeing-order-no-anomaly: the pair standing of the same Phase compares pairTotal as before and raises none', () => {
     const { c } = second([['1', 90, 170], ['2', 80, 175]]);
     const pair = keyed(c, `pair:${P2}/all`);
     expect(pair).toHaveLength(1);
@@ -332,7 +332,7 @@ describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for
     expect(pair[0]!.entries.map((e) => e['pairTotalSeconds'])).toEqual([170, 175]);
   });
 
-  it('round 22 second-run-phase-standing-true-disagreement-raises: a combined order that puts the larger pairTotal ahead is flagged in the phase standing, run 2\'s own times being in agreement with that order (they must not hide it)', () => {
+  it('second-run-phase-standing-true-disagreement-raises: a combined order that puts the larger pairTotal ahead is flagged in the phase standing, run 2\'s own times being in agreement with that order (they must not hide it)', () => {
     const { c } = second([['1', 80, 175], ['2', 90, 170]]);
     const phase = keyed(c, `phase:${P2}/all`);
     expect(phase).toHaveLength(1);
@@ -340,14 +340,14 @@ describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for
     expect(phase[0]!.entries.map((e) => e['entryId'])).toEqual(['E1', 'E2']); // the relayed order stands
   });
 
-  it('round 22 second-run-pair-standing-true-disagreement-raises: the same disagreement is flagged in the pair standing', () => {
+  it('second-run-pair-standing-true-disagreement-raises: the same disagreement is flagged in the pair standing', () => {
     const { c } = second([['1', 80, 175], ['2', 90, 170]]);
     const pair = keyed(c, `pair:${P2}/all`);
     expect(pair).toHaveLength(1);
     expect(pair[0]!.anomalies).toEqual([ahead('E1', 'E2')]);
   });
 
-  it('round 22 first-run-phase-standing-unchanged: a first run (and so a single run) still compares result.totalSeconds (vector standing-order-disagreement-anomaly): worse ahead of better is flagged, agreeing order is not', () => {
+  it('first-run-phase-standing-unchanged: a first run (and so a single run) still compares result.totalSeconds (vector standing-order-disagreement-anomaly): worse ahead of better is flagged, agreeing order is not', () => {
     const t = table(P1);
     const c = coreWith([scheduleUnit([P1, P2])]);
     c.applyUnit(t.xml(10, 5, [erow('1', 1, 1, 90), erow('2', 2, 2, 88)]));
@@ -361,7 +361,7 @@ describe('#205 row 9 (round 22): step 7 compares the ranked value, pairTotal for
   });
 });
 
-describe('#205 row 2: a Standing is pushed only when its serialised form changes (CONTRACTS 5 step 1; 2.7; property 15)', () => {
+describe('a Standing is pushed only when its serialised form changes (CONTRACTS 5 step 1; 2.7; property 15)', () => {
   const pushes = (rows1: unknown[], rows2: unknown[], key = `phase:${P1}/all`): number => {
     const t = table(P1);
     const c = coreWith([]);
@@ -442,14 +442,14 @@ describe('#205 row 2: a Standing is pushed only when its serialised form changes
   });
 });
 
-// ------------------------------------------------------------------------------------- review B1 and B2 (#269): emptied heats, entries by outcome
+// ------------------------------------------------------------------------------------- emptied heats, entries by outcome
 
 /** The latest pushed Standing of each key, folded as a client folds standing.updated (a later push replaces the earlier). */
 const latest = (c: Core, from = 0): Map<string, Std> => new Map(sent(c, from).map((s) => [s.standingKey, s]));
 const bibsOf = (s: Std | undefined): string[] => (s ? s.entries.map((e) => String(e['bib'])) : []);
 const hrow = (bib: string, heat: number, rank: number) => ({ bib, entry: { entryId: `E${bib}` }, outcome: { kind: 'ordinal', order: rank }, placement: { rank, order: rank }, heat });
 
-describe('#205 review B1: a Standing that loses all its entries is pushed empty (CONTRACTS 5 step 1 "an entry added or removed"; property 15)', () => {
+describe('a Standing that loses all its entries is pushed empty (CONTRACTS 5 step 1 "an entry added or removed"; property 15)', () => {
   const XF = 'WX1_XF_26';
   const day = { [XF]: '2026-04-26' };
 
@@ -493,7 +493,7 @@ describe('#205 review B1: a Standing that loses all its entries is pushed empty 
   });
 });
 
-describe('#205 review B2: which Attempts are entries (CONTRACTS 5 steps 2-3: placed, or presenting an outcome other than pending/running, or a mark; property 15)', () => {
+describe('which Attempts are entries (CONTRACTS 5 steps 2-3: placed, or presenting an outcome other than pending/running, or a mark; property 15)', () => {
   const XT = 'WX1_XT_26';
   const day = { [XT]: '2026-04-26' };
   const keyXT = `phase:${XT}/all`;
@@ -545,7 +545,7 @@ describe('#205 review B2: which Attempts are entries (CONTRACTS 5 steps 2-3: pla
 
 // ------------------------------------------------------------------------------------------------------------- purity and determinism
 
-describe('#205 row 7: purity and determinism (TEST-ARCHITECTURE section 5; CONTRACTS 4 determinism paragraph)', () => {
+describe('purity and determinism (TEST-ARCHITECTURE section 5; CONTRACTS 4 determinism paragraph)', () => {
   const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'standing.ts');
   const code = (): string => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 

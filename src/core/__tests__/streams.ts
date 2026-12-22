@@ -1,5 +1,5 @@
 /**
- * Builders for the core tests (#203): the stream as the server will feed it, `parseTcp` / `parseXmlSnapshot` output in unchanged,
+ * Builders for the core tests: the stream as the server will feed it, `parseTcp` / `parseXmlSnapshot` output in unchanged,
  * the connection's `tcp-connected` / `tcp-disconnected` and the reader's `xml-rewrite-detected` (DERIVATIONS §0.3 "What the reader
  * stamps": the event first, then the snapshot's elements, one unit). No shared mutable state: every call builds fresh, frozen data.
  */
@@ -49,14 +49,14 @@ export const derive = (rec: Rec, over: { observedAt?: string; edit?: (data: stri
 export const left = (attemptId: string, observedAt: string): Unit => deepFreeze([{ ingestSeq: 0, event: 'oncourse-left', attemptId, observedAt }]);
 
 /**
- * Round 27d-2 (CONTRACTS §2.7, §5 step 1): a Standing is published only once its Phase has a `classId`, which the parsers state from `Results@ClassId` or
+ * CONTRACTS §2.7, §5 step 1): a Standing is published only once its Phase has a `classId`, which the parsers state from `Results@ClassId` or
  * `Schedule.ClassId`. Hand streams here name Phases with no such element; the harness convention (CONFORMANCE-VECTORS §1: a Phase no element has described
  * has the id's class part as its `classId`) is applied once, here: before the first unit that names a Phase, the observation the parser would emit.
  * A test's own `classId` element is never overridden (it is seen first). Nothing else about a unit changes.
  */
 function withClassIds(core: MergePort): MergePort {
   const stated = new Set<string>();
-  // #377 (DERIVATIONS §2.1, CONFORMANCE-VECTORS §1): the core reads no id for `format`; the parser (or the adapter, for an undescribed Phase) states it.
+  // DERIVATIONS §2.1, CONFORMANCE-VECTORS §1: the core reads no id for `format`; the parser (or the adapter, for an undescribed Phase) states it.
   const statedFormat = new Set<string>();
   const phasesOf = (el: Record<string, any>): string[] => [
     el['snapshot']?.phaseId, el['phaseId'], typeof el['attemptId'] === 'string' ? (el['attemptId'] as string).slice(0, (el['attemptId'] as string).lastIndexOf(':')) : undefined,
@@ -93,7 +93,7 @@ function withClassIds(core: MergePort): MergePort {
 
 /** A fresh core with the units applied in order. */
 export function coreWith(units: Unit[], options: Record<string, unknown> = {}): MergePort {
-  // `classIdsFromIds: false` is the one opt-out: a test of what happens while a Phase's class is still unknown (round 27 deferral)
+  // `classIdsFromIds: false` is the one opt-out: a test of what happens while a Phase's class is still unknown (a Phase is created only once its class is stated, CONTRACTS §2.4)
   const { classIdsFromIds = true, ...coreOptions } = options;
   const raw = createMergeCore(coreOptions) as MergePort;
   const core = classIdsFromIds === false ? raw : withClassIds(raw);

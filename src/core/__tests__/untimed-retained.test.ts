@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { R19 } from './fixtures/round19-excerpts.js';
 import { attrOf, connected, coreWith, tcpUnit, xmlUnit } from './streams.js';
 
-// #203 F9 (found by `npm run sweep:merge`, row 14): the untimed flag (DERIVATIONS §4.4) is resolved on the XML row and "already inherited onto a TCP row of
+// The untimed flag (DERIVATIONS §4.4) is resolved on the XML row and "already inherited onto a TCP row of
 // the same Attempt by the core" (CONFORMANCE-VECTORS §1). It must reach a TCP row retained BEFORE the snapshot was read: cp3-cross, junior time trial
 // WX1J_XT_26_JUN, whose TCP rows carry the placeholder Time (rank x 1, later x 1000) and a real Rank, and whose XML rows carry no finish time.
 describe('untimed flag on a retained TCP row, real cp3-cross WX1J_XT_26_JUN (DERIVATIONS §4.4; vector untimed-row-outcome-not-applicable)', () => {
