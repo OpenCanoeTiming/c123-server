@@ -81,6 +81,8 @@ export function startTcp(cx: OnsiteContext, unit: (elements: IngestElement[]) =>
   const tcpPort = tcpOpt !== undefined && !('source' in tcpOpt) ? (tcpOpt.port ?? DEFAULT_TCP_PORT) : DEFAULT_TCP_PORT;
   if (tcpOpt !== undefined && 'source' in tcpOpt) attach(tcpOpt.source);
   else if (hostOpt !== undefined) attach(makeSource(hostOpt, tcpPort));
+  // no host, no given source and no discovery: nothing will ever connect, which is not a source in trouble (CONTRACTS §2.8)
+  else if (!discoveryInUse) cx.tcpState = 'not-configured';
   if (discoveryInUse && opts.discovery) {
     opts.discovery.on('discovered', (host: string) => {
       if (discoveredHost === host) return; // the source is already reconnecting by itself

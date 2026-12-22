@@ -63,7 +63,7 @@ export interface OnsiteContext extends OnsiteBase {
 
   // sources
   tcp: Source | undefined;
-  tcpState: 'connected' | 'reconnecting';
+  tcpState: 'connected' | 'reconnecting' | 'not-configured';
   upstreamInstance: 'main' | 'backup' | 'offline' | null;
   timingClockOffsetSeconds: number | null;
   xmlStatus: XmlReaderStatus;

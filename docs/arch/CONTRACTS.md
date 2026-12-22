@@ -876,7 +876,7 @@ Diagnostic and admin-facing only; a missing source must not nag (maintainer answ
 
 ```ts
 type SourceStatus = {
-  tcp: { state: ConnState; upstreamInstance: 'main' | 'backup' | 'offline' | null;
+  tcp: { state: ConnState | 'not-configured'; upstreamInstance: 'main' | 'backup' | 'offline' | null;
          timingClockOffsetSeconds: number | null }
   xml: { state: ConnState | 'not-configured'; lastRewriteDetectedAt: Timestamp | null }
   live: { state: 'connected' | 'retrying' | 'unreachable' | 'rejected' | 'not-configured';
@@ -887,6 +887,12 @@ type ConnState = 'connected' | 'reconnecting' | 'unreachable'
 ```
 
 *Server procedure for the bridge's delivery to live: `DERIVATIONS.md` §11.9.*
+
+**`tcp.state`** is `not-configured` when the process has no TCP source at all: no TCP host given,
+no source attached and discovery off (an XML-only process). It is no fault and no state to nag
+about (maintainer answer A1); admin and clients show it as "no TCP source". While discovery is on
+and has found no host yet, or a host is set, the state is the connection's own (`reconnecting`
+until the first connect). A TCP-bound write is refused as `upstream-disconnected` (§7.3).
 
 **`upstreamInstance`** is the Canoe123 instance the TCP feed comes from, as every upstream message
 states it. Switching to a backup instance is the timekeeper's manual work, the server re-pointed by
