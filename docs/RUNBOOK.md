@@ -6,7 +6,7 @@ First version, for the operator on the laptop at the venue. Every situation has 
 
 Dashboard address: `http://localhost:27123` (from another device `http://<laptop IP>:27123`).
 
-Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML source · 5 Boards and tablets · 6 When something looks wrong · 7 Accepted risks · 8 Back to the legacy line · 9 Not in the first version.
+Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML source · 5 Boards and tablets · 6 When something looks wrong · 7 Accepted risks · 8 Back to the legacy line · 9 Recording the day · 10 Not in the first version.
 
 ---
 
@@ -22,7 +22,11 @@ The installer never changes the settings in `%APPDATA%\c123-server\`. **The old 
 
 **The `preview` release** on GitHub (`releases/tag/preview`) is the latest `main`, that is, the new line. It is not a way back to the legacy line (see 8).
 
-**Which line is installed:** Windows Settings → Apps lists **C123 Server 2.0.0** (a release) or **C123 Server 2.0.0 preview** (a `preview` build) for the new line, **C123 Server 0.12.2** for the legacy line. `http://localhost:27123/api/discover` answers the same version number.
+**Windows may block the installer.** It is not signed: SmartScreen blocks it until you choose **More info**. This is expected.
+
+**Installing over a running legacy server replaces it.** The installer stops the old server and takes its place; afterwards no legacy server is left on the laptop. The way back (8) therefore needs the legacy installer and the legacy clients on the laptop **before** the race day, as files.
+
+**Which line is installed:** Windows Settings → Apps lists **C123 Server 2.0.0** (a release) or **C123 Server 2.0.0 preview** (a `preview` build) for the new line, **C123 Server 0.12.2** for the legacy line. The installer's file name carries the same number. `http://localhost:27123/api/discover` answers the same version number.
 
 **Start.** Start Menu, **C123 Server**. No window opens; an icon appears in the notification area (tray).
 
@@ -38,7 +42,9 @@ Icon menu (right click): **Open Dashboard**, **Quit**. Windows also shows notifi
 
 **Venue network.** The timing line runs in an isolated network, not a public one, as Canoe123 itself already requires: the timing laptop, the boards and the tablets are its only members. The server has no setting for this.
 
-**A second start** of the same server exits (one server per port). The icon may appear twice for a moment.
+**A second start** (for example a second double click on the shortcut) while the server runs does nothing: the new process logs `already running, exiting` and ends, and one supervisor, one server and one tray icon stay. The icon may appear twice for a moment. Two starts at the same moment with no server running were not tried.
+
+**Not yet checked on the venue laptop** (Canoe123 was not licensed there): the tray's colour and the notifications on a Canoe123 connection, the XML mismatch banner (4), and the uninstall. The descriptions of these are the intended behaviour, not something seen on the laptop.
 
 **Quit.** Right click the icon, **Quit**: the icon disappears and the server stops within 10 s. Quit right after start, before the first connection, may take up to 10 s to stop.
 
@@ -128,11 +134,15 @@ Known limit: **the name entered by the operator does not come back**. After goin
 | **Auto - main event file** | the main file of the event Canoe123 has open | when the offline copy is missing |
 | **Manual path** | the path you enter (**Set Path**) | when the automatic mode finds nothing |
 
+On the venue laptop (Canoe123 installed, not licensed) the automatic mode found both of Canoe123's paths and picked the offline copy. The path in use is the `Current path:` line, with `(autodetect)` after it in an automatic mode.
+
 Each mode shows its path and a `(not found)` / `(not configured)` mark; a green path exists. The automatic mode searches again every 30 s. A mode change is saved and **does not start a new event**.
 
 **What you do to change it.** Choose a mode; for **Manual path** type the path and **Set Path**. **How you know:** `Current path:` shows the new path and `XML snapshot` is `connected`. A path to a nonexistent file is accepted and `XML snapshot` shows `unreachable`; the red error under the block is only for an empty path.
 
 Note: an automatic mode that finds nothing keeps the previous file and reports it as automatic.
+
+**Several races of a day in one Canoe123 file.** When one file holds several races of a day as sub-classes (for example `K1M-HO` and `K1M-ST`), give each sub-class its own class name in Canoe123, and pin a board with the full sub-class code (`?category=K1M-HO`). The system shows each sub-class as a separate class with its own runs and results; the live site lists them as separate classes, not grouped under `K1M`. If two sub-classes share one class name, the tablet's race list and the board title cannot tell them apart.
 
 ### XML mismatch banner
 
@@ -223,6 +233,10 @@ Each line: **a known limit, how to recover.** Nothing is added as a new rule.
 - **An orphaned process holds the port** after a hard kill: see 6, Restart.
 - **A board without `?server=`**: an error screen until you reload it (5).
 - **LED Wall with Rows 10 overflows**: lower Rows (5).
+- **A penalty write still pending on a tablet when a new event starts** is dropped without a message. Start the new event before the race, not during a run; if it happened, **reload** the tablet and check the penalty in Canoe123.
+- **A live update refused with a 400** (a replace sent after a re-baseline) no longer carries the Attempt changes it had absorbed; live may miss them. **Re-baseline** the same scope.
+- **A title typed by hand into a board's address** (`?customTitle=`) disappears at the next configuration push to a client with a record. Set the title in **Custom Title** on the client's tile (5).
+- **A long Canoe123 outage fills the log.** It writes three lines per connection attempt and the 512 KB file rotates in about a day; `onsite.log.1` keeps only the one before. After a long outage copy the logs before they rotate (2).
 
 The other notes from #394 and from the milestone `Hardening (after Jarní slalom)` do not concern the operator (the list is in the PR description).
 
@@ -230,15 +244,46 @@ The other notes from #394 and from the milestone `Hardening (after Jarní slalom
 
 ## 8. Back to the legacy line
 
-*Placeholder; the timed checklist will be written by the rehearsal in #401.*
+A checklist for when the new line fails during the race and the maintainer decides to go back. The time it takes is measured by the maintainer in #401 and written in here then; until it is, this text claims no number.
 
-Two things that hold already:
-1. Install the **tagged release of the legacy line** over this installation: the file `c123-server-setup-0.12.2.exe` of release `v0.12.2` (`releases/tag/v0.12.2`). Not the new line's `c123-server-setup-2.0.0.exe` nor `c123-server-setup-2.0.0-preview.<commit>.exe`. Afterwards Settings → Apps lists **C123 Server 0.12.2**.
-2. The new data directory `%APPDATA%\c123-server\onsite` stays; the legacy line does not read it and changes nothing in it.
+**Preconditions, before the race day** (the new install leaves no legacy server on the laptop, see 1):
+- [ ] The legacy installer is on the laptop as a file: `c123-server-setup-0.12.2.exe` of release `v0.12.2` (`releases/tag/v0.12.2`), 23,909,461 bytes. Not `c123-server-setup-2.0.0.exe` nor `c123-server-setup-2.0.0-preview.<commit>.exe`, which are the new line.
+- [ ] The legacy clients (scoreboard and penalty tablet) are on the laptop too.
+- [ ] Where these files lie: the folder the maintainer chose (#401). Write it here when it is chosen.
+
+**Steps, in this order**
+1. Write down which penalties were sent in the last minutes and the **Event id** (3). Checks and flags of the new line are not carried to legacy.
+2. Right click the tray icon, **Quit**; wait until the icon disappears (up to 10 s).
+3. Run `c123-server-setup-0.12.2.exe` (administrator rights). It replaces the new line.
+4. **How you know:** Settings → Apps lists **C123 Server 0.12.2**.
+5. Start the legacy server and the legacy clients as the legacy documents say, and open the boards and the penalty tablet on them.
+6. **How you know it worked:** the boards show the current race and results from the same Canoe123.
+7. Check in Canoe123 the penalties written in the last minutes before the switch.
+
+**What is lost by the switch.** The checks and flags of the new line stay in `%APPDATA%\c123-server\onsite` and the legacy line does not read them; pending penalty writes stay there too. The live event of the new line gets no more data. Where legacy live runs on race day, and that it receives data, is written in by the maintainer (#401); until then it is not stated here.
+
+The new data directory stays; the legacy line does not read it and changes nothing in it.
 
 ---
 
-## 9. Not in the first version
+## 9. Recording the day
+
+The recorder runs beside the new line on the same laptop: it holds its own connection to Canoe123, and both read the same XML file. It is in `c123-protocol-docs` (its `tools` directory; run `npm ci` there once, the tool needs `ws`). From `c123-protocol-docs/`:
+
+```bash
+node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<path to the event .xml>"
+```
+
+- `<canoe123-host>`: the IP of the computer running Canoe123 (`127.0.0.1` when the recorder runs on that computer).
+- `--name`: the event name; it becomes part of the directory name.
+- `--xml-path`: the XML file Canoe123 writes, the same file the server reads (the `Current path:` line in 4). Without it no XML snapshots are recorded.
+- Output: `recordings/{date}-{name}/` next to `tools/`: `manifest.json` and one `NNN-*.jsonl` file per 30 minutes.
+
+**How you know it records:** the recorder's own dashboard lists each source with a message counter. `TCP:27333` must read `connected` and its counter must grow; the XML line must show snapshots after the XML file changes. `manifest.json` is updated as chunks close, and the first chunk file grows while the race runs. To pause or stop, press `[Q]`: it closes the chunk and writes the manifest.
+
+---
+
+## 10. Not in the first version
 
 - **New-version notice (update banner)**: comes with the release.
 - **Going back to an earlier event on the admin page**: only the command from 3.
