@@ -8,7 +8,7 @@ import { coreWith } from './streams.js';
  * Two edges of removing a Phase (DERIVATIONS §10 item 54 (m), (n); §4.12 "The race is absent from the schedule"; §0.3 "The
  * schedule statement"). No recording reaches either edge (item 54: "default, nothing recorded"); the evidence is the ruling's text.
  *
- * Channel: the core, fed hand units in the element shape of the vectors, as phase-removal-qph.test.ts does: `xml-rewrite-detected` (the
+ * Channel: the core, fed hand units in the element shape of the vectors, as phase-removal-schedule.test.ts does: `xml-rewrite-detected` (the
  * content age), the read's `schedule` statement, then the race tables of the read. Read through `notifications()` (by index: the order of a
  * unit), `phaseIds()`, `attempts()`, `phase()` and `drainIngestDiagnostics()`. Time is offsets from kit.ts BASE, never a clock.
  */

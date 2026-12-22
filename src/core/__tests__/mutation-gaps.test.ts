@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { at, attemptMessages, field, kit } from './kit.js';
 
 // The eight rules a mutation review of the merge core found unpinned, one test each. The rule is the contract sentence in each test name. Hand streams in the element shape of the vectors (kit.ts); expected values come from
-// the contract, never from the core.
+// the contract, never from the core. The behaviour under each rule was checked by hand to be correct.
 
 const A = 'K1M_BR1_6:9';
 const P = 'K1M_BR1_6';

@@ -2,7 +2,7 @@
 /**
  * #382 rows 7, 8, 12, 13 (M2 P3c, Q-PH: a Phase that leaves the schedule is removed; ADR-015 Revision 9; DERIVATIONS §10 item 54 (e), (f), (l);
  * CONTRACTS §2.4, §4 INV-7, §7.1 (`POST /api/rebaseline`), §7.2 (`phase.deleted`, its order in the unit), §7.4 (`404 phase-not-found`), §8.4;
- * CLIENT-OBLIGATIONS `phase.deleted` lines). The on-site wire and REST surface of the removal; the rule itself is core/__tests__/phase-removal-qph.test.ts.
+ * CLIENT-OBLIGATIONS `phase.deleted` lines). The on-site wire and REST surface of the removal; the rule itself is core/__tests__/phase-removal-schedule.test.ts.
  * Interface: onsite-harness.ts header. Data: datasets.ts (jarni-so-odp, C1M_BR2_18 bib 56). No recording holds a removed race (item 54 evidence E4), so the
  * removing snapshot is derived: the recorded one with its `Schedule` row renamed to another race of the class (the statement stays non-empty: an empty
  * schedule removes nothing) and its one `<Results>` block dropped (a race table of the removed race in the same read would name it again).

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { at, field, kit, diagnosticKinds } from './kit.js';
 
-// DERIVATIONS §4.11): "A row whose mark INV-7's guard refused records nothing either: the guard refuses the observation (CONTRACTS §2.6),
+// A refused mark records no generation (DERIVATIONS §4.11): "A row whose mark INV-7's guard refused records nothing either: the guard refuses the observation (CONTRACTS §2.6),
 // and the snapshot that restates it and is admitted records then." The refused XML mark is the ONLY element that could record the generation here:
 // the stream shows the Attempt `at-start` (its start deleted after the first start was recorded), no TCP results row exists, so nothing else can
 // be attributed. The mark is INV-2 rule 2's silent-path exception (a DNS over a presented tcp `at-start`), which INV-2c's content-age guard

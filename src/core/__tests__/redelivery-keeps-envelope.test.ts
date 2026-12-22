@@ -4,9 +4,8 @@ import { at as sec, field, kit } from './kit.js';
 import { connected, coreWith, tcpUnit } from './streams.js';
 
 // A re-delivery keeps the presented envelope. Expected values come from the contract sentences named in each test
-// name (INV-5 "where the value is already presented from that source nothing of the retained envelope changes"; §1.2 "no delta
-// when a re-listing changes no cell"; "a row's `finished` over a presented `finished` from the same source changes nothing
-// of the envelope"), never from running the core.
+// name (INV-5 "where the value is already presented from that source nothing of the retained envelope changes"; a re-listing that changes no cell sends no `gates` delta; a row's `finished` over a presented `finished` from the same
+// source changes nothing of the envelope), never from running the core.
 
 type Env = { state?: string; value?: unknown; source?: string; confidence?: string; provisional?: boolean; observedAt?: string; eventTime?: string };
 type Msg = { type: string; attemptId?: string; fields?: Record<string, Env> };
@@ -17,7 +16,7 @@ const sameButAt = (a: Env, b: Env): boolean => JSON.stringify({ ...a, observedAt
 const sentFor = (core: ReturnType<typeof coreWith>, id: string, f: string): Env[] =>
   (core.notifications() as Msg[]).filter((m) => m.type === 'attempt.updated' && m.attemptId === id && m.fields !== undefined && f in m.fields).map((m) => m.fields![f]!);
 
-describe('P9 gates ("no delta when a re-listing changes no cell"; INV-5)', () => {
+describe('P9 gates (a re-listing that changes no cell sends no delta; INV-5)', () => {
   it('real jarni-ne-do K1M_BR2_19:51 (the recorded listings, 08:50:00..08:50:25): no gates delta restates the previous envelope with only its observedAt moved', () => {
     const core = coreWith([connected(JA51[0]!.observedAt)]);
     for (const r of JA51) core.applyUnit(tcpUnit(r, JA_DAY));

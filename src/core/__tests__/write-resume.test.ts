@@ -29,7 +29,7 @@ function atGenerationTwo() {
 }
 
 describe('the core decides superseded for a resumed write (DERIVATIONS §6, §10 item 44 (c))', () => {
-  it('ruling 14: an Attempt at generation 2 and a resumed element with run 1: one write, superseded, target.run 1, gates unchanged and not operator-write, write.updated emitted', () => {
+  it('an Attempt at generation 2 and a resumed element with run 1: one write, superseded, target.run 1, gates unchanged and not operator-write, write.updated emitted', () => {
     const c = atGenerationTwo();
     const gatesBefore = structuredClone((c.presented(A) as any).gates);
     const n = c.notifications().length;
@@ -46,7 +46,7 @@ describe('the core decides superseded for a resumed write (DERIVATIONS §6, §10
     expect(att, 'no optimistic value is pushed').toEqual([]);
   });
 
-  it('ruling 14 (control, the stored generation): a resumed element with run 2 is pending, target.run 2, presented as operator-write, so the superseded case above is not a path that never admits a write', () => {
+  it('control, the stored generation: a resumed element with run 2 is pending, target.run 2, presented as operator-write, so the superseded case above is not a path that never admits a write', () => {
     const c = atGenerationTwo();
     const n = c.notifications().length;
     c.applyUnit([resumed(T(2), 2, 'w-resumed')]);

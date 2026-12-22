@@ -94,7 +94,7 @@ describe('the core reads the stated sibling only (CONTRACTS §2.4, DERIVATIONS �
     expect(keyed(c, 'pair:K1M-X_BR2_19/all')).toHaveLength(1);
     expect(keyed(c, 'phase:K1M-X_BR2_19/all')).toHaveLength(1);
   });
-  describe('a re-baseline of a first run re-sends the sibling named by its stated pair, and no other (CONTRACTS §2.4; item 17 code follow-up: replacedStandings reads the stated sibling)', () => {
+  describe('a re-baseline of a first run re-sends the sibling named by its stated pair, and no other (CONTRACTS §2.4; replacedStandings reads the stated sibling)', () => {
     const table = (t: number, phaseId: string, source: 'xml' | 'tcp', extra: Unit = []): Unit => [
       ...(source === 'xml' ? [el({ ingestSeq: 0, event: 'xml-rewrite-detected', observedAt: at(t), changedAfter: at(t - 5) })] : []),
       ...extra,

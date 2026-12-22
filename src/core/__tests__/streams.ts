@@ -49,7 +49,7 @@ export const derive = (rec: Rec, over: { observedAt?: string; edit?: (data: stri
 export const left = (attemptId: string, observedAt: string): Unit => deepFreeze([{ ingestSeq: 0, event: 'oncourse-left', attemptId, observedAt }]);
 
 /**
- * CONTRACTS §2.7, §5 step 1): a Standing is published only once its Phase has a `classId`, which the parsers state from `Results@ClassId` or
+ * Class of a Phase (CONTRACTS §2.7, §5 step 1): a Standing is published only once its Phase has a `classId`, which the parsers state from `Results@ClassId` or
  * `Schedule.ClassId`. Hand streams here name Phases with no such element; the harness convention (CONFORMANCE-VECTORS §1: a Phase no element has described
  * has the id's class part as its `classId`) is applied once, here: before the first unit that names a Phase, the observation the parser would emit.
  * A test's own `classId` element is never overridden (it is seen first). Nothing else about a unit changes.

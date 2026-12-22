@@ -61,7 +61,7 @@ function pendingOverUnavailableSlot(): Core {
 }
 
 describe('a non-known prior is no prior (DERIVATIONS §6, §10 item 44 (d) (i))', () => {
-  it('ruling 15 (i): the course binds again and TCP re-sends 2: a re-delivery of the recorded 2: pending, no confirmedValue; then a row with the requested value: confirmed', () => {
+  it('the course binds again and TCP re-sends 2: a re-delivery of the recorded 2: pending, no confirmedValue; then a row with the requested value: confirmed', () => {
     const c = pendingOverUnavailableSlot();
     c.applyUnit(rowUnit(2, 4));
     expect(status(c), 'a re-delivery of what the write recorded is no echo').toBe('pending');
@@ -73,7 +73,7 @@ describe('a non-known prior is no prior (DERIVATIONS §6, §10 item 44 (d) (i))'
 });
 
 describe('a changed value after the binding (DERIVATIONS §6, §10 item 44 (d) (ii))', () => {
-  it('ruling 15 (ii) (guard): the re-delivery after the binding brings another value: mismatched with that cell', () => {
+  it('guard: the re-delivery after the binding brings another value: mismatched with that cell', () => {
     const c = pendingOverUnavailableSlot();
     c.applyUnit(rowUnit(0, 4));
     expect(status(c)).toBe('mismatched');
@@ -100,12 +100,12 @@ describe('a not-yet slot at submission records no retained cell (DERIVATIONS §6
     return c;
   }
 
-  it('ruling 15: a write over a not-yet tcp slot records no retained cell: null, not a cell of null', () => {
+  it('a write over a not-yet tcp slot records no retained cell: null, not a cell of null', () => {
     const c = wipedThenWritten();
     expect(c.retainedCell(w(c).writeId)).toBeNull();
   });
 
-  it('ruling 15 + §6 "with none retained the first delivery is a change": the first delivery with the target cell blank resolves mismatched (it stays pending on main)', () => {
+  it('§6 "with none retained the first delivery is a change": the first delivery with the target cell blank resolves mismatched (it stays pending on main)', () => {
     const c = wipedThenWritten();
     // a row that states a result (a time), so it is not a blank row (a row with no result applies none of its fields); only the target cell is blank
     c.applyUnit([snap(3, { gates: cells(null), outcome: { kind: 'duration', runSeconds: 80, penaltySeconds: 0, totalSeconds: 80 }, judgingComplete: true })]);
@@ -113,7 +113,7 @@ describe('a not-yet slot at submission records no retained cell (DERIVATIONS §6
     expect(status(c), 'a blank target cell is a change from none: not the requested 50').toBe('mismatched');
   });
 
-  it('ruling 15 (control): a known slot at submission still records its cell: the recorded 2', () => {
+  it('control: a known slot at submission still records its cell: the recorded 2', () => {
     const c = createMergeCore({ attemptId: B }) as unknown as Core;
     c.applyUnit([snap(0, result)]);
     c.applyUnit([op(1)]);

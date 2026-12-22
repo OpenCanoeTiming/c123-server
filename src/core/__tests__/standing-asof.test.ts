@@ -3,7 +3,7 @@ import { at } from './kit.js';
 import { coreWith, type Unit } from './streams.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
-// CONTRACTS §5 step 1 "asOf" and §7.2 `scope.replaced`; TEST-ARCHITECTURE property 15): `asOf` is the ingest time of the latest observation that
+// The Standing's asOf (CONTRACTS §5 step 1 "asOf" and §7.2 `scope.replaced`; TEST-ARCHITECTURE property 15): `asOf` is the ingest time of the latest observation that
 // changed the Standing as serialised. A re-baseline's `scope.replaced` carries each Standing with its own asOf: the re-baseline's time only where the
 // re-read changed it. Channel: the XML snapshot of the Phase (rows, categories); the operator re-baseline event.
 

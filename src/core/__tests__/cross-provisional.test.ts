@@ -3,7 +3,7 @@ import { at, field, kit } from './kit.js';
 import { createMergeCore } from '../index.js';
 import type { MergePort } from '../../__tests__/conformance/port.js';
 
-// DERIVATIONS §4.4): "Where the course is not configured, `provisional` stays `true` until the run is closed", in Kayak Cross too.
+// Provisional in Kayak Cross (DERIVATIONS §4.4): "Where the course is not configured, `provisional` stays `true` until the run is closed", in Kayak Cross too.
 // Channels: TCP results row (unstamped: no `judgingComplete`, as a parser leaves it where no course binds) and the on-course stream (start, leave).
 const dur = { kind: 'duration', runSeconds: 80, penaltySeconds: 0, totalSeconds: 80 };
 

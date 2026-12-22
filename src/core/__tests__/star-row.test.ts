@@ -3,7 +3,7 @@ import { field, kit } from './kit.js';
 import { parseXmlSnapshot } from '../../ingest/index.js';
 import { ctx, xmlFixture } from '../../ingest/__tests__/helpers.js';
 
-// DERIVATIONS §4.6(b), §4.11): an admitted XML snapshot whose row is `*`, no time, `Gates=""` states no gates vector, so it
+// A `*` row with no time (DERIVATIONS §4.6(b), §4.11): an admitted XML snapshot whose row is `*`, no time, `Gates=""` states no gates vector, so it
 // disagrees with nothing. Channels: the XML snapshot (parsed by the real parser from the recorded slalom.xml row), TCP results row, on-course stream.
 const P = 'K1M_BR2_19', A = `${P}:105`;
 const T0 = Date.parse('2026-09-19T09:00:00.000Z');
