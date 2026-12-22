@@ -400,17 +400,23 @@ describe('round 24, code list "Stated events file" (TEST-ARCHITECTURE §3.2 gate
   })
 })
 
-/** recording() plus the recorder's own `_event` lines (protocol-docs recordings/README.md, PR #37): connected 50, outage 4000-6000, recorder-stop 17000. */
-function recordingWithEvents(): string {
+/**
+ * recording() plus the recorder's own `_event` lines (protocol-docs recordings/README.md): connected 50, outage 4000-6000, recorder-stop 17000.
+ * `order` is where an event stands among the lines of its own timestamp: the excerpt tool writes it after the data records of that
+ * timestamp ('tool'); 'events-first' is the other order. `withEvents: false` keeps the data records the events add and none of the events.
+ */
+function recordingWithEvents(opts: { order?: 'tool' | 'events-first'; withEvents?: boolean } = {}): string {
+  const { order = 'tool', withEvents = true } = opts
   const dir = recording()
   const f = path.join(dir, '001-x.jsonl')
   const rec = (ts: number, data: string): string => JSON.stringify({ ts, src: 'tcp', type: 'OnCourse', data, size: data.length })
   const ev = (ts: number, event: string, reason?: string): string => JSON.stringify({ ts, _event: { event, host: '127.0.0.1', port: 27333, ...(reason ? { reason } : {}) } })
   const lines = readFileSync(f, 'utf8').split('\n').filter((l) => l !== '')
-  lines.push(ev(50, 'tcp-connected'), rec(4000, oncourse('', 'N')), ev(4000, 'tcp-disconnected', 'close'), rec(6000, EMPTY), ev(6000, 'tcp-connected'), ev(17000, 'tcp-disconnected', 'recorder-stop'))
-  // the file is in recorded order (the recorder writes in arrival order): re-sort stably by ts, an event before a record of the same ts
+  lines.push(rec(4000, oncourse('', 'N')), rec(6000, EMPTY))
+  if (withEvents) lines.push(ev(50, 'tcp-connected'), ev(4000, 'tcp-disconnected', 'close'), ev(6000, 'tcp-connected'), ev(17000, 'tcp-disconnected', 'recorder-stop'))
   const keyed = lines.map((l, n) => ({ l, n, o: JSON.parse(l) as { ts?: number; _event?: unknown } }))
-  const sorted = keyed.filter((k) => k.o.ts !== undefined).sort((a, b) => (a.o.ts! - b.o.ts!) || (Number(b.o._event !== undefined) - Number(a.o._event !== undefined)) || a.n - b.n)
+  const evFirst = (k: { o: { _event?: unknown } }): number => (order === 'events-first' ? Number(k.o._event === undefined) : Number(k.o._event !== undefined))
+  const sorted = keyed.filter((k) => k.o.ts !== undefined).sort((a, b) => (a.o.ts! - b.o.ts!) || (evFirst(a) - evFirst(b)) || a.n - b.n)
   writeFileSync(f, [keyed.find((k) => k.o.ts === undefined)!.l, ...sorted.map((k) => k.l)].join('\n') + '\n')
   return dir
 }
@@ -437,6 +443,25 @@ describe('#208 row 1: recorded _event lines (recordings/README.md; TEST-ARCHITEC
     expect(recorded.some((e) => e['observedAt'] === at(5100))).toBe(false)
     expect(recorded.some((e) => e['observedAt'] === at(100))).toBe(true)
     expect(recorded.some((e) => e['event'] === 'oncourse-empty' && e['observedAt'] === at(6000))).toBe(true)
+  })
+
+  it('a recorded outage gives the very step log of the same data records with the same events stated in --events', () => {
+    const stated = writeEvents([
+      { event: 'tcp-connected', observedAt: at(50) }, { event: 'tcp-disconnected', observedAt: at(4000) },
+      { event: 'tcp-connected', observedAt: at(6000) }, { event: 'tcp-disconnected', observedAt: at(17000) },
+    ])
+    const viaStated = ok(['--recording', recordingWithEvents({ withEvents: false }), '--events', stated])
+    const viaRecorded = ok(['--recording', recordingWithEvents()])
+    // a stated event is logged as stated, a recorded one carries `ingestSeq: 0`; that is the one difference between the two logs
+    const unnumbered = (log: Log): unknown[] => log.steps.map((st) => ({ ...st, elements: st.elements.map((e) => (String(e['event']).startsWith('tcp-') ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'ingestSeq')) : e)) }))
+    expect(unnumbered(viaRecorded)).toEqual(unnumbered(viaStated))
+    expect(viaRecorded.steps.length).toBe(9)
+  })
+
+  it('an excerpt in the tool\'s order (an event after the data records of its timestamp) gives the same step log as the events first', () => {
+    const tool = ok(['--recording', recordingWithEvents({ order: 'tool' })])
+    const first = ok(['--recording', recordingWithEvents({ order: 'events-first' })])
+    expect(tool.text).toBe(first.text)
   })
 
   it('recorded events and --events merge by observedAt: a stated outage on top of a recorded one is logged too, in order', () => {

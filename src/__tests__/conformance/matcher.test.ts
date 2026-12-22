@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matchMergeExpect, matchValue, readPath, resolveResource, SECTION_KEYS, VectorMismatch, type LoggedMessage, type MergeObservation } from './matcher.js';
-import { groupUnits, loadVectors, resolveContext, runVector, serverVectors, type Vector } from './run-vector.js';
+import { assertClosedKeys, groupUnits, loadVectors, resolveContext, runVector, serverVectors, type Vector } from './run-vector.js';
 import { newRecorder, scriptedPort, type Scripted } from './test-ports.js';
 import type { GivenElement, NotificationMessage } from './port.js';
 
@@ -637,3 +637,60 @@ describe('matching rules of round 16 (CONFORMANCE-VECTORS §1 "expect", "Workflo
     expect(rec.units.map((u) => u.length)).toEqual([1, 1]);
   });
 });
+
+describe('guards of the harness that a wrong answer must still trip (each one is held by a test that fails when the guard is removed)', () => {
+  const m = (type: string, extra: Record<string, unknown> = {}): NotificationMessage => ({ type, ...extra });
+  const el = (seq: number): GivenElement => ({ ingestSeq: seq, field: 'outcome', source: 'tcp', kind: 'inference', observedAt: `t${seq}`, value: 1, confidence: 'authoritative' }) as GivenElement;
+  const base = { invariant: 'x', description: '' };
+
+  it('equality is strict across types: the number 1 is not the string "1"', () => {
+    mismatch(() => matchValue(1, '1'))
+    passes(() => matchValue(1, 1))
+  })
+
+  it('an expected array is met only by an array, not by a string of the same length and characters', () => {
+    mismatch(() => matchValue(['a', 'b'], 'ab'))
+    passes(() => matchValue(['a', 'b'], ['a', 'b']))
+  })
+
+  it('an expected object is met only by an object, not by an array that has the key (length)', () => {
+    mismatch(() => matchValue({ length: 1 }, [5]))
+    passes(() => matchValue({ length: 1 }, { length: 1 }))
+  })
+
+  it('notification fields of another Attempt are compared with that Attempt\'s key only, never with the unprefixed key of the context Attempt', () => {
+    const other = [msg(1, m('attempt.updated', { attemptId: 'K1W_BR1_19:53', fields: { run: { state: 'known', value: 2 } } }))]
+    const n = { 'attempt.updated': { count: 1, attemptId: 'K1W_BR1_19:53', fields: ['run'] } }
+    const st = { presented: { [A]: { run: { state: 'known', value: 3 } } } }
+    passes(() => matchMergeExpect({ notifications: n, run: { value: 3 } }, obs(st, other)))
+  })
+
+  it('a notification that names fields but carries none is refused as such', () => {
+    const n = { 'attempt.updated': { count: 1, fields: ['run'] } }
+    expect(() => matchMergeExpect({ notifications: n }, obs({}, [msg(0, m('attempt.updated'))]))).toThrow(/carries no 'fields'/)
+    expect(() => matchMergeExpect({ notifications: n }, obs({}, [msg(0, m('attempt.updated', { fields: ['run'] }))]))).toThrow(/carries no 'fields'/)
+  })
+
+  it('expectSequence steps must be in ascending order, and a step past the end of given is refused', () => {
+    const v = (steps: number[]): Vector => ({ ...base, id: 'x', given: [el(1), el(2)], expectSequence: steps.map((i) => ({ afterGivenIndex: i, expect: {} })), expect: {} })
+    expect(() => runVector(v([1, 0]), scriptedPort({}))).toThrow(/ascending afterGivenIndex order/)
+    expect(() => runVector(v([5]), scriptedPort({}))).toThrow(/afterGivenIndex 5 is out of range of given$/)
+    passes(() => runVector(v([0, 1]), scriptedPort({})))
+  })
+
+  it('a standing vector and a workflow vector refuse an expect key they do not read', () => {
+    const standing: Vector = { ...base, id: 's', scope: { kind: 'phase', phaseId: 'P' }, given: { entries: [] }, expect: { bogus: 1 } }
+    expect(() => runVector(standing, scriptedPort({}))).toThrow(/unsupported expect key 'bogus' in a standing vector/)
+    const workflow: Vector = { ...base, id: 'w', given: { checks: [], presented: {} }, expect: { bogus: 1 } }
+    expect(() => runVector(workflow, scriptedPort({}))).toThrow(/unsupported expect key 'bogus' in a workflow vector/)
+  })
+
+  it('a workflow vector asserts only before its first then: a step at another index is refused', () => {
+    const v: Vector = { ...base, id: 'w', given: { checks: [], presented: {} }, expectSequence: [{ afterGivenIndex: 0, expect: {} }], expect: {} }
+    expect(() => runVector(v, scriptedPort({}))).toThrow(/can only assert before its first then/)
+  })
+
+  it('a vector of no known shape is refused by the key check itself', () => {
+    expect(() => assertClosedKeys({ ...base, id: 'u', given: { neither: 1 }, expect: {} })).toThrow(/unrecognised vector shape for u/)
+  })
+})

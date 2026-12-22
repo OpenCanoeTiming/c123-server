@@ -298,6 +298,13 @@ describe('#208 row 5: jarni-ne-do from the stream start to 09:10 with the two ~1
   }, 2 * T)
 })
 
+/** Flickers of the outage replay that the no-outage replay of the same interval lacks: same interval, same field and the same value sequence hides one. */
+const outageOnly = (outage: string, baseline: string, iv: { from: number; to: number; label: string }[]): { interval: string; key: string; values: string[] }[] => {
+  const id = (x: { interval: string; key: string; values: string[] }): string => `${x.interval}|${x.key}|${x.values.join('>')}`
+  const seen = new Set(flicker(baseline, iv).map(id))
+  return flicker(outage, iv).filter((x) => !seen.has(id(x)))
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 type EndAttempt = { run: string | undefined; outcome: string | undefined; placement: string | undefined }
 /** run, outcome and placement of every Attempt at the end of a log (fields merge per Attempt; envelope instants are not compared). */
@@ -324,12 +331,34 @@ describe('#208 row 6: re-hydration', () => {
   }, T)
 })
 
-describe('#208 row 7: no flicker on reconnect', () => {
-  /** Flickers of the outage replay that do not occur (same interval, same field) in the no-outage replay of the same interval. */
-  const outageOnly = (outage: string, baseline: string, iv: { from: number; to: number; label: string }[]): { interval: string; key: string; values: string[] }[] => {
-    const seen = new Set(flicker(baseline, iv).map((x) => `${x.interval}|${x.key}`))
-    return flicker(outage, iv).filter((x) => !seen.has(`${x.interval}|${x.key}`))
+describe('#208 row 7: outageOnly compares the value sequence, not only the field', () => {
+  const T0 = Date.parse('2026-09-19T10:00:00.000Z')
+  const iv = [{ from: T0, to: T0 + 60_000, label: 'interval' }]
+  /** A step log with one Attempt field taking the given values, one per second from T0. */
+  const logOf = (values: string[]): string => {
+    const file = path.join(tmp(), 'synthetic.jsonl')
+    const lines = values.map((v, n) => JSON.stringify({
+      i: n + 1,
+      elements: [{ observedAt: new Date(T0 + n * 1000).toISOString() }],
+      deltas: [{ type: 'attempt.updated', attemptId: 'X:1', fields: { status: { state: 'known', value: v } } }],
+      stateHash: String(n),
+    }))
+    writeFileSync(file, ['{"hydration":{}}', ...lines, '{"end":{}}'].join('\n') + '\n')
+    return file
   }
+
+  it('a different flicker of the same field in the same interval is reported', () => {
+    const found = outageOnly(logOf(['A', 'B', 'A']), logOf(['A', 'C', 'A']), iv)
+    expect(found).toHaveLength(1)
+    expect(found[0]!.key).toBe('a:X:1.status')
+  })
+
+  it('the same flicker in the baseline hides it', () => {
+    expect(outageOnly(logOf(['A', 'B', 'A']), logOf(['A', 'B', 'A']), iv)).toEqual([])
+  })
+})
+
+describe('#208 row 7: no flicker on reconnect', () => {
   const listed = (name: string, f: { interval: string; key: string; values: string[] }[]): string[] => f.map((x) => `${name} ${x.interval} ${x.key}: ${x.values.join(' -> ')}`)
 
   it.skipIf(!haveNkz)('A and B: no flicker across each reconnect that the no-outage replay of the same interval lacks (INV-1 status monotonic, CONTRACTS §3.2; amended #208 row 7)', () => {

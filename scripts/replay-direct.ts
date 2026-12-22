@@ -13,7 +13,7 @@
  * Determinism (CONTRACTS §4): time is the recording's alone (chunk `startTime` + record `ts`); no clock is read. Inputs the recordings
  * lack (TEST-ARCHITECTURE §9): one `tcp-connected` at the first TCP record, unless `--events` states its own or the recording has
  * its own. A recording's `_event` lines (`tcp-connected`, `tcp-disconnected`, the recorder-stop one included) are emitted at chunk
- * `startTime` + `ts` as the same units, in stream order, and merge with the stated ones; a recorded outage drops TCP records like a stated one. `--events` is a JSON
+ * `startTime` + `ts` as the same units, before the data records of the same `ts` wherever the file puts them (the excerpt tool writes them after), and merge with the stated ones; a recorded outage drops TCP records like a stated one. `--events` is a JSON
  * array of `{ event, observedAt, scope?, changedAfter? }` (tcp-connected, tcp-disconnected, rebaseline), merged by `observedAt`,
  * before a record of the same instant, those inside the window only. TCP records inside a stated outage, `tcp-disconnected` to the next
  * `tcp-connected` or the end, are dropped; a stated `rebaseline` is CONTRACTS §4's unit, the event then the last snapshot re-read
@@ -172,41 +172,27 @@ const injectUntil = (at: number): void => {
 let recordedConnect = false; // the recording has its own tcp-connected: no default one
 const defaultConnect = !stated.some((e) => e.event === 'tcp-connected');
 
+type Data = { ts: number; data: unknown; isXml: boolean };
+
 for (const chunk of files) {
   if (chunk.end < from || chunk.start > to) continue;
   let base = chunk.start;
   let lineNo = 0;
-  for await (const line of createInterface({ input: createReadStream(join(recDir as string, chunk.file)), crlfDelay: Infinity })) {
-    lineNo++;
-    if (lineNo === 1) {
-      base = Date.parse((JSON.parse(line) as { _meta: { startTime: string } })._meta.startTime);
-      continue;
-    }
-    if (line.includes('"_event"')) {
-      // a recorded connection event (recordings/README.md): the same unit as a stated one, in stream order after the stated ones due by then
-      const rec = JSON.parse(line) as { ts: number; _event?: { event?: string } };
-      const kind = rec._event?.event;
-      const evAt = base + rec.ts;
-      if ((kind !== 'tcp-connected' && kind !== 'tcp-disconnected') || evAt < from) continue;
-      if (evAt > to) break;
-      injectUntil(evAt);
-      if (kind === 'tcp-connected') { tcpDown = false; recordedConnect = true; } else tcpDown = true;
-      step([{ ingestSeq: 0, event: kind, observedAt: new Date(evAt).toISOString() }]);
-      continue;
-    }
-    const isXml = line.includes('"type":"XmlSnapshot"');
-    if (!isXml && !line.includes('"src":"tcp"')) continue;
-    const r = JSON.parse(line) as { ts: number; type: string; data: unknown };
+  // The excerpt tool writes an `_event` after the data records of its own timestamp, while the contract places it before them
+  // (this header: stated and recorded events come before a record of the same instant). Data records are therefore held until
+  // the timestamp changes, and an event of that timestamp is handled first.
+  let held: Data[] = [];
+  const deliver = (r: Data): void => {
+    const { isXml } = r;
     const at = base + r.ts;
-    if (at < from) continue;
-    if (at > to) break;
+    if (at < from || at > to) return;
     injectUntil(at);
     ctx.observedAt = new Date(at).toISOString();
     const text = typeof r.data === 'string' ? r.data : String(r.data);
     if (isXml) {
-      if (text === lastXml) continue;
+      if (text === lastXml) return;
       const els = parseXmlSnapshot(text, ctx);
-      if (els.some((e) => 'unparseable' in e)) continue; // a torn read: the reader retries, nothing is delivered
+      if (els.some((e) => 'unparseable' in e)) return; // a torn read: the reader retries, nothing is delivered
       const changedAfter = lastXml === undefined ? null : new Date(at - POLL_MS).toISOString();
       lastXml = text;
       lastChangedAfter = changedAfter;
@@ -219,7 +205,38 @@ for (const chunk of files) {
       if (els.length > 0) step(els);
       learn(els, false);
     }
+  };
+  const flush = (): void => {
+    for (const r of held) deliver(r);
+    held = [];
+  };
+  for await (const line of createInterface({ input: createReadStream(join(recDir as string, chunk.file)), crlfDelay: Infinity })) {
+    lineNo++;
+    if (lineNo === 1) {
+      base = Date.parse((JSON.parse(line) as { _meta: { startTime: string } })._meta.startTime);
+      continue;
+    }
+    if (line.includes('"_event"')) {
+      // a recorded connection event (recordings/README.md): the same unit as a stated one, in stream order after the stated ones due by then
+      const rec = JSON.parse(line) as { ts: number; _event?: { event?: string } };
+      const kind = rec._event?.event;
+      const evAt = base + rec.ts;
+      if (held.length > 0 && held[0]!.ts !== rec.ts) flush();
+      if ((kind !== 'tcp-connected' && kind !== 'tcp-disconnected') || evAt < from) continue;
+      if (evAt > to) break;
+      injectUntil(evAt);
+      if (kind === 'tcp-connected') { tcpDown = false; recordedConnect = true; } else tcpDown = true;
+      step([{ ingestSeq: 0, event: kind, observedAt: new Date(evAt).toISOString() }]);
+      continue;
+    }
+    const isXml = line.includes('"type":"XmlSnapshot"');
+    if (!isXml && !line.includes('"src":"tcp"')) continue;
+    const r: Data = { ...(JSON.parse(line) as { ts: number; data: unknown }), isXml };
+    if (held.length > 0 && held[0]!.ts !== r.ts) flush();
+    if (base + r.ts > to) break;
+    held.push(r);
   }
+  flush();
 }
 injectUntil(to === Infinity ? Infinity : to);
 put({ end: { steps } });
