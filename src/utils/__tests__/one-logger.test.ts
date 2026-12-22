@@ -7,7 +7,7 @@ const src = path.resolve(__dirname, '../..');
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const p = path.join(d, n);
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith('one-logger-558.test.ts') ? [p] : [];
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith('one-logger.test.ts') ? [p] : [];
   });
 
 describe('one way to log', () => {
