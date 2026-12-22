@@ -1,5 +1,5 @@
 /**
- * Internal shapes of the merge core (#203). Wire shapes come from `@opencanoetiming/c123-contract`; what is here is retention,
+ * Internal shapes of the merge core. Wire shapes come from `@opencanoetiming/c123-contract`; what is here is retention,
  * which never leaves the core. Nothing here reads a clock: every time is taken from an element.
  */
 import type {
@@ -39,7 +39,7 @@ export type Row = Record<string, unknown>;
 export type Source = 'tcp' | 'xml';
 
 /**
- * The core's views of the contract's resources (#559). The plain fields of a Phase, Entry or Class appear once an element states them;
+ * The core's views of the contract's resources. The plain fields of a Phase, Entry or Class appear once an element states them;
  * an Entry holds `birthDate` and a Class or Course no `eventId`: the on-site serialisation adds and maps those (`onsite/wire.ts`).
  */
 export type PhaseView = Pick<Phase, 'phaseId'> & Partial<Omit<Phase, 'phaseId'>>;
@@ -163,7 +163,7 @@ export interface AttemptState {
   diagnostics: Diagnostic[];
   /** The finish `eventTime` last presented, for `duplicate-finish`. */
   finish?: string;
-  /** What the Standing assembly reads of the presented Attempt, and its serialised form (#205): a change marks the Phase's scopes. */
+  /** What the Standing assembly reads of the presented Attempt, and its serialised form: a change marks the Phase's scopes. */
   facts?: StandingFacts;
   factsText?: string;
   /** The latest XML snapshot's row of it, for step 4's check only: its placement and its category rank (`CatRnk`, first-run and single-run rows with a `CatId`). */
@@ -213,7 +213,7 @@ export interface ResourceState {
 /**
  * An ingest-only diagnostic (DERIVATIONS §0.5): the admin log's, never `GET /api/diagnostics` or the wire. The
  * core's own (`xml-table-emptied`); every other kind is the parser's (`unknown-format-token`, `unresolved-member`,
- * `unparseable-field`, `gates-absent`, ...), relayed here unchanged (#367).
+ * `unparseable-field`, `gates-absent`, ...), relayed here unchanged.
  */
 export type IngestDiagnostic =
   | { kind: 'xml-table-emptied'; phaseId: string; count: number }
@@ -311,7 +311,7 @@ export interface CoreState {
   statement?: { named: Set<string>; observedAt: string };
   /** The Phases a scope snapshot of the unit carried with at least one row: not removed by that read (§10 item 54 (m)). */
   carried: Set<string>;
-  /** Phases whose Standings a unit may have changed (#205). */
+  /** Phases whose Standings a unit may have changed. */
   dirtyScopes: Set<string>;
   /** Ingest time of the unit in hand, for the `asOf` of the Standings it changes. */
   unitAt: string;

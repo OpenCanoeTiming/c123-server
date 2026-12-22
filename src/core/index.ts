@@ -1,5 +1,5 @@
 /**
- * The merge core (#203): the single interpretation locus (CONTRACTS §4; ADR-003, ADR-013, ADR-015, ADR-017). Pure: no wall clock, no
+ * The merge core: the single interpretation locus (CONTRACTS §4; ADR-003, ADR-013, ADR-015, ADR-017). Pure: no wall clock, no
  * timers, no I/O; time comes only from the elements. Elements are `parseTcp` and `parseXmlSnapshot` output plus the reader's and
  * the connection's events, delivered one unit at a time (`applyUnit`), and a unit notifies once, after its last element (§1.6).
  *
@@ -99,7 +99,7 @@ export interface MergeCore {
   drainNotifications(): Message[];
   /** Hands over the ingest-only diagnostics raised so far and forgets them: the admin log's (DERIVATIONS §0.5), never `diagnostics()`. */
   drainIngestDiagnostics(): IngestDiagnostic[];
-  /** The rows of a classification Phase as last admitted (DERIVATIONS §4.10), for the Standing assembly (#205). */
+  /** The rows of a classification Phase as last admitted (DERIVATIONS §4.10), for the Standing assembly. */
   classification(phaseId: string): ClassificationState | undefined;
   counters(): CoreState['counters'];
 }
@@ -111,7 +111,7 @@ const sourceOf = (el: Element): Source | undefined => {
 const isXmlFact = (el: Element): boolean =>
   ('field' in el && el.source === 'xml') || ('snapshot' in el && el.snapshot.source === 'xml');
 
-/** Round 18: content age comes from the event alone. Its absence is a programming error, found before anything is applied. */
+/** Content age comes from the event alone (CONFORMANCE-VECTORS §1 "Content age"). Its absence is a programming error, found before anything is applied. */
 function validate(s: CoreState, elements: readonly Element[]): void {
   let seen = s.rewrite !== undefined;
   for (const el of elements) {
@@ -339,7 +339,7 @@ function observeAttempt(s: CoreState, a: AttemptState, el: Observation | Operato
   const extra = el.judgingComplete !== undefined ? { judgingComplete: el.judgingComplete } : {};
   const value = el.state === 'unavailable' ? { state: 'unavailable', reason: el.reason } : el.value;
   const confidence = el.confidence === 'inferred' || field === 'gates' || field === 'faults' ? STREAM_CELLS : {};
-  // round 24: a listing's `entry` is rule 2's `tcp` side, so an `xml` row restating it moves nothing
+  // A listing's `entry` is rule 2's `tcp` side, so an `xml` row restating it moves nothing
   if (
     retain(
       fieldSlots(a.slots, field),
@@ -379,7 +379,7 @@ function observe(s: CoreState, el: Observation | OperatorWrite): void {
   } else observeAttempt(s, attemptFor(s, keylessAttempt(s), el.observedAt, source), el, field);
 }
 
-/** Parser diagnostics of the kinds `GET /api/diagnostics` serves; a restated row replaces its Attempt's. Every other kind the parser raises is ingest-only (DERIVATIONS §0.5, #367): relayed to the admin log, never this list. */
+/** Parser diagnostics of the kinds `GET /api/diagnostics` serves; a restated row replaces its Attempt's. Every other kind the parser raises is ingest-only (DERIVATIONS §0.5): relayed to the admin log, never this list. */
 function applyDiagnostic(s: CoreState, el: DiagnosticElement, inUnit: Set<string>): void {
   const d = el.diagnostic;
   if (d.kind === 'unparseable-cell' || d.kind === 'member-sum-mismatch') {
@@ -511,7 +511,7 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
       const r = s.courses.get(id);
       return r === undefined ? { courseId: id } : viewCourse(r);
     },
-    standings: () => [...s.standingsHeld.values()].map((st) => structuredClone(st)), // #273 N3: copies, never the held objects
+    standings: () => [...s.standingsHeld.values()].map((st) => structuredClone(st)), // copies, never the held objects: a caller that changes one must not change the core's state
     oncourse: () => oncourseView(s),
     diagnostics: () => currentDiagnostics(s),
     writeRequest: () => {

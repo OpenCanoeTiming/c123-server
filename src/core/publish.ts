@@ -1,5 +1,5 @@
 /**
- * The Standings of the merge core (#205; CONTRACTS §5 step 1): which Attempts feed which scope, and which of them changed. The assembly
+ * The Standings of the merge core (CONTRACTS §5 step 1): which Attempts feed which scope, and which of them changed. The assembly
  * itself is `standing.ts`. A unit marks the Phases it touched (`dirtyScopes`); only those are assembled, and a Standing leaves only when
  * its serialised entries and anomalies differ from the ones last sent. An Attempt joins the marked set only when what a Standing reads of
  * it changed, so a running tick, which is in none of that, assembles nothing.
@@ -77,7 +77,7 @@ function snapshotCategoryRanks(attempts: AttemptState[]): Record<string, number>
 
 /** Every Standing of one Phase. A Standing with no entries is returned only where one was sent before. */
 function ofPhase(s: CoreState, phaseId: string, asOf: string): Standing[] {
-  // §2.7 (round 27d): the Phase's class, never the RaceId prefix; a Standing is held until its Phase is created (§2.4), then sent whole
+  // §2.7: the Phase's class, never the RaceId prefix; a Standing is held until its Phase is created (§2.4), then sent whole
   const stated = s.phases.get(phaseId)?.plain.get('classId');
   const out: Standing[] = [];
   if (typeof stated !== 'string') return out;
@@ -224,7 +224,7 @@ export function replacedStandings(s: CoreState, scope: { kind?: string; phaseId?
     if (fmtFor(s, id).pair?.role !== 'first') continue;
     for (const second of [...(naming.get(id) ?? [])].sort()) phases.add(second);
   }
-  // §7.2: on a Phase scope, only the Standings whose scope names that Phase; a second run added above contributes its `pair` Standings only; its `phase` Standings are not carried and stay in the sent bookkeeping (#333)
+  // §7.2: on a Phase scope, only the Standings whose scope names that Phase; a second run added above contributes its `pair` Standings only; its `phase` Standings are not carried and stay in the sent bookkeeping
   const own = scope.kind === 'event' ? undefined : scope.phaseId;
   const names = (st: Standing | undefined): boolean => {
     if (own === undefined || st === undefined) return true;

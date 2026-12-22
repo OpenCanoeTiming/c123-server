@@ -12,7 +12,7 @@ const NOT_YET = { state: 'not-yet' } as const;
 const NOT_APPLICABLE = { state: 'unavailable', reason: 'not-applicable' } as const;
 
 /**
- * A retained slot as the contract's envelope of `T` (§1.2): the one place retention meets the contract (#559). Retention keeps what the
+ * A retained slot as the contract's envelope of `T` (§1.2): the one place retention meets the contract. Retention keeps what the
  * elements state untyped (`Slot.value`, `Slot.reason`); `T` is the type the field was parsed as, named where the view names the field.
  */
 export function envelope<T>(slot: Slot | undefined, provisional: boolean, eventTime?: string): Observed<T> {
@@ -150,7 +150,7 @@ function mergedOutcomeAt(a: AttemptState, row: Slot, value: unknown, gates: Slot
   return sameRun && gates?.state === 'known' ? gates.observedAt : row.observedAt;
 }
 
-/** `eventTime` of a presented outcome: its own, else the on-course finish with the same `Time`, whichever arrived first (§4.4); a row INV-2c's guard refuses gives none (round 24). */
+/** `eventTime` of a presented outcome: its own, else the on-course finish with the same `Time`, whichever arrived first (§4.4); a row INV-2c's guard refuses gives none. */
 export function finishOf(a: AttemptState, slot: Slot): string | undefined {
   if (slot.eventTime !== undefined) return slot.eventTime;
   const time = slot.value as { kind?: string; runSeconds?: number } | undefined;
