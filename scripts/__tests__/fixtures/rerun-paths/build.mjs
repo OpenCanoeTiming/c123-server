@@ -257,7 +257,7 @@ const dnfEdits = (extra) => [
   'trimmed to one Attempt as the other fixtures (see nkz-bib7-row-before); Results messages keep only one Row',
   `kept as recorded: bib ${J.bib}'s on-course listings up to the DNF (start 14:59:01.040 listed 2026-04-18T12:59:01Z, last listing 13:01:00Z), the XML row with Status DNF (13:01:33Z) and every TCP push of its DNF row (Pen 100, no Time) up to the new finish`,
   `added: the run-${J.bib === '24' ? 2 : 2} listings, copied from bib ${DONOR}'s recorded run of the same race (start listed 13:02:59.807Z, finish listing 13:04:37.037Z, closure) with the Participant tag replaced by bib ${J.bib}'s; no wizard wipe: bib ${J.bib}'s DNF row keeps being pushed unchanged until the donor's row replaces it`,
-  `added: the run-2 result rows, copied from bib ${DONOR}'s recorded TCP Row and XML Results row (Time, Pen, Gates, Rank, dtFinish) with the identity replaced by bib ${J.bib}'s and the DNF mark KEPT (IRM="DNF", Status DNF): upstream overwrites the finish and not the mark (DERIVATIONS 4.11 intro, 4.12 "stale mark"; "an old DNF is not cleared even then")`,
+  `added: the run-2 result rows, copied from bib ${DONOR}'s recorded TCP Row and XML Results row (Time, Pen, Gates, Rank, dtFinish) with the identity replaced by bib ${J.bib}'s and the DNF mark KEPT (IRM="DNF", Status DNF): upstream overwrites the finish and not the mark (DERIVATIONS 4.11 intro, 4.12 "stale mark"; "an old DNF is not cleared even then") XML row: only Id, StartOrder, Bib and Status are replaced; StartTime, CatId, CatRnk and TieBreaker stay the donor's values`,
   `removed: bib ${DONOR}'s own records (its Row, listings and XML row stand only as bib ${J.bib}'s run 2); every later TCP push and XML snapshot carries the run-2 row`,
   ...extra,
 ];
@@ -279,6 +279,8 @@ write(join(outRoot, 'dnf-rerun-row-after'), J, dnfAfter, {
   order: 'row after the finish listing (the 28 % order)',
   edits: dnfEdits([
     `moved: the TCP Results record of the run-2 row from ${iso(donorRowRec.t)} (${donorFin - donorRowRec.t} ms before the finish listing) to ${iso(donorFin + (donorFin - donorRowRec.t))} (the same gap after it); content unchanged. Matches upstream: the two pushes of one finish arrive in either order (DERIVATIONS 4.4)`,
+    `kept: the Attempt's own push of its OLD row (the DNF row) recorded at ${iso(donorRowRec.t)}, ${donorFin - donorRowRec.t} ms before the finish listing, stays in the slot the run-2 row left; this variant holds one Results record more than dnf-rerun-row-before, and the old row is the harder case`,
+    'assumed: a run-2 row finished over a standing DNF mark is pushed ranked (TCP IRM="DNF" with Time, Total, Rank and Behind; XML Status DNF with Rnk and CatRnk). No recording holds the case; DERIVATIONS section 10 item 36 states the ranked shape as the assumption and reads the unranked one as well',
   ]),
 });
 
@@ -365,9 +367,10 @@ function timedFixture(name, rowMovedAfterFinish) {
       'trimmed to one Attempt as the other fixtures; Results messages keep only one Row',
       'kept as recorded: bib 25\'s run (start 12:59:40Z, finish listing 13:01:42.376Z), its timed TCP row and XML row, pushed on every rotation after the finish with the rank as recorded (the rank moves as others finish; the Time, Pen and gates do not)',
       `added: the re-run listings, copied from bib ${DONOR}'s recorded run of the same race (start listed 13:02:59.807Z, finish listing 13:04:37.037Z) with bib 25's Participant tag: staged and started again with no wizard wipe, so the old timed row is pushed unchanged through run 2 until the new finish (DERIVATIONS 4.11 intro: "the old result stays in every push until the new finish overwrites it")`,
-      `added: the run-2 result rows, copied from bib ${DONOR}'s recorded TCP Row and XML Results row with bib 25's identity; no mark (the old row carried none)`,
+      `added: the run-2 result rows, copied from bib ${DONOR}'s recorded TCP Row and XML Results row with bib 25's identity (XML row: only Id, StartOrder and Bib are replaced; StartTime, CatId, CatRnk and TieBreaker stay the donor's values); no mark (the old row carried none)`,
       `removed: bib ${DONOR}'s own records`,
       rowMovedAfterFinish ? `moved: the run-2 TCP Results record from ${iso(dRow.t)} to ${iso(rowAt)}, the same gap after the finish listing (${iso(dFin)}); content unchanged` : 'no record moved',
+      ...(rowMovedAfterFinish ? [`kept: the Attempt's own push of its OLD row (the timed row of its first run) recorded at ${iso(dRow.t)}, ${dFin - dRow.t} ms before the finish listing, stays in the slot the run-2 row left; this variant holds one Results record more than timed-rerun-row-before, and the old row is the harder case`] : []),
     ],
   });
 }
