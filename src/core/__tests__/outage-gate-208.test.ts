@@ -33,19 +33,19 @@ describe('late-bound gates keep the merged cells\' instant (CONTRACTS §1.2 roun
     return c;
   };
 
-  it('vector round-29-late-bound-gates: the snapshot binds after the third row -> the presented gates vector\'s observedAt is the listing\'s, not the third row\'s', () => {
+  it('a snapshot that binds the course after the third row: the presented gates vector\'s observedAt is the listing\'s, not the third row\'s', () => {
     const g = env(stream('after-third'), ID, 'gates');
     expect(g).toMatchObject({ state: 'known', source: 'tcp' });
     expect(g.observedAt).toBe(plus(T0, 430));
   });
 
-  it('vector round-29-late-bound-gates (binding independence, P1 binding clause): binding before the third row gives the same observedAt', () => {
+  it('binding independence (P1 binding clause): binding the course before the third row gives the same observedAt', () => {
     const g = env(stream(1000), ID, 'gates');
     expect(g).toMatchObject({ state: 'known', source: 'tcp' });
     expect(g.observedAt).toBe(plus(T0, 430));
   });
 
-  it('vector round-29-late-bound-gates: the two bindings present the same envelope', () => {
+  it('binding the course before or after the third row presents the same gates envelope', () => {
     expect(env(stream('after-third'), ID, 'gates')).toEqual(env(stream(1000), ID, 'gates'));
   });
 });

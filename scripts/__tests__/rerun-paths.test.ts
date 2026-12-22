@@ -383,6 +383,7 @@ describe('row 5: a mark standing when the start is listed records nothing (excer
     const starts = new Set(steps.flatMap((s) => s.elements).filter((e) => e['attemptId'] === ID && e['field'] === 'onCourse').map((e) => JSON.stringify((e['value'] as { dtStart?: unknown }).dtStart)).filter((v) => v !== 'null'))
     expect([...starts].length).toBe(2) // the start was listed, and then changed
     expect(pts.some((p) => runOf(p) !== undefined && runOf(p) !== 1)).toBe(false)
+    expect(pts.some((p) => runOf(p) === 1), 'run was presented, as 1 (the check above is not met by a run never presented)').toBe(true)
   }, T)
 
   it.skipIf(!haveChecker)('property 10: gate 2 reports 0, property 10 exercised', () => {
@@ -425,6 +426,27 @@ describe('row 6: fixtures stated (published-results rule; synthetic fixtures nam
         expect(tcp).toContain(family)
         expect(given.length).toBeGreaterThan(0)
       }
+    })
+  }
+  // What the build keeps or leaves of the donor, said in the manifest (a reader of a fixture must not find content its edits do not name).
+  for (const name of ['dnf-rerun-row-after', 'timed-rerun-row-after']) {
+    it(`fixture ${name}: the manifest names the old-row push that stays in the moved row's slot`, () => {
+      const edits = manifest(name).fixture.edits.join('\n')
+      expect(edits).toMatch(/own push of its OLD row/)
+      expect(edits).toMatch(/before the finish listing/)
+    })
+  }
+  it('fixture dnf-rerun-row-after: the manifest names the ranked-DNF assumption of DERIVATIONS section 10 item 36', () => {
+    const edits = manifest('dnf-rerun-row-after').fixture.edits.join('\n')
+    expect(edits).toMatch(/section 10 item 36/)
+    expect(edits).toMatch(/ranked/)
+  })
+  for (const name of ['dnf-rerun-row-before', 'dnf-rerun-row-after', 'timed-rerun-row-before', 'timed-rerun-row-after']) {
+    it(`fixture ${name}: the manifest lists the XML row fields that stay the donor's (StartTime, CatId, CatRnk)`, () => {
+      const edit = manifest(name).fixture.edits.find((e) => /StartTime/.test(e))
+      expect(edit, 'an edit naming StartTime').toBeDefined()
+      expect(edit).toMatch(/CatId/)
+      expect(edit).toMatch(/CatRnk/)
     })
   }
 })
