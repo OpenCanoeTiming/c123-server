@@ -286,9 +286,12 @@ describe.skipIf(!HAVE)('rows 14 and 15: a real process fed by player.js (ADR-017
 
       // Round 27 Q1.3: the 1x log only; at 10x the latency is outside the leave margin and the log is no gate-2 evidence.
       // Declared only for 1x (not skipped at 10x): `npm run gates` fails on any skip (#313).
+      // A real process stamps a step with the instant it read the message, so upstream may already have dropped a finished boat
+      // from its list by then (195 ms after its last naming in this cut). The checker accepts a naming within 1000 ms before the
+      // stamp: well above the measured lateness, well below the 4 s leave constant of DERIVATIONS §4.1.
       if (w.speed === 1) it(`TEST-ARCHITECTURE §3.2, ${w.speed}x: the gate-2 checker with --recording reports 0 violations on the log`, async () => {
         await start();
-        const c = spawnSync(process.execPath, [CHECKER, run.log, '--recording', dir], { encoding: 'utf8', timeout: 600_000 });
+        const c = spawnSync(process.execPath, [CHECKER, run.log, '--recording', dir, '--receive-allowance', '1000'], { encoding: 'utf8', timeout: 600_000 });
         expect(c.status, `checker: ${c.stdout.slice(0, 600)} ${c.stderr.slice(0, 300)}`).toBe(0);
         expect((JSON.parse(c.stdout) as { violations: unknown[] }).violations).toEqual([]);
       }, 900_000);
