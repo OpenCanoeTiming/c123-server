@@ -8,7 +8,7 @@ import { marksHeld, startGeneration } from './generations.js';
 import { isMark, present, presentStatus } from './precedence.js';
 import { fmtFor, instant } from './registry.js';
 import { CARRIED, settlePending } from './rows.js';
-import type { AttemptState, CoreState, Element } from './types.js';
+import type { AttemptState, CoreState, Element, Observation, Stamp } from './types.js';
 
 /** `onCourseLeaveAfterSeconds` (DERIVATIONS §4.1, round 20): one listing cycle above the longest recorded hiccup, 2.59 s. */
 export const ON_COURSE_LEAVE_AFTER_SECONDS = 4;
@@ -29,7 +29,7 @@ function hasStoppedListing(a: AttemptState, now: number, previousTcpAt: number |
 }
 
 /** Any on-course observation lists its Attempt; a re-listing clears the leave flag. */
-export function list(s: CoreState, a: AttemptState, el: Element): void {
+export function list(s: CoreState, a: AttemptState, el: Stamp): void {
   a.lastListedAt = Date.parse(el.observedAt);
   a.left = false;
   delete a.gen.leftBehind;
@@ -40,14 +40,7 @@ export function list(s: CoreState, a: AttemptState, el: Element): void {
   }
 }
 
-const setStream = (
-  s: CoreState,
-  a: AttemptState,
-  el: Element,
-  value: string,
-  seq: number,
-  eventTime?: string,
-): void => {
+const setStream = (s: CoreState, a: AttemptState, el: Stamp, value: string, seq: number, eventTime?: string): void => {
   const slot = slotOf(s, el, 'tcp', 'inference', value, seq, eventTime !== undefined ? { eventTime } : {});
   const fs = fieldSlots(a.slots, 'status');
   const shown = presentStatus(fs);
@@ -57,10 +50,10 @@ const setStream = (
 export const streamStatus = (a: AttemptState): unknown => a.slots.get('status')?.inference?.value;
 
 /** A status the stream states. Monotonic within a generation: going back takes a listing's evidence, not a bare `status`. */
-export function observeStreamStatus(s: CoreState, a: AttemptState, el: Element, value: unknown, seq: number): void {
+export function observeStreamStatus(s: CoreState, a: AttemptState, el: Observation, value: unknown, seq: number): void {
   const cur = streamStatus(a);
   if (value === 'finished') {
-    const eventTime = instant(s, a.phaseId, el['eventTime'] as string | undefined, el.observedAt);
+    const eventTime = instant(s, a.phaseId, el.eventTime, el.observedAt);
     a.gen.finish = { ...a.gen.finish, ...(eventTime !== undefined ? { eventTime } : {}) };
     setStream(s, a, el, 'finished', seq, eventTime);
     return;
@@ -91,7 +84,7 @@ function withdrawFinish(s: CoreState, a: AttemptState): void {
 function observeStart(
   s: CoreState,
   a: AttemptState,
-  el: Element,
+  el: Stamp,
   start: string,
   listed: string,
   ended: boolean,
@@ -117,7 +110,7 @@ function beginCarry(s: CoreState, a: AttemptState): void {
 export function applyListing(
   s: CoreState,
   a: AttemptState,
-  el: Element,
+  el: Observation,
   value: { dtStart: string | null; dtFinish: string | null },
   seq: number,
 ): void {
@@ -125,16 +118,7 @@ export function applyListing(
   const start = instant(s, a.phaseId, value.dtStart, el.observedAt);
   const finish = instant(s, a.phaseId, value.dtFinish, el.observedAt);
   a.gen.correcting = false;
-  if (start !== undefined)
-    observeStart(
-      s,
-      a,
-      el,
-      start,
-      typeof el['listedStart'] === 'string' ? el['listedStart'] : start,
-      finish !== undefined,
-      seq,
-    );
+  if (start !== undefined) observeStart(s, a, el, start, el.listedStart ?? start, finish !== undefined, seq);
   beginCarry(s, a);
   if (finish !== undefined) {
     if (a.contradiction !== undefined) {
@@ -165,7 +149,7 @@ export function applyListing(
 export function observeStreamOutcome(
   s: CoreState,
   a: AttemptState,
-  el: Element,
+  el: Observation,
   value: { kind: string; runSeconds?: number },
   seq: number,
 ): void {
@@ -173,15 +157,15 @@ export function observeStreamOutcome(
   const fs = fieldSlots(a.slots, 'outcome');
   if (!finishing && a.gen.finish !== undefined) return;
   if (finishing && a.gen.completed && !a.gen.correcting && fs.inference !== undefined) return; // §4.3: a correcting listing restates the time past the stops
-  const eventTime = instant(s, a.phaseId, el['eventTime'] as string | undefined, el.observedAt);
+  const eventTime = instant(s, a.phaseId, el.eventTime, el.observedAt);
   const extra = {
-    confidence: el['confidence'] === 'inferred' ? ('inferred' as const) : ('authoritative' as const),
+    confidence: el.confidence === 'inferred' ? ('inferred' as const) : ('authoritative' as const),
     ...(eventTime !== undefined ? { eventTime } : {}),
-    ...('judgingComplete' in el ? { judgingComplete: el['judgingComplete'] as boolean | null } : {}),
+    ...(el.judgingComplete !== undefined ? { judgingComplete: el.judgingComplete } : {}),
   };
   if (retain(fs, 'inference', slotOf(s, el, 'tcp', 'inference', value, seq, extra))) s.dirtyAttempts.add(a);
   // §4.4: a `Y` on a listing with no finish closes nothing; a closure that flips `provisional` is pushed
-  if (el['runClosed'] === true && (finishing || a.gen.finish?.eventTime !== undefined)) {
+  if (el.runClosed === true && (finishing || a.gen.finish?.eventTime !== undefined)) {
     a.gen.completed = true;
     s.dirtyAttempts.add(a);
   }
@@ -206,7 +190,7 @@ function dropRunning(a: AttemptState): void {
  * time trial (§4.1); a Cross heat's leave changes nothing (§4.2, §10 item 35). Behind a table `finished` or mark the leave's
  * `left-without-finish` is recorded all the same and not presented (§4.12: a retraction falls back to it).
  */
-export function leave(s: CoreState, a: AttemptState, el: Element): void {
+export function leave(s: CoreState, a: AttemptState, el: Stamp): void {
   a.listed = false;
   a.left = true;
   s.listed.delete(a.id);
@@ -235,7 +219,7 @@ export function leave(s: CoreState, a: AttemptState, el: Element): void {
 }
 
 /** The rule's one evaluation, after a TCP unit is merged, so the unit's own listings count. Returns the leaves it derived, as `oncourse-left` elements. */
-export function applyLeaveRule(s: CoreState, el: Element): Element[] {
+export function applyLeaveRule(s: CoreState, el: Stamp): Element[] {
   const now = Date.parse(el.observedAt);
   const previous = s.previousTcpAt;
   s.previousTcpAt = now;

@@ -32,9 +32,8 @@ function nextEventFacts(
   let next = cx.ev.event;
   let changed = false;
   for (const el of elements) {
-    const ev = el['eventFact'];
-    if (typeof ev !== 'object' || ev === null) continue;
-    const { field, value } = ev as { field: string; value: unknown };
+    if (!('eventFact' in el)) continue;
+    const { field, value } = el.eventFact;
     if (field === 'details') {
       const cur = next.details;
       if (cur.state === 'known' && JSON.stringify(cur.value) === JSON.stringify(value)) continue;
@@ -69,9 +68,8 @@ export async function processUnit(
   bind?: { key: string; writeId: string },
 ): Promise<void> {
   for (const el of elements) {
-    const status = el['sourceStatus'] as
-      { tcp?: { upstreamInstance?: unknown; timingClockOffsetSeconds?: unknown } } | undefined;
-    if (status?.tcp === undefined) continue;
+    if (!('sourceStatus' in el)) continue;
+    const status = el.sourceStatus;
     cx.upstreamInstance = instanceOf(status.tcp.upstreamInstance);
     if (typeof status.tcp.timingClockOffsetSeconds === 'number')
       cx.timingClockOffsetSeconds = Math.round(status.tcp.timingClockOffsetSeconds);
@@ -144,7 +142,7 @@ function touchedAttempts(
   wire: J[],
   createdIds: ReadonlySet<string>,
 ): Set<string> | undefined {
-  if (elements.some((el) => el['event'] === 'rebaseline')) return undefined;
+  if (elements.some((el) => 'event' in el && el.event === 'rebaseline')) return undefined;
   const ids = new Set(createdIds);
   const phases = new Set<string>();
   for (const m of wire) {

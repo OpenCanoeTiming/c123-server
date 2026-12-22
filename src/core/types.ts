@@ -13,10 +13,21 @@ import type {
   Standing,
   WriteRequest,
 } from '@opencanoetiming/c123-contract';
-import type { IngestElement } from '../ingest/index.js';
+import type { IngestElement, Stamp } from '../ingest/index.js';
 
 export type { ClassificationRow, Diagnostic, Faults, Gate, Placement, ResultMark };
 export type Element = IngestElement;
+export type {
+  CourseRefresh,
+  DiagnosticElement,
+  EventSignal,
+  Observation,
+  OperatorWrite,
+  ScheduleStatement,
+  ScopeSnapshot,
+} from '../ingest/index.js';
+/** What a retained slot takes of the element it came from: when it was observed. */
+export type { Stamp };
 export type Row = Record<string, unknown>;
 export type Source = 'tcp' | 'xml';
 export type Message = { type: string; seq: number; [key: string]: unknown };

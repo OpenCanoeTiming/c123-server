@@ -7,6 +7,15 @@
  * `observedAt`; there is no real time anywhere.
  */
 
+import type {
+  EventSignal,
+  Observation,
+  OperatorWrite,
+  ScheduleStatement,
+  ScopeSnapshot,
+  Stamp,
+} from '../../ingest/types.js';
+
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
 /** The vector's `context`, with the harness defaults applied (see `run-vector.ts::resolveContext`). */
@@ -19,54 +28,21 @@ export interface VectorContext {
   [key: string]: unknown;
 }
 
+/**
+ * The given elements are the core's ingest elements (#398): the vectors' JSON is read as this union here, the one place an untyped object
+ * becomes an element. A keyless `xml-rewrite-detected` is stamped with `changedAfter` by the harness before `applyUnit` (CONFORMANCE-VECTORS §1
+ * "Content age"), and every observation is tagged with the `resource` it addresses (§1 "Scope of a field"). What is the vectors' own: fields of
+ * an observation the core does not read, and the `delete` event no part of c123-server models.
+ */
+type VectorOnlyFields = { run?: number; provisional?: boolean; rawTime?: string; heat?: number };
+
 /** An observation: carries `field`. Source-less ones (`state: 'unavailable'`) have no `source`. */
-export interface ObservationElement {
-  ingestSeq: number;
-  field: string;
-  observedAt: string;
-  source?: 'tcp' | 'xml' | 'operator-write';
-  kind?: 'inference' | 'result-row' | 'operator' | 'fragment';
-  value?: unknown;
-  confidence?: 'authoritative' | 'inferred';
-  state?: 'unavailable';
-  reason?: string;
-  eventTime?: string;
-  run?: number;
-  judgingComplete?: boolean | null;
-  runClosed?: boolean;
-  attemptId?: string;
-  /** Observation-level `scope` (CONFORMANCE-VECTORS §1 "Scope of a field"): `'phase'` makes `status`/`scheduledStart` the Phase's. */
-  scope?: string;
-  /**
-   * Added by the harness, never in the vector data: which resource this observation addresses, resolved by the
-   * §1 "Scope of a field" rule. A `phase` observation also carries `phaseId`.
-   */
-  resource?: 'attempt' | 'entry' | 'phase';
-  phaseId?: string;
-  [extra: string]: unknown;
-}
+export type ObservationElement = (Observation & VectorOnlyFields) | OperatorWrite;
 
 /** A connection or operator event (`tcp-disconnected`, `rebaseline`, `oncourse-left`, `delete`, ...). */
-export interface EventElement {
-  ingestSeq: number;
-  event: string;
-  observedAt: string;
-  attemptId?: string;
-  scope?: unknown;
-  /**
-   * `xml-rewrite-detected` only (CONFORMANCE-VECTORS §1 "Content age"; CONTRACTS §4 INV-2c): the content age of the
-   * snapshot that follows, `null` = unknown (fails every content-age comparison). The harness stamps it on a keyless
-   * event before `applyUnit`, so the core always sees the key.
-   */
-  changedAfter?: string | null;
-  [extra: string]: unknown;
-}
+export type EventElement = EventSignal | (Stamp & { event: 'delete'; attemptId?: string });
 
-export interface SnapshotElement {
-  ingestSeq: number;
-  observedAt: string;
-  snapshot: { source: string; phaseId: string; mode: 'results' | 'start-list'; rows: unknown[] };
-}
+export type SnapshotElement = ScopeSnapshot | ScheduleStatement;
 
 /** A bare §8.3 push (live tier). Not run by c123-server, but part of the format. */
 export interface PushElement {

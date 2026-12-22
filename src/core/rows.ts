@@ -10,7 +10,7 @@ import { refuse } from './counters.js';
 import { carriesContradicted } from './retraction.js';
 import { fieldSlots, laterAge, retain, slotOf } from './retention.js';
 import { resolveEcho } from './writes.js';
-import type { AttemptState, CoreState, Element, Row, Slot, Source } from './types.js';
+import type { AttemptState, CoreState, Row, Slot, Source, Stamp } from './types.js';
 
 const IDENTITY = ['entry', 'startOrder', 'scheduledStart', 'heat', 'startLane'] as const;
 const NOT_APPLICABLE = { state: 'unavailable', reason: 'not-applicable' } as const;
@@ -23,7 +23,7 @@ function put(
   s: CoreState,
   a: AttemptState,
   source: Source,
-  el: Element,
+  el: Stamp,
   field: string,
   value: unknown,
   seq: number,
@@ -128,12 +128,12 @@ export function rebindCells(s: CoreState, a: AttemptState): void {
 }
 
 /** The fields a row states whatever its result: never retracted (INV-7). */
-export function putIdentity(s: CoreState, a: AttemptState, source: Source, el: Element, row: Row, seq: number): void {
+export function putIdentity(s: CoreState, a: AttemptState, source: Source, el: Stamp, row: Row, seq: number): void {
   for (const f of IDENTITY) if (row[f] !== undefined) put(s, a, source, el, f, row[f], seq);
 }
 
 /** A row's lifecycle floor: an Attempt exists from its first row, not yet started. */
-export function floorStatus(s: CoreState, a: AttemptState, source: Source, el: Element, seq: number): void {
+export function floorStatus(s: CoreState, a: AttemptState, source: Source, el: Stamp, seq: number): void {
   if (presentStatus(a.slots.get('status')) === undefined) put(s, a, source, el, 'status', 'not-started', seq);
 }
 
@@ -145,7 +145,7 @@ function keepCarried(s: CoreState, a: AttemptState, row: Row): void {
 }
 
 /** The row fields a paired second-run row states with no time of its own: `placement` and `pairTotal` follow the row (INV-7). */
-export function putStanding(s: CoreState, a: AttemptState, source: Source, el: Element, row: Row, seq: number): void {
+export function putStanding(s: CoreState, a: AttemptState, source: Source, el: Stamp, row: Row, seq: number): void {
   for (const f of ['placement', 'pairTotal', 'countingRun', 'underReview', 'qualified']) {
     if (f in row) put(s, a, source, el, f, row[f], seq);
   }
@@ -163,7 +163,7 @@ function writeRow(
   s: CoreState,
   a: AttemptState,
   source: Source,
-  el: Element,
+  el: Stamp,
   row: Row,
   stale: boolean,
   seq: number,
@@ -220,7 +220,7 @@ function writeRow(
 }
 
 /** The whole of one result row: contradiction, attribution, the stale mark, then the slots. */
-export function applyRow(s: CoreState, a: AttemptState, source: Source, el: Element, row: Row, seq: number): void {
+export function applyRow(s: CoreState, a: AttemptState, source: Source, el: Stamp, row: Row, seq: number): void {
   putIdentity(s, a, source, el, row, seq);
   if (row['runClosed'] === true && !a.gen.completed) {
     a.gen.completed = true;

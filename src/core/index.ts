@@ -41,11 +41,16 @@ import type {
   ClassificationState,
   CoreState,
   Diagnostic,
+  DiagnosticElement,
   Element,
+  EventSignal,
   IngestDiagnostic,
   MergeCoreOptions,
   Message,
+  Observation,
+  OperatorWrite,
   Row,
+  ScopeSnapshot,
   SnapshotRow,
   Source,
 } from './types.js';
@@ -85,18 +90,17 @@ export interface MergeCore {
 }
 
 const sourceOf = (el: Element): Source | undefined => {
-  const v = el['source'];
+  const v = el.source;
   return v === 'tcp' || v === 'xml' ? v : undefined;
 };
 const isXmlFact = (el: Element): boolean =>
-  ('field' in el && el['source'] === 'xml') ||
-  ('snapshot' in el && (el['snapshot'] as { source?: unknown }).source === 'xml');
+  ('field' in el && el.source === 'xml') || ('snapshot' in el && el.snapshot.source === 'xml');
 
 /** Round 18: content age comes from the event alone. Its absence is a programming error, found before anything is applied. */
 function validate(s: CoreState, elements: readonly Element[]): void {
   let seen = s.rewrite !== undefined;
   for (const el of elements) {
-    if (el['event'] === 'xml-rewrite-detected') {
+    if ('event' in el && el.event === 'xml-rewrite-detected') {
       if (!('changedAfter' in el))
         throw new Error('xml-rewrite-detected without changedAfter: the reader always stamps it (DERIVATIONS §0.3)');
       seen = true;
@@ -112,8 +116,8 @@ function keylessAttempt(s: CoreState): string {
   return s.options.attemptId;
 }
 
-function applyEvent(s: CoreState, el: Element): void {
-  switch (el['event']) {
+function applyEvent(s: CoreState, el: EventSignal): void {
+  switch (el.event) {
     case 'tcp-connected':
       if (s.tcpUp === true) s.epoch++; // a reconnect nobody announced still broke continuity
       s.tcpUp = true;
@@ -123,7 +127,7 @@ function applyEvent(s: CoreState, el: Element): void {
       s.epoch++;
       return;
     case 'xml-rewrite-detected': {
-      const age = el['changedAfter'] as string | null;
+      const age = el.changedAfter;
       s.rewrite = { changedAfter: age === null ? null : Date.parse(age) };
       return;
     }
@@ -131,8 +135,7 @@ function applyEvent(s: CoreState, el: Element): void {
       for (const a of [...s.listed.values()]) leave(s, a, el);
       return;
     case 'oncourse-left': {
-      const id = el['attemptId'];
-      const a = s.attempts.get(typeof id === 'string' ? id : keylessAttempt(s));
+      const a = s.attempts.get(el.attemptId ?? keylessAttempt(s));
       if (a !== undefined) leave(s, a, el);
       return;
     }
@@ -156,8 +159,8 @@ const REBASELINED = [
 ] as const;
 
 /** Step 1 of the re-baseline (§4): upstream's result observations go; identities, `run` and the writes stay. */
-function rebaseline(s: CoreState, el: Element): void {
-  const scope = el['scope'] as { kind?: string; phaseId?: string };
+function rebaseline(s: CoreState, el: Extract<EventSignal, { event: 'rebaseline' }>): void {
+  const scope = el.scope;
   for (const a of s.attempts.values()) {
     if (scope.kind !== 'event' && a.phaseId !== scope.phaseId) continue;
     for (const f of REBASELINED) {
@@ -217,19 +220,15 @@ function snapshotRow(s: CoreState, a: AttemptState, row: Row | undefined): void 
   s.dirtyAttempts.add(a);
 }
 
-function applySnapshot(s: CoreState, el: Element, inUnit: ReadonlySet<string>): void {
-  const { source, phaseId, mode, rows } = el['snapshot'] as {
-    source: Source;
-    phaseId: string;
-    mode: 'results' | 'start-list';
-    rows: Row[];
-  };
+function applySnapshot(s: CoreState, el: ScopeSnapshot, inUnit: ReadonlySet<string>): void {
+  const { source, phaseId, mode } = el.snapshot;
+  const rows: Row[] = el.snapshot.rows;
   const fmt = fmtFor(s, phaseId);
   const phase = phaseResource(s, phaseId, el.observedAt);
   if (source === 'tcp') phase.tcpAt = Math.max(phase.tcpAt ?? -Infinity, Date.parse(el.observedAt));
   if (source === 'xml' && rows.length > 0) s.carried.add(phaseId); // §10 item 54 (m)
   if (fmt.kind === 'classification') {
-    applyClassification(s, phaseId, source, el, rows as unknown as ClassificationRow[]);
+    applyClassification(s, phaseId, source, el, rows as ClassificationRow[]);
     return;
   }
   const seq = tick(s);
@@ -268,66 +267,63 @@ function applySnapshot(s: CoreState, el: Element, inUnit: ReadonlySet<string>): 
   for (const a of phase.attempts ?? []) if (!named.has(a)) absentRow(s, a, source, el, fields, seq);
 }
 
-const rowOfField = (el: Element, field: string): Row => {
-  const row: Row = {
-    [field]: el['state'] === 'unavailable' ? { state: 'unavailable', reason: el['reason'] } : el['value'],
-  };
-  if ('judgingComplete' in el) row['judgingComplete'] = el['judgingComplete'];
-  if ('runClosed' in el) row['runClosed'] = el['runClosed'];
-  if (el['source'] === 'xml' && typeof el['eventTime'] === 'string') row['finishTime'] = el['eventTime'];
+const rowOfField = (el: Observation, field: string): Row => {
+  const row: Row = { [field]: el.state === 'unavailable' ? { state: 'unavailable', reason: el.reason } : el.value };
+  if ('judgingComplete' in el) row['judgingComplete'] = el.judgingComplete;
+  if ('runClosed' in el) row['runClosed'] = el.runClosed;
+  if (el.source === 'xml' && el.eventTime !== undefined) row['finishTime'] = el.eventTime;
   return row;
 };
 
 /** A listing's cells, in Kayak Cross the `faults` built from them, are an on-course inference however the element is stamped (§1.2). */
 const STREAM_CELLS = { confidence: 'inferred' } as const;
 
-function observeAttempt(s: CoreState, a: AttemptState, el: Element, field: string): void {
+function observeAttempt(s: CoreState, a: AttemptState, el: Observation | OperatorWrite, field: string): void {
   const seq = tick(s);
   const source = sourceOf(el) ?? 'tcp';
   if (field === 'splits') {
     a.splitsUnarmed = s.splitsArmed === false;
     s.dirtyAttempts.add(a);
   }
-  if (el['source'] === 'operator-write') {
+  if (el.source === 'operator-write') {
     submitWrite(s, a, el, field, seq);
     return;
   }
   if (source === 'tcp') delivered(a, el);
-  if (el['kind'] !== 'inference') {
+  if (el.kind !== 'inference') {
     a.rowNamed = true;
     applyRow(s, a, source, el, rowOfField(el, field), seq);
     return;
   }
   if (field === 'run') {
-    if (typeof el['value'] === 'number' && el['value'] > a.gen.n)
-      startGeneration(s, a, el, typeof el['eventTime'] === 'string' ? el['eventTime'] : undefined, seq);
+    if (typeof el.value === 'number' && el.value > a.gen.n) startGeneration(s, a, el, el.eventTime, seq);
     s.dirtyAttempts.add(a);
     return;
   }
   list(s, a, el);
   switch (field) {
     case 'onCourse':
-      applyListing(s, a, el, el['value'] as { dtStart: string | null; dtFinish: string | null }, seq);
+      applyListing(s, a, el, el.value as { dtStart: string | null; dtFinish: string | null }, seq);
       return;
     case 'status':
-      observeStreamStatus(s, a, el, el['value'], seq);
+      observeStreamStatus(s, a, el, el.value, seq);
       return;
     case 'outcome':
-      observeStreamOutcome(s, a, el, el['value'] as { kind: string; runSeconds?: number }, seq);
+      observeStreamOutcome(s, a, el, el.value as { kind: string; runSeconds?: number }, seq);
       return;
     case 'cells':
       putCells(
         s,
         a,
         'inference',
-        el['value'] as (number | null)[],
+        el.value as (number | null)[],
         slotOf(s, el, 'tcp', 'inference', [], seq, STREAM_CELLS),
       );
       return;
   }
-  const extra = 'judgingComplete' in el ? { judgingComplete: el['judgingComplete'] as boolean | null } : {};
-  const value = el['state'] === 'unavailable' ? { state: 'unavailable', reason: el['reason'] } : el['value'];
-  const confidence = el['confidence'] === 'inferred' || field === 'gates' || field === 'faults' ? STREAM_CELLS : {};
+  const extra = el.judgingComplete !== undefined ? { judgingComplete: el.judgingComplete } : {};
+  const value = el.state === 'unavailable' ? { state: 'unavailable', reason: el.reason } : el.value;
+  const confidence = el.confidence === 'inferred' || field === 'gates' || field === 'faults' ? STREAM_CELLS : {};
   // round 24: a listing's `entry` is rule 2's `tcp` side, so an `xml` row restating it moves nothing
   if (
     retain(
@@ -339,21 +335,20 @@ function observeAttempt(s: CoreState, a: AttemptState, el: Element, field: strin
     s.dirtyAttempts.add(a);
 }
 
-function observe(s: CoreState, el: Element): void {
-  const field = String(el['field']);
+function observe(s: CoreState, el: Observation | OperatorWrite): void {
+  const field = el.field;
   const source = sourceOf(el) ?? 'tcp';
   if (field === 'featuredByUpstream') {
-    s.featured = el['value'] as CoreState['featured'];
+    s.featured = el.value as CoreState['featured'];
     return;
   }
-  const key = (name: string): string | undefined => (typeof el[name] === 'string' ? (el[name] as string) : undefined);
-  const attemptId = key('attemptId');
-  const entryId = key('entryId');
-  const classId = key('classId');
-  const courseId = key('courseId');
-  const phaseId = key('phaseId');
-  if (attemptId !== undefined) observeAttempt(s, attemptFor(s, attemptId, el.observedAt, source), el, field);
-  else if (entryId !== undefined || el['resource'] === 'entry') {
+  // a write addresses its Attempt, or the vector's keyless one
+  if (el.source === 'operator-write' || el.attemptId !== undefined) {
+    observeAttempt(s, attemptFor(s, el.attemptId ?? keylessAttempt(s), el.observedAt, source), el, field);
+    return;
+  }
+  const { entryId, classId, courseId, phaseId } = el;
+  if (entryId !== undefined || el.resource === 'entry') {
     const r = resource(s.entries, entryId ?? '');
     if (observeResource(s, r, el, field, source, tick(s))) s.dirtyResources.add(dirtyHandle('entry', r));
   } else if (classId !== undefined) {
@@ -364,21 +359,21 @@ function observe(s: CoreState, el: Element): void {
     if (observeResource(s, r, el, field, source, tick(s))) s.dirtyResources.add(dirtyHandle('course', r));
   } else if (phaseId !== undefined) {
     const r = phaseResource(s, phaseId, el.observedAt);
-    if (el['source'] === 'tcp') r.tcpAt = Math.max(r.tcpAt ?? -Infinity, Date.parse(el.observedAt)); // §4.12: the removal's guard
+    if (el.source === 'tcp') r.tcpAt = Math.max(r.tcpAt ?? -Infinity, Date.parse(el.observedAt)); // §4.12: the removal's guard
     if (observeResource(s, r, el, field, source, tick(s))) s.dirtyPhases.add(r);
   } else observeAttempt(s, attemptFor(s, keylessAttempt(s), el.observedAt, source), el, field);
 }
 
 /** Parser diagnostics of the kinds `GET /api/diagnostics` serves; a restated row replaces its Attempt's. Every other kind the parser raises is ingest-only (DERIVATIONS §0.5, #367): relayed to the admin log, never this list. */
-function applyDiagnostic(s: CoreState, el: Element, inUnit: Set<string>): void {
-  const d = el['diagnostic'] as Diagnostic | { kind: string; signatures?: string[] };
+function applyDiagnostic(s: CoreState, el: DiagnosticElement, inUnit: Set<string>): void {
+  const d = el.diagnostic;
   if (d.kind === 'unparseable-cell' || d.kind === 'member-sum-mismatch') {
     const key = JSON.stringify(d);
     inUnit.add(key);
     if (!s.parserDiagnostics.has(key)) s.diagnosticsDirty = true;
     s.parserDiagnostics.set(key, d as Diagnostic);
   } else {
-    s.ingestLog.push(d as IngestDiagnostic);
+    s.ingestLog.push(d);
   }
 }
 
@@ -462,7 +457,7 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
       s.unitAt = elements.at(-1)?.observedAt ?? s.unitAt;
       const inUnit = new Set<string>();
       for (const el of elements) dispatch(s, el, inUnit);
-      const tcp = elements.find((el) => el['source'] === 'tcp');
+      const tcp = elements.find((el) => el.source === 'tcp');
       const derived = tcp === undefined ? [] : applyLeaveRule(s, tcp);
       const xml = elements.some(isXmlFact);
       if (xml && !s.xmlRead) {

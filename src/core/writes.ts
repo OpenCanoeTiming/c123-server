@@ -3,40 +3,40 @@ import { gatesFromCells } from '../ingest/common.js';
 import { presentGates } from './presentation.js';
 import { boundSlots } from './registry.js';
 import { fieldSlots, retain, slotOf } from './retention.js';
-import type { AttemptState, CoreState, Element, FieldSlots, Gate, Slot, WriteState } from './types.js';
+import type { AttemptState, CoreState, FieldSlots, Gate, OperatorWrite, Slot, WriteState } from './types.js';
 
-export function submitWrite(s: CoreState, a: AttemptState, el: Element, field: string, seq: number): void {
-  const assertion = el['provisionalOverride'] === false;
+export function submitWrite(s: CoreState, a: AttemptState, el: OperatorWrite, field: string, seq: number): void {
+  const assertion = el.provisionalOverride === false;
   const fs = fieldSlots(a.slots, field);
   const resumed = 'retainedCell' in el;
   // the TCP source's retained target cell at submission (DERIVATIONS §6): a resumed write brings it from its stored record, absent there none;
   // a slot that is not `known` retains no cell
-  const gate = Array.isArray(el['value']) ? (el['value'] as Gate[])[0]?.number : undefined;
+  const gate = Array.isArray(el.value) ? (el.value as Gate[])[0]?.number : undefined;
   const retainedCell = resumed
-    ? retainedOf(el['retainedCell'])
+    ? retainedOf(el.retainedCell)
     : fs.tcp?.state === 'known'
       ? { penalty: cellOf(fs.tcp.value, gate) }
       : null;
   // a resumed write keeps its stored generation; one the Attempt has passed is superseded, with no optimistic value (§6, §10 item 44 (c))
-  const run = resumed && typeof el['run'] === 'number' ? el['run'] : a.gen.n;
+  const run = resumed && el.run !== undefined ? el.run : a.gen.n;
   const superseded = run < a.gen.n;
   const slot = (value: unknown): Slot =>
     slotOf(s, el, 'operator-write', 'operator', value, seq, {
       confidence: 'authoritative',
       provisional: !assertion,
-      ...(el['confidence'] === 'inferred' ? { confidence: 'inferred' as const } : {}),
+      ...(el.confidence === 'inferred' ? { confidence: 'inferred' as const } : {}),
     });
   if (assertion) {
     // of two operator observations the later-ingested is presented (item 50 (f)); pending writes are still judged beneath it
-    retain(fs, 'operator', slot((field === 'gates' ? overlay(s, a, el['value'] as Gate[]) : undefined) ?? el['value']));
+    retain(fs, 'operator', slot((field === 'gates' ? overlay(s, a, el.value as Gate[]) : undefined) ?? el.value));
     s.dirtyAttempts.add(a);
     return;
   }
   const w = {
     // the caller names the write when it has an id of its own (a durable one, or a re-adopted one); the counter's is unique within one core only
-    writeId: typeof el['writeId'] === 'string' ? el['writeId'] : `write-${seq}`,
+    writeId: el.writeId ?? `write-${seq}`,
     target: { phaseId: a.phaseId, bib: a.bib, run, field: 'gate-penalty' as const },
-    requestedValue: el['value'],
+    requestedValue: el.value,
     submittedAt: el.observedAt,
     status: superseded ? ('superseded' as const) : ('pending' as const),
     attempt: a,
@@ -47,7 +47,7 @@ export function submitWrite(s: CoreState, a: AttemptState, el: Element, field: s
   s.dirtyWrites.add(w);
   if (superseded) return;
   if (fs.operator?.provisional !== true) delete fs.operator; // the write is the later operator observation
-  refreshOperator(s, a, fs, field, slot(el['value']));
+  refreshOperator(s, a, fs, field, slot(el.value));
   // a resumed write whose Attempt this lifetime first learned from a TCP row: that row is the first delivery after the restart, judged
   // against the retained values like any later one (DERIVATIONS §6 "After a restart"), once, after every write of the unit is in (item 50 (d))
   if (resumed) {

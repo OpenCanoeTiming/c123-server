@@ -4,7 +4,7 @@
  */
 import { presentStatus, isMark } from './precedence.js';
 import { RUN_SCOPED, fieldSlots, forgetRunScoped, retain, slotOf } from './retention.js';
-import type { AttemptState, CoreState, Element, ResultMark, Row, Source } from './types.js';
+import type { AttemptState, CoreState, ResultMark, Row, Source, Stamp } from './types.js';
 
 /** The run time a row carries, if any: a marked row may keep one. */
 export const timeOf = (row: Row): number | undefined => {
@@ -45,7 +45,7 @@ export function recordsGeneration(
 export function startGeneration(
   s: CoreState,
   a: AttemptState,
-  el: Element,
+  el: Stamp,
   start: string | undefined,
   seq: number,
 ): void {

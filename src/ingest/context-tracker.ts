@@ -41,18 +41,17 @@ export function createContextTracker(
   const learn = (elements: readonly IngestElement[], isXml: boolean): void => {
     let refresh = false;
     for (const e of elements) {
-      const field = e['field'];
-      if (field === 'classId' && typeof e['phaseId'] === 'string' && typeof e['value'] === 'string')
-        phaseClasses[e['phaseId']] = e['value'];
-      else if (isXml && field === 'format' && typeof e['phaseId'] === 'string' && typeof e['value'] === 'string')
-        phaseFormats[e['phaseId']] = e['value'];
-      else if (isXml && field === 'date' && typeof e['phaseId'] === 'string')
-        phaseDates[e['phaseId']] = e['value'] as string;
-      else if (isXml && field === 'courseId' && typeof e['phaseId'] === 'string' && typeof e['value'] === 'string') {
-        phaseCourse.set(e['phaseId'], e['value']);
+      if (!('field' in e) || e.source === 'operator-write' || e.state !== undefined) continue; // a resolved observation teaches
+      const { field, phaseId, courseId, value } = e;
+      if (field === 'classId' && phaseId !== undefined && typeof value === 'string') phaseClasses[phaseId] = value;
+      else if (isXml && field === 'format' && phaseId !== undefined && typeof value === 'string')
+        phaseFormats[phaseId] = value;
+      else if (isXml && field === 'date' && phaseId !== undefined) phaseDates[phaseId] = value as string;
+      else if (isXml && field === 'courseId' && phaseId !== undefined && typeof value === 'string') {
+        phaseCourse.set(phaseId, value);
         refresh = true;
-      } else if (field === 'slots' && typeof e['courseId'] === 'string' && Array.isArray(e['value'])) {
-        courseSlots.set(e['courseId'], e['value'] as CourseSlot[]);
+      } else if (field === 'slots' && courseId !== undefined && Array.isArray(value)) {
+        courseSlots.set(courseId, value as CourseSlot[]);
         refresh = true;
       }
     }
