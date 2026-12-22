@@ -129,8 +129,8 @@ describe.skipIf(REC === undefined)('#557 main.ts on a finished XML alone (no TCP
     expect(stderr).not.toMatch(/tcp/i);
   });
 
-  // The status says `reconnecting` today (c123-server#571: `SourceStatus.tcp.state` has no `not-configured`, CONTRACTS §2.8).
-  it.skip('reports the TCP source as not configured (blocked by c123-server#571)', () => {
+  // No --tcp-host, no given source and no discovery: no TCP source exists, so the status must not read as a source trying to connect (CONTRACTS §2.8, maintainer answer A1).
+  it('reports the TCP source as not configured', () => {
     expect(sources.tcp.state).toBe('not-configured');
   });
 
