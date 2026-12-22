@@ -1164,6 +1164,10 @@ action, and penalty corrections never touch it. A Phase's results changed when a
     start correction (§2.6) is no transition of its own: the listing's status is this section's.
 - **Post-finish decisions and corrections:**
   - `finished → non-ranked | dsq | dsq-r | dqb | ral | other`;
+  - `finished → dns`, when a result row of the same generation states DNS for an Attempt it had
+    stated a time for: the operator replaces a recorded time by the mark (recorded in a Kayak Cross
+    time trial, where placeholder times are overwritten). The row's time, if any, is retained as
+    §2.6 says;
   - any no-result status `→ finished`, when a mark is withdrawn.
 - **Retraction and contradiction** (`DECISIONS/ADR-015`):
   - `finished → on-course`, on a contradicted finish (§2.6; §4 INV-2d);
