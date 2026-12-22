@@ -6,33 +6,33 @@ import { disagreement } from './precedence.js';
 import { oncourseView } from './oncourse.js';
 import { presentedFinish, settled, viewAttempt } from './presentation.js';
 import { changedStandings, noteFacts, replacedStandings } from './publish.js';
-import { viewResource } from './resources.js';
+import { viewClass, viewCourse, viewEntry, viewPhase } from './resources.js';
 import { fmtFor, siblingAttempt } from './registry.js';
 import { wireWrite } from './writes.js';
-import type { AttemptState, CoreState, Diagnostic, Message, ResourceState } from './types.js';
+import type { AttemptState, CoreMessage, CoreState, Diagnostic, RebaselineScope, ResourceState } from './types.js';
 
-const emit = (s: CoreState, m: Omit<Message, 'seq'>): void => {
-  s.log.push({ ...m, seq: ++s.counter } as Message);
+const emit = (s: CoreState, m: CoreMessage): void => {
+  s.log.push({ ...m, seq: ++s.counter });
 };
 
-function diff(
-  view: Record<string, unknown>,
+function diff<V extends object>(
+  view: V,
   sent: Map<string, string>,
   created: boolean,
   force?: ReadonlySet<string>,
-): Record<string, unknown> {
-  const fields: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(view)) {
-    const text = JSON.stringify(v);
+): Partial<V> {
+  const fields: Partial<V> = {};
+  for (const k of Object.keys(view) as (keyof V & string)[]) {
+    const text = JSON.stringify(view[k]);
     if (text === undefined) continue;
-    if (!created || sent.get(k) !== text || force?.has(k) === true) fields[k] = v;
+    if (!created || sent.get(k) !== text || force?.has(k) === true) fields[k] = view[k];
     sent.set(k, text);
   }
   return fields;
 }
 
 /** §7.2: the id key names the entity beside `fields`, never inside them (the creating message included). */
-function withoutId(fields: Record<string, unknown>, idKey: string): Record<string, unknown> {
+function withoutId<V, K extends keyof V>(fields: Partial<V>, idKey: K): Partial<Omit<V, K>> {
   delete fields[idKey];
   return fields;
 }
@@ -75,16 +75,12 @@ export function currentDiagnostics(s: CoreState): Diagnostic[] {
   return out;
 }
 
-const inScope = (scope: unknown, a: AttemptState): boolean => {
-  const sc = scope as { kind?: string; phaseId?: string };
-  return sc.kind === 'event' || sc.phaseId === a.phaseId;
-};
+const inScope = (scope: RebaselineScope, a: AttemptState): boolean =>
+  scope.kind === 'event' || scope.phaseId === a.phaseId;
 
-function flushRebaseline(s: CoreState): void {
-  const scope = s.pendingRebaseline;
+function flushRebaseline(s: CoreState, scope: RebaselineScope): void {
   // §7.1: a Phase re-baseline whose read removed its own Phase sends the `phase.deleted` alone (DERIVATIONS §10 item 54 (l))
-  const own = scope as { kind?: string; phaseId?: string };
-  if (own.kind === 'phase' && own.phaseId !== undefined && !s.phases.has(own.phaseId)) {
+  if (scope.kind === 'phase' && !s.phases.has(scope.phaseId)) {
     s.pendingRebaseline = undefined;
     return;
   }
@@ -102,7 +98,7 @@ function flushRebaseline(s: CoreState): void {
     type: 'scope.replaced',
     scope,
     attempts: views,
-    standings: replacedStandings(s, scope as { kind?: string; phaseId?: string }),
+    standings: replacedStandings(s, scope),
   });
   s.pendingRebaseline = undefined;
 }
@@ -154,26 +150,25 @@ export function flush(s: CoreState, xmlInUnit: boolean): void {
     s.dirtyScopes.add(p.id);
     // §2.4 (round 27): a Phase is created at the first observation that states its class; until then no message, no hydration
     if (!p.plain.has('classId')) continue;
-    const fields = withoutId(diff(viewResource(p, 'phase', s), p.sent, p.created), 'phaseId');
+    const fields = withoutId(diff(viewPhase(p, s), p.sent, p.created), 'phaseId');
     p.created = true;
     if (Object.keys(fields).length > 0) emit(s, { type: 'phase.updated', phaseId: p.id, fields });
   }
   s.dirtyPhases.clear();
   for (const { type, resource } of s.dirtyResources) {
-    if (type === 'course') {
-      if (Object.keys(diff(viewResource(resource, 'course'), resource.sent, resource.created)).length > 0)
-        emit(s, { type: 'course.updated', course: viewResource(resource, 'course') });
-      resource.created = true;
-      continue;
-    }
-    const fields = withoutId(
-      diff(viewResource(resource, type), resource.sent, resource.created),
-      type === 'entry' ? 'entryId' : 'classId',
-    );
+    const created = resource.created;
     resource.created = true;
-    if (type === 'entry') for (const phaseId of s.entryPhases.get(resource.id) ?? []) s.dirtyScopes.add(phaseId);
-    if (Object.keys(fields).length > 0)
-      emit(s, { type: `${type}.updated`, [type === 'entry' ? 'entryId' : 'classId']: resource.id, fields });
+    if (type === 'course') {
+      if (Object.keys(diff(viewCourse(resource), resource.sent, created)).length > 0)
+        emit(s, { type: 'course.updated', course: viewCourse(resource) });
+    } else if (type === 'entry') {
+      for (const phaseId of s.entryPhases.get(resource.id) ?? []) s.dirtyScopes.add(phaseId);
+      const fields = withoutId(diff(viewEntry(resource), resource.sent, created), 'entryId');
+      if (Object.keys(fields).length > 0) emit(s, { type: 'entry.updated', entryId: resource.id, fields });
+    } else {
+      const fields = withoutId(diff(viewClass(resource), resource.sent, created), 'classId');
+      if (Object.keys(fields).length > 0) emit(s, { type: 'class.updated', classId: resource.id, fields });
+    }
   }
   s.dirtyResources.clear();
 
@@ -188,9 +183,10 @@ export function flush(s: CoreState, xmlInUnit: boolean): void {
   }
   s.removed = [];
 
-  if (s.pendingRebaseline !== undefined) {
-    if (xmlInUnit) flushRebaseline(s);
-    else for (const a of [...s.dirtyAttempts]) if (inScope(s.pendingRebaseline, a)) s.dirtyAttempts.delete(a);
+  const rebaseline = s.pendingRebaseline;
+  if (rebaseline !== undefined) {
+    if (xmlInUnit) flushRebaseline(s, rebaseline);
+    else for (const a of [...s.dirtyAttempts]) if (inScope(rebaseline, a)) s.dirtyAttempts.delete(a);
   }
   for (const a of s.dirtyAttempts) {
     const view = viewAttempt(s, a);
@@ -211,7 +207,7 @@ export function flush(s: CoreState, xmlInUnit: boolean): void {
   if (key !== s.oncourseSent) {
     s.oncourseSent = key;
     s.oncourseAsOf = s.unitAt; // §7.1/§7.2: the ingest time of the unit at which the set last changed
-    emit(s, { type: 'oncourse.updated', ...on, asOf: s.oncourseAsOf });
+    emit(s, { type: 'oncourse.updated', ...on, asOf: s.unitAt });
   }
   if (!s.diagnosticsDirty) return;
   s.diagnosticsDirty = false;

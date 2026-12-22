@@ -8,15 +8,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Router } from 'express';
 import type { MergeCore } from '../core/index.js';
-import {
-  classWhole,
-  courseWhole,
-  onsiteEntry,
-  onsiteEvent,
-  phaseOfAttempt,
-  type CurrentEvent,
-  type J,
-} from './wire.js';
+import { classWhole, courseWhole, onsiteEntry, onsiteEvent, phaseOfAttempt, type CurrentEvent } from './wire.js';
+import type { J } from '../utils/json.js';
+import type {
+  ClassStandingsResponse,
+  DiagnosticsResponse,
+  GateCheck,
+  GateFlag,
+  OnCourseResponse,
+  PhaseAttemptsResponse,
+  PhaseChecksResponse,
+  RebaselineResponse,
+  SourceStatus,
+} from '@opencanoetiming/c123-contract';
 import { ValidationError } from './validate.js';
 import { originPolicy } from './origin.js';
 import { APP_VERSION } from '../utils/appVersion.js';
@@ -25,7 +29,7 @@ const ADMIN_UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..
 
 export type RebaselineScope = { kind: 'phase'; phaseId: string } | { kind: 'event' };
 export type RebaselineOutcome =
-  | { ok: true; body: J }
+  | { ok: true; body: RebaselineResponse }
   | { ok: false; status: 404; code: 'phase-not-found' }
   | { ok: false; status: 409; code: 'source-unavailable'; reason: 'not-configured' | 'unreadable' | 'invalid' };
 
@@ -34,12 +38,12 @@ export interface OnsiteApi {
   asOfSeq(): number;
   event(): CurrentEvent | undefined;
   core(): MergeCore;
-  sources(): J;
+  sources(): SourceStatus;
   /** #460 (R-30, R-5): whether the XML file read is another event than Canoe123 runs; operator-only, outside the contract. */
   xmlMismatch(): J;
   /** #395: the last lines of the log file, oldest first. */
   logTail(limit: number): string[];
-  checksOf(phaseId: string): { checks: J[]; flags: J[] };
+  checksOf(phaseId: string): { checks: GateCheck[]; flags: GateFlag[] };
   rebaseline(scope: RebaselineScope): Promise<RebaselineOutcome>;
   /** §7.3, §7.4: the write routes. Each answers with the status, body and `Location` the contract names; a refusal carries the error envelope. */
   penalty(a: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply>;
@@ -156,7 +160,7 @@ export function createApp(api: OnsiteApi): express.Express {
         .core()
         .standings()
         .filter((s) => s.classId === id),
-    });
+    } satisfies ClassStandingsResponse);
   });
   app.get('/api/phases/:phaseId/attempts', (req, res) => {
     const id = phaseOr404(req, res);
@@ -168,12 +172,12 @@ export function createApp(api: OnsiteApi): express.Express {
         .attempts()
         .filter((a) => phaseOfAttempt(a) === id)
         .map((a) => core.presented(a)),
-    });
+    } satisfies PhaseAttemptsResponse);
   });
   app.get('/api/phases/:phaseId/checks', (req, res) => {
     const id = phaseOr404(req, res);
     if (id === undefined) return;
-    res.json({ asOfSeq: api.asOfSeq(), ...api.checksOf(id) });
+    res.json({ asOfSeq: api.asOfSeq(), ...api.checksOf(id) } satisfies PhaseChecksResponse);
   });
   app.get('/api/oncourse', (_req, res) => {
     const core = api.core();
@@ -183,7 +187,7 @@ export function createApp(api: OnsiteApi): express.Express {
       attempts: on.attemptIds.map((a) => core.presented(a)),
       featuredByUpstream: on.featuredByUpstream,
       asOf: on.asOf,
-    });
+    } satisfies OnCourseResponse);
   });
   app.get('/api/sources', (_req, res) => {
     res.json(api.sources());
@@ -194,7 +198,7 @@ export function createApp(api: OnsiteApi): express.Express {
     res.json({ lines: api.logTail(Number.isNaN(n) ? 100 : Math.min(Math.max(1, n), 500)) });
   });
   app.get('/api/diagnostics', (_req, res) => {
-    res.json({ asOfSeq: api.asOfSeq(), diagnostics: api.core().diagnostics() });
+    res.json({ asOfSeq: api.asOfSeq(), diagnostics: api.core().diagnostics() } satisfies DiagnosticsResponse);
   });
 
   app.post('/api/rebaseline', async (req: Request, res: Response, next: NextFunction) => {

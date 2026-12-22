@@ -5,16 +5,22 @@
 import { r3 } from '../ingest/common.js';
 import { isNoResultMark, present, presentStatus } from './precedence.js';
 import { boundSlots, fmtFor, isInstant, siblingAttempt } from './registry.js';
-import type { AttemptState, CoreState, Gate, Slot } from './types.js';
+import type { Observed, UnavailableReason } from '@opencanoetiming/c123-contract';
+import type { Attempt, AttemptState, CoreState, Gate, Slot } from './types.js';
 
 const NOT_YET = { state: 'not-yet' } as const;
+const NOT_APPLICABLE = { state: 'unavailable', reason: 'not-applicable' } as const;
 
-export function envelope(slot: Slot | undefined, provisional: boolean, eventTime?: string): unknown {
+/**
+ * A retained slot as the contract's envelope of `T` (§1.2): the one place retention meets the contract (#559). Retention keeps what the
+ * elements state untyped (`Slot.value`, `Slot.reason`); `T` is the type the field was parsed as, named where the view names the field.
+ */
+export function envelope<T>(slot: Slot | undefined, provisional: boolean, eventTime?: string): Observed<T> {
   if (slot === undefined || slot.state === 'not-yet') return NOT_YET;
-  if (slot.state === 'unavailable') return { state: 'unavailable', reason: slot.reason };
+  if (slot.state === 'unavailable') return { state: 'unavailable', reason: slot.reason as UnavailableReason };
   return {
     state: 'known',
-    value: slot.value,
+    value: slot.value as T,
     observedAt: slot.observedAt,
     ...(isInstant(eventTime) ? { eventTime } : {}),
     source: slot.source,
@@ -169,7 +175,7 @@ export function presentedFinish(a: AttemptState): string | undefined {
 }
 
 /** §4.5: run 1 unavailable once run 2 has been observed and neither path can supply it. */
-function firstRunUnavailable(s: CoreState, phaseId: string, bib: string): unknown {
+function firstRunUnavailable(s: CoreState, phaseId: string, bib: string): Observed<never> | undefined {
   const reason = s.options.xmlConfigured === false ? 'not-configured' : undefined;
   if (reason === undefined || s.xmlRead) return undefined;
   const fmt = fmtFor(s, phaseId);
@@ -184,18 +190,10 @@ function firstRunUnavailable(s: CoreState, phaseId: string, bib: string): unknow
   return { state: 'unavailable', reason };
 }
 
-const PLAIN_ENVELOPED = [
-  'startOrder',
-  'scheduledStart',
-  'heat',
-  'startLane',
-  'courseOrder',
-  'timeToBeat',
-  'underReview',
-  'qualified',
-] as const;
+/** The value type of an enveloped Attempt field. */
+type ValueOf<K extends keyof Attempt> = Attempt[K] extends Observed<infer T> ? T : never;
 
-export function viewAttempt(s: CoreState, a: AttemptState): Record<string, unknown> {
+export function viewAttempt(s: CoreState, a: AttemptState): Attempt {
   const fmt = fmtFor(s, a.phaseId);
   const statusSlot = presentStatus(a.slots.get('status'));
   const closed = a.gen.completed || a.left || isNoResultMark(statusSlot?.value);
@@ -210,11 +208,13 @@ export function viewAttempt(s: CoreState, a: AttemptState): Record<string, unkno
     noRun: statusSlot === undefined || statusSlot.value === 'not-started',
     heatPlaced: fmt.heats && present(a.slots.get('placement'))?.state === 'known',
   };
-  const field = (name: string, slot: Slot | undefined = present(a.slots.get(name))): unknown =>
-    envelope(slot, slot !== undefined && isProvisional(a, name, slot, judged));
+  const field = <K extends keyof Attempt>(
+    name: K,
+    slot: Slot | undefined = present(a.slots.get(name)),
+  ): Observed<ValueOf<K>> => envelope(slot, slot !== undefined && isProvisional(a, name, slot, judged));
 
   const outcomeSlot = present(a.slots.get('outcome'));
-  let outcome: unknown;
+  let outcome: Attempt['outcome'];
   if (statusSlot !== undefined && isNoResultMark(statusSlot.value)) {
     outcome = envelope({ ...statusSlot, value: { kind: 'no-result', status: statusSlot.value } }, false); // §2.6: the presentation of `status`
   } else if (outcomeSlot === undefined || outcomeSlot.state !== 'known') {
@@ -232,7 +232,7 @@ export function viewAttempt(s: CoreState, a: AttemptState): Record<string, unkno
     );
   }
 
-  const out: Record<string, unknown> = {
+  return {
     attemptId: a.id,
     phaseId: a.phaseId,
     bib: a.bib,
@@ -251,45 +251,49 @@ export function viewAttempt(s: CoreState, a: AttemptState): Record<string, unkno
       statusSlot?.value === 'finished' ? (a.gen.finish?.eventTime ?? statusSlot.eventTime) : undefined,
     ),
     outcome,
-    gates: fmt.cross ? { state: 'unavailable', reason: 'not-applicable' } : field('gates', gates),
-    splits: field('splits'),
+    gates: fmt.cross ? NOT_APPLICABLE : field('gates', gates),
+    splits: a.splitsUnarmed === true ? NOT_APPLICABLE : field('splits'),
     faults: field('faults'),
     placement: field('placement'),
     pairTotal: field('pairTotal'),
     countingRun: field('countingRun'),
+    startOrder: field('startOrder'),
+    scheduledStart: field('scheduledStart'),
+    heat: field('heat'),
+    startLane: field('startLane'),
+    courseOrder: field('courseOrder'),
+    timeToBeat: field('timeToBeat'),
+    underReview: field('underReview'),
+    qualified: field('qualified'),
   };
-  for (const f of PLAIN_ENVELOPED) out[f] = field(f);
-  if (a.splitsUnarmed === true) out['splits'] = { state: 'unavailable', reason: 'not-applicable' };
-  return out;
 }
 
 /** A never-observed Attempt: every field `not-yet`, or run 1 unavailable (§4.5). */
-export function viewUnknownAttempt(s: CoreState, id: string): Record<string, unknown> {
+export function viewUnknownAttempt(s: CoreState, id: string): Attempt {
   const cut = id.lastIndexOf(':');
-  const fields = [
-    'entry',
-    'run',
-    'startOrder',
-    'scheduledStart',
-    'heat',
-    'startLane',
-    'status',
-    'outcome',
-    'gates',
-    'splits',
-    'faults',
-    'courseOrder',
-    'timeToBeat',
-    'placement',
-    'pairTotal',
-    'countingRun',
-    'underReview',
-    'qualified',
-  ];
-  const out: Record<string, unknown> = { attemptId: id, phaseId: id.slice(0, cut), bib: id.slice(cut + 1) };
-  for (const f of fields) out[f] = NOT_YET;
-  out['outcome'] = firstRunUnavailable(s, id.slice(0, cut), id.slice(cut + 1)) ?? NOT_YET;
-  return out;
+  return {
+    attemptId: id,
+    phaseId: id.slice(0, cut),
+    bib: id.slice(cut + 1),
+    entry: NOT_YET,
+    run: NOT_YET,
+    startOrder: NOT_YET,
+    scheduledStart: NOT_YET,
+    heat: NOT_YET,
+    startLane: NOT_YET,
+    status: NOT_YET,
+    outcome: firstRunUnavailable(s, id.slice(0, cut), id.slice(cut + 1)) ?? NOT_YET,
+    gates: NOT_YET,
+    splits: NOT_YET,
+    faults: NOT_YET,
+    courseOrder: NOT_YET,
+    timeToBeat: NOT_YET,
+    placement: NOT_YET,
+    pairTotal: NOT_YET,
+    countingRun: NOT_YET,
+    underReview: NOT_YET,
+    qualified: NOT_YET,
+  };
 }
 
 /** Whether the two sources' values of a field are both settled (INV-2b). */

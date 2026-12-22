@@ -4,6 +4,7 @@ import { presentGates } from './presentation.js';
 import { boundSlots } from './registry.js';
 import { fieldSlots, retain, slotOf } from './retention.js';
 import type { AttemptState, CoreState, FieldSlots, Gate, OperatorWrite, Slot, WriteState } from './types.js';
+import type { WriteRequest } from '@opencanoetiming/c123-contract';
 
 export function submitWrite(s: CoreState, a: AttemptState, el: OperatorWrite, field: string, seq: number): void {
   const assertion = el.provisionalOverride === false;
@@ -250,4 +251,4 @@ export const wireWrite = ({
   retainedCell: _retained,
   retainedMoved: _moved,
   ...wire
-}: CoreState['writes'][number]): unknown => wire;
+}: CoreState['writes'][number]): WriteRequest => wire;

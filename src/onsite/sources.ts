@@ -6,22 +6,22 @@ import { createXmlReader, parseTcp, type IngestElement } from '../ingest/index.j
 import { TcpSource } from '../sources/TcpSource.js';
 import type { Source } from '../sources/types.js';
 import { background, emit, HEARTBEAT_SECONDS, type OnsiteContext } from './context.js';
-import type { J } from './wire.js';
+import type { SourceStatus, WsPayload } from '@opencanoetiming/c123-contract';
 
 const DEFAULT_TCP_PORT = 27333;
 const mapTcpState = (s: string): 'connected' | 'reconnecting' => (s === 'connected' ? 'connected' : 'reconnecting');
 
-export const sourcesNow = (cx: OnsiteContext): J => ({
+export const sourcesNow = (cx: OnsiteContext): SourceStatus => ({
   tcp: {
     state: cx.tcpState,
     upstreamInstance: cx.upstreamInstance,
     timingClockOffsetSeconds: cx.timingClockOffsetSeconds,
   },
   xml: { state: cx.xmlStatus.state, lastRewriteDetectedAt: cx.xmlStatus.lastRewriteDetectedAt },
-  live: cx.bridge.state() as unknown as J,
+  live: cx.bridge.state(),
 });
 /** `sources.updated` when `SourceStatus` changed since the last one sent. */
-export function sourcesChange(cx: OnsiteContext): J[] {
+export function sourcesChange(cx: OnsiteContext): WsPayload[] {
   const sources = sourcesNow(cx);
   const text = JSON.stringify(sources);
   if (text === cx.sourcesSent) return [];
