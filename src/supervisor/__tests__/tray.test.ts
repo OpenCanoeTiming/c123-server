@@ -101,6 +101,17 @@ describe('tray driver (#462)', () => {
     expect(r.last()).toEqual(['warning', 'Disconnected from C123']);
   });
 
+  it('a process without a TCP source (not-configured) is a quiet green, never "Disconnected", and sends no notification', async () => {
+    // A missing source must not nag the operator (CONTRACTS §2.8): an XML-only process is running as configured.
+    const r = rig();
+    r.a.tcp = 'not-configured';
+    r.driver.up(false);
+    await flush();
+    await r.clock.advance(POLL_MS);
+    expect(r.last()).toEqual(['ok', 'No C123 TCP source configured']);
+    expect(r.notes).toEqual([]);
+  });
+
   it('asks the three routes every 4 s and stops asking once stopped', async () => {
     const r = rig();
     r.driver.up(false);

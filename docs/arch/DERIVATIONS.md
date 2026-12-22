@@ -1527,6 +1527,9 @@ review R16, E2: the spike applied the stale-mark check only to rows it had attri
 - **`tcp.state`, `xml.state`.**
   - A connection state machine: `connected` while the socket or file watch is open and live;
     `reconnecting` while a reconnect is in flight; `unreachable` after a stated number of failures.
+  - `tcp` is `not-configured` when no TCP host is given, no source is attached and discovery is off
+    (an XML-only process); a missing source is no fault (maintainer answer A1), and TCP-bound writes
+    are refused as `upstream-disconnected` (`CONTRACTS.md` §7.3).
   - `xml` is `not-configured` when no path is set; `reconnecting` from the moment a path is set
     until its first poll reports; then per `CONTRACTS.md` §2.8: `connected` when the last poll found
     the file unchanged since the last whole read or read it whole (a change under retry counts),

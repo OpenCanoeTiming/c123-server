@@ -172,7 +172,7 @@ export type Anomaly =
   | { kind: 'category-rank-disagreement'; entryId: string; assembled: number; upstream: number }
 
 export type SourceStatus = {
-  tcp: { state: ConnState; upstreamInstance: 'main' | 'backup' | 'offline' | null;
+  tcp: { state: ConnState | 'not-configured'; upstreamInstance: 'main' | 'backup' | 'offline' | null;
          timingClockOffsetSeconds: number | null }
   xml: { state: ConnState | 'not-configured'; lastRewriteDetectedAt: Timestamp | null }
   live: { state: 'connected' | 'retrying' | 'unreachable' | 'rejected' | 'not-configured';

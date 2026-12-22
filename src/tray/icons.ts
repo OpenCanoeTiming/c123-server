@@ -3,8 +3,8 @@
  *
  * White paddle-in-waves logo with a colored status dot in the bottom-right corner:
  * The supervisor (`src/supervisor/tray.ts`) uses them as:
- * - Green (#00d26a) = connected to C123 (the TCP source is `connected`)
- * - Yellow (#f5a623) = disconnected from C123, for any reason
+ * - Green (#00d26a) = connected to C123 (the TCP source is `connected`), or no TCP source is configured (`not-configured`)
+ * - Yellow (#f5a623) = a configured TCP source is not connected
  * - Red (#ff3b30) = the on-site process is down and restarting
  *
  * ICO format for Windows (16x16 + 32x32), PNG format for macOS/Linux (32x32).
