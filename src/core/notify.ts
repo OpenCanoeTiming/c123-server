@@ -148,7 +148,7 @@ export function flush(s: CoreState, xmlInUnit: boolean): void {
 
   for (const p of s.dirtyPhases) {
     s.dirtyScopes.add(p.id);
-    // §2.4 (round 27): a Phase is created at the first observation that states its class; until then no message, no hydration
+    // §2.4: a Phase is created at the first observation that states its class; until then no message, no hydration
     if (!p.plain.has('classId')) continue;
     const fields = withoutId(diff(viewPhase(p, s), p.sent, p.created), 'phaseId');
     p.created = true;

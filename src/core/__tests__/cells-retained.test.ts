@@ -1,5 +1,5 @@
 /**
- * #210 row 15 diagnosis V1 (CONTRACTS §1.2 as amended by rounds 27e and 27e-2; DERIVATIONS §4.6; INV-5): with no course bound, the TCP cells a listing
+ * Gate cells retained while no course is bound (CONTRACTS §1.2; DERIVATIONS §4.6; INV-5): with no course bound, the TCP cells a listing
  * states are retained until a snapshot binds the course. An identical re-delivery moves nothing (INV-5): the bound `gates` envelope's instant is the later of the
  * presented row's element and the element that last CHANGED the presented cells, not the newest delivery. Real jarni-ne-do K1M_BR2_19:51 listings, cut from the
  * recording; the re-deliveries and the change are derived copies of a recorded listing (no new text invented).

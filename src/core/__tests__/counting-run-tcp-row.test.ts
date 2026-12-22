@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { at as sec, field, kit } from './kit.js';
 
-// #278, design-round26b.md "Ruling": a present time-empty TCP row has no BetterRunNr column and does not retract countingRun (DERIVATIONS §4.4:
+// A present time-empty TCP row has no BetterRunNr column and does not retract countingRun (DERIVATIONS §4.4:
 // "XML only: TCP does not state it"; INV-1 omit, not absent); the next XML row with BetterRunNr 0 states `not-yet` (ne-odp C1M_BR2_19:64,
 // steps 5596, 5679, 5789). The parser hands the core `countingRun: null` for BetterRunNr 0.
 describe('countingRun across a TCP row (DERIVATIONS §4.4, INV-7; ne-odp C1M_BR2_19:64, steps 5596/5679/5789)', () => {

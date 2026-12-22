@@ -10,7 +10,7 @@ import { fmtFor, instant } from './registry.js';
 import { CARRIED, settlePending } from './rows.js';
 import type { AttemptState, CoreState, Element, Observation, Stamp } from './types.js';
 
-/** `onCourseLeaveAfterSeconds` (DERIVATIONS §4.1, round 20): one listing cycle above the longest recorded hiccup, 2.59 s. */
+/** `onCourseLeaveAfterSeconds` (DERIVATIONS §4.1): one listing cycle above the longest recorded hiccup, 2.59 s. */
 export const ON_COURSE_LEAVE_AFTER_SECONDS = 4;
 const LEAVE_AFTER_MS = ON_COURSE_LEAVE_AFTER_SECONDS * 1000;
 

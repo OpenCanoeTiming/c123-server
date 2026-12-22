@@ -1,4 +1,4 @@
-/** Rule 4 and the echo (INV-2, CONTRACTS §2.9, DERIVATIONS §6). The write command itself is #212: here it enters as an element. */
+/** Rule 4 and the echo (INV-2, CONTRACTS §2.9, DERIVATIONS §6). The write command itself lives in the on-site layer (`src/onsite`): here it enters as an element. */
 import { gatesFromCells } from '../ingest/common.js';
 import { presentGates } from './presentation.js';
 import { boundSlots } from './registry.js';
@@ -229,7 +229,7 @@ export function resolveEcho(
   refreshOperator(s, a, fs, field, slot);
 }
 
-/** CQ5: a retraction displaces the operator slot of a field it retracts; every pending write resolves with no value to confirm (rule 4). */
+/** A retraction displaces the operator slot of a field it retracts; every pending write resolves with no value to confirm (rule 4). */
 export function displaceOperator(
   s: CoreState,
   a: AttemptState,

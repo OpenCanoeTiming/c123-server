@@ -3,7 +3,7 @@ import { REC } from './fixtures/real-excerpts.js';
 import { R19 } from './fixtures/round19-excerpts.js';
 import { connected, coreWith, disconnected, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
-// Row 11 (#203): CONTRACTS §4 determinism paragraph: given the same sequence of elements the core presents the same state, sends the same
+// CONTRACTS §4 determinism paragraph: given the same sequence of elements the core presents the same state, sends the same
 // notifications and records the same diagnostics. Two fresh cores, the same recorded streams, nothing shared between them.
 const SLALOM_DAY = { C1M_BR1_19: '2026-09-19' };
 const J_DAY = { K1M_BR2_19: '2026-04-19' };

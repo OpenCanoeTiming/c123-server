@@ -3,7 +3,7 @@ import { ON_COURSE_LEAVE_AFTER_SECONDS } from '../oncourse.js';
 import { connected, coreWith, tcpUnit, type Unit } from './streams.js';
 import { listingText, msg, plus } from './text.js';
 
-// #204 test-plan rows 3 and 7. DERIVATIONS §4.1 "The on-course list" (round 20): an Attempt has left when no on-course message names it for
+// DERIVATIONS §4.1 "The on-course list": an Attempt has left when no on-course message names it for
 // `onCourseLeaveAfterSeconds` (4 s, "or more") of ingest time while other TCP messages keep arriving; "Stated as one evaluation": at a TCP
 // message arriving the constant or more after the previous TCP message nothing leaves and every listed Attempt counts from that message, at
 // every other TCP message an Attempt not named for the constant has left. A false leave clears on re-listing within the generation, `status`
@@ -25,8 +25,8 @@ const statusOf = (c: Core, a: string): unknown => (c.presented(a)['status'] as {
 const xThenY = (lastMs: number): Core =>
   coreWith([connected(T0), y(0), x(0), ...[1000, 2000, 3000].filter((t) => t < lastMs).map((t) => y(t)), y(lastMs)]);
 
-describe('the constant (#204 row 3; DERIVATIONS §4.1 round 20, §10 item 16)', () => {
-  it('ON_COURSE_LEAVE_AFTER_SECONDS is the ruled 4 s (maintainer, round 20)', () => {
+describe('the constant (DERIVATIONS §4.1, §10 item 16)', () => {
+  it('ON_COURSE_LEAVE_AFTER_SECONDS is the ruled 4 s (the maintainer\'s ruling)', () => {
     expect(ON_COURSE_LEAVE_AFTER_SECONDS).toBe(4);
     expect(LEAVE_MS).toBe(ON_COURSE_LEAVE_AFTER_SECONDS * 1000);
   });
@@ -64,7 +64,7 @@ describe('the constant (#204 row 3; DERIVATIONS §4.1 round 20, §10 item 16)', 
   });
 });
 
-describe('a false leave clears on re-listing within the generation (#204 row 7; DERIVATIONS §4.1 "A false leave is not harmless"; CONTRACTS §3.2)', () => {
+describe('a false leave clears on re-listing within the generation (DERIVATIONS §4.1 "A false leave is not harmless"; CONTRACTS §3.2)', () => {
   const START = '12:00:00.000';
   const FINISH = '12:01:22.360';
 
@@ -111,7 +111,7 @@ describe('a false leave clears on re-listing within the generation (#204 row 7; 
     expect(prov('outcome')).toBe(true);
     for (const t of [2000, 3000, 4000, 5000]) c.applyUnit(y(t));
     expect(inSet(c, X)).toBe(false);
-    expect(prov('gates')).toBe(false); // D4: a leave closes the run (DERIVATIONS §4.4)
+    expect(prov('gates')).toBe(false); // a leave closes the run (DERIVATIONS §4.4)
     expect(statusOf(c, X)).toBe('finished');
     c.applyUnit(x(5500, fin));
     expect(inSet(c, X)).toBe(true);

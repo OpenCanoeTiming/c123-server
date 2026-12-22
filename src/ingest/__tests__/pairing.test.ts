@@ -6,12 +6,12 @@ import { ctx, obsOf, withAttr, OBSERVED_AT, type El } from './helpers.js';
 
 /**
  * Sibling pairing by `classId` and `format`, never by the RaceId (CONTRACTS §2.4 "Pairing", DERIVATIONS §2.1 and its example,
- * DERIVATIONS §10 item 48; maintainer decision 2026-11-11; design-authority record item 17).
+ * DERIVATIONS §10 item 48; maintainer decision 2026-11-11: the parser states `pair` and `format` itself, so the core reads a stated sibling and builds no id).
  *
  * Channel: the XML snapshot (`Schedule.ClassId`, `DisId`, `StartTime`); on TCP the class comes from what the context tracker (`createContextTracker`,
  * as the recording drivers and the on-site server use it) has learned from earlier snapshots and messages.
  * ITEM 49 (a) (DERIVATIONS §10): a parser states a first run's `pair` with `siblingPhaseId: null`, always; the core derives the first run's sibling. So every first-run
- * expectation here is `null`, and the first-run pairing is asserted one tier up, in `src/core/__tests__/pairing-pipeline-287.test.ts` (parser, tracker, core).
+ * expectation here is `null`, and the first-run pairing is asserted one tier up, in `src/core/__tests__/pairing-pipeline.test.ts` (parser, tracker, core).
  * Every test builds its own snapshot; nothing is shared. A precondition assert in each test keeps it from passing vacuously.
  *
  */

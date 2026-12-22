@@ -59,7 +59,7 @@ function mergedCells(row: Held, inf: Held | undefined, listed: boolean): Cells {
   });
 }
 
-/** Whether a row's changed cells leave the presented merged cells as they are, read with the row in its place (round 29). */
+/** Whether a row's changed cells leave the presented merged cells as they are, read with the row in its place. */
 function restatesMerged(a: AttemptState, held: Held, cells: Cells, slot: Slot): boolean {
   const inf = a.cells.inference;
   if (!a.listed || inf === undefined) return false;
@@ -79,7 +79,7 @@ export function putCells(
   const slots = boundSlots(s, a.phaseId);
   if (slots === undefined) {
     // §1.2, INV-5: an identical re-delivery moves nothing; the retained slot is the one of the last cell change. A row is identical
-    // when it restates the presented merged cells, whatever its source's previous row said (round 29): the slot stays, its cells taken
+    // when it restates the presented merged cells, whatever its source's previous row said: the slot stays, its cells taken
     const held = a.cells[channel];
     const same = held !== undefined && held.slot.source === slot.source && held.slot.confidence === slot.confidence;
     // the observation moves on: `seq`, `epoch` and the later content `age` are the re-delivery's, `at` stays (INV-5). Displaced

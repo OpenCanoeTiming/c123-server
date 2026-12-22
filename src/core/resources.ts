@@ -133,7 +133,7 @@ export function dirtyHandle(
 
 /**
  * The plain fields an element stated, in the order they were first stated (§2.3, §2.4). Retention keeps them untyped (`plain`); the view
- * names the contract type they were parsed as, the one place it does (#559).
+ * names the contract type they were parsed as, the one place it does.
  */
 function plainOf<V>(r: ResourceState, keys: readonly (keyof V & string)[]): Partial<V> {
   const out: Partial<V> = {};

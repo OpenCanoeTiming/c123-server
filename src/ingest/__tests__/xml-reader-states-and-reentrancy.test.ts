@@ -1,5 +1,5 @@
 /**
- * The XML reader's states, content age and re-entrancy. Rules: CONTRACTS §2.8, §4 INV-2c; DERIVATIONS §0.3, §5;
+ * The XML reader's states, content age and re-entrancy. Rules: CONTRACTS §2.8, §4 INV-2c; DERIVATIONS §0.3, §5.
  * Re-entrancy: calls made from inside onUnit and onStatus. Interfaces assumed: xml-reader-harness.ts. Every test builds its own clock, fs and reader.
  *
  * `changedAfter` oracle used throughout: the time of the last successful stat (a statLog entry that has a

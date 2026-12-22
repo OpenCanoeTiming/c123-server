@@ -5,7 +5,7 @@ import { R19 } from './fixtures/round19-excerpts.js';
 import { connected, tcpUnit } from './streams.js';
 import type { MergePort } from '../../__tests__/conformance/port.js';
 
-// Row 9 (#203): CONTRACTS §1.6 "The unit of ingest is one upstream message ... at most one message per changed resource";
+// CONTRACTS §1.6 "The unit of ingest is one upstream message ... at most one message per changed resource";
 // CONFORMANCE-VECTORS §1 "Ingest units": the unit is applied whole, notified once after its last element. Units are real parser output.
 const SLALOM_DAY = { C1M_BR1_19: '2026-09-19' };
 const A = 'C1M_BR1_19:7';

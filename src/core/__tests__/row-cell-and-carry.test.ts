@@ -6,7 +6,7 @@ import { listingText, msg, plus } from './text.js';
 import { at, kit } from './kit.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
-// #204, review of PR #264 (c123-server-204-review.md: "Re-review at f67837f" objection CQ5 and the note on carry; N2; section 3 O8b).
+// Cell, carry, closure and start-correction rules at the row level.
 // Expected values come from the contract and from the raw rows named in each test, never from running the core.
 // Real excerpts: fixtures/row-cell-excerpts.ts, cut by script from jarni-so-odp. Hand streams: text.ts, no real clock.
 
@@ -17,7 +17,7 @@ const prov = (c: ReturnType<typeof coreWith>, id: string, f: string): unknown =>
 /** The `Gates` attribute of the first Type="C" result of a recorded message, split to cells (OnCourse: comma-separated). */
 const cells = (data: string): string[] => /Gates="([^"]*)"/.exec(data)![1]!.split(',');
 
-describe('a row\'s judged cell stands against a stream blank (CONTRACTS section 4 INV-2 rule 1; TEST-ARCHITECTURE property 6(b) and 11, round 21 wording; recorded jarni-so-odp C1M_BR1_18:26 cell 19)', () => {
+describe('a row\'s judged cell stands against a stream blank (CONTRACTS section 4 INV-2 rule 1; TEST-ARCHITECTURE property 6(b) and 11; recorded jarni-so-odp C1M_BR1_18:26 cell 19)', () => {
   const ID = 'C1M_BR1_18:26';
   const DAY = { C1M_BR1_18: '2026-04-18' };
   const COURSES = { courses: { C1M_BR1_18: { courseId: '1', slots: slalomSlots(19) } } }; // RaceConfig NrGates="19" is recorded at 12:17:20.1
@@ -52,7 +52,7 @@ describe('a row\'s judged cell stands against a stream blank (CONTRACTS section 
   });
 });
 
-describe('a finished listed Attempt\'s second-run placement and pairTotal do not flip provisional at a time-empty XML row after the TCP row restated them (TEST-ARCHITECTURE property 11 round 21, "carried over from run 1 ... until a row of run 2, carrying its time or its mark, restates that field"; recorded jarni-so-odp C1M_BR2_18:15)', () => {
+describe('a finished listed Attempt\'s second-run placement and pairTotal do not flip provisional at a time-empty XML row after the TCP row restated them (TEST-ARCHITECTURE property 11, "carried over from run 1 ... until a row of run 2, carrying its time or its mark, restates that field"; recorded jarni-so-odp C1M_BR2_18:15)', () => {
   const ID = 'C1M_BR2_18:15';
   const DAY = { C1M_BR2_18: '2026-04-18' };
   const COURSES = { courses: { C1M_BR2_18: { courseId: '1', slots: slalomSlots(19) } } };
@@ -78,7 +78,7 @@ describe('a finished listed Attempt\'s second-run placement and pairTotal do not
     expect(FLIP.some((s) => s.observedAt === '2026-04-18T13:29:20.116Z' && / Time="82.09" Total="82.09" Rank="8"/.test(s.data))).toBe(true); // the TCP row restated at the end
   });
 
-  it('property 11 round 21: after the TCP row restated them, placement (8, 8) and pairTotal are provisional false, and the time-empty XML row at 13:29:00.401 leaves both false (no listed false-to-true item applies); they stay false to 13:29:20.116', () => {
+  it('property 11: after the TCP row restated them, placement (8, 8) and pairTotal are provisional false, and the time-empty XML row at 13:29:00.401 leaves both false (no listed false-to-true item applies); they stay false to 13:29:20.116', () => {
     const seen: Array<[string, unknown, unknown, unknown, unknown]> = [];
     run(FLIP.length - 1, (i, core) => {
       if (i < tcpRow) return;
@@ -100,7 +100,7 @@ describe('a finished listed Attempt\'s second-run placement and pairTotal do not
   });
 });
 
-describe('N2: Completed="Y" on a running listing (Time, no dtFinish) closes nothing (DERIVATIONS section 4.4 "Run closed": a Y on a listing with no finish closes nothing, there being no result to complete)', () => {
+describe('Completed="Y" on a running listing (Time, no dtFinish) closes nothing (DERIVATIONS section 4.4 "Run closed": a Y on a listing with no finish closes nothing, there being no result to complete)', () => {
   const RACE = 'K1M_BR1_19';
   const DAY = { [RACE]: '2026-09-19' };
   const T0 = '2026-09-19T10:00:00.000Z';
@@ -125,7 +125,7 @@ describe('N2: Completed="Y" on a running listing (Time, no dtFinish) closes noth
   });
 });
 
-describe('O8b: the same listed start under two Phase dates is the same start, no run 2 (DERIVATIONS section 4.11 "Every other change of the listed start is a start correction"; review section 3 O8b)', () => {
+describe('the same listed start under two Phase dates is the same start, no run 2 (DERIVATIONS section 4.11 "Every other change of the listed start is a start correction")', () => {
   const RACE = 'K1M_BR1_18'; // not in the helpers' default Phase dates: the first listing is parsed with no date known
   const A = `${RACE}:52`;
   const T = (ms: number): string => plus('2026-04-19T07:05:00.000Z', ms);
@@ -164,7 +164,7 @@ describe('O8b: the same listed start under two Phase dates is the same start, no
   });
 });
 
-describe('#334: a second run on course, its course bound and no cell stated, carries run 1\'s fields as provisional (DERIVATIONS section 11.2 "It begins at the Attempt\'s first on-course listing in run 2, staged or started")', () => {
+describe('a second run on course, its course bound and no cell stated, carries run 1\'s fields as provisional (DERIVATIONS section 11.2 "It begins at the Attempt\'s first on-course listing in run 2, staged or started")', () => {
   // The vector provisional-pair-fields-while-run-2-on-course binds no course, where "provisional" also follows from the judging clause; with a course bound and
   // no cell stated, only the carry makes the fields provisional, so this is the test that fails when the carry is removed.
   it('the row states placement and pairTotal with no time: provisional false; the first listing, staged (at-start): both provisional true', () => {

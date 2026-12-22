@@ -66,7 +66,7 @@ export const laterAge = (a: number | null, b: number | null): number | null =>
  * INV-5 and rule 2. An observation re-delivered equal to what its source holds is one in its own right where that changes what is
  * presented: not presented from that source (the other source displaced it across an outage), it replaces the slot whole, `at` and
  * `observedAt` included. Presented, it is a no-op for the envelope and only renews the slot's continuity and sequence, `at` kept
- * (P9). The content age only rises (round 18): a later delivery restating a candidate advances it, and INV-2c then settles it.
+ * (P9). The content age only rises: a later delivery restating a candidate advances it, and INV-2c then settles it.
  * An inference has a rival only under `view`, rule 2's `status` (`at` orders the gate cell merge, so a re-sent stream cell keeps its own).
  * Returns whether the source's value changed.
  */

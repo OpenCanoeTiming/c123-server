@@ -15,8 +15,7 @@ import type { GivenElement } from '../../__tests__/conformance/port.js';
  * could never be told from a parser that forgot to state it.
  *
  * Channel: the parser's emitted elements (the `schedule` element). Each test builds its own XML text; no clock, no shared data.
- * The name of an "emptied" flag on the statement is not fixed by any document (the vector states `phaseIds: []` alone), so it is not asserted here;
- * see the record of these tests.
+ * The name of an "emptied" flag on the statement is not fixed by any document (the vector states `phaseIds: []` alone), so it is not asserted here.
  */
 const NS = 'xmlns="http://siwidata.com/Canoe123/Data.xsd"';
 const sched = (raceId: string, cls: string, dis: string, order = 1): string =>

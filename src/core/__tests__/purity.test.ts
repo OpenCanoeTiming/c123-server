@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-// Row 10 (#203): the core is pure, no wall clock, no timers, no I/O; time comes only from the elements (TEST-ARCHITECTURE §5; #203 Interface).
+// The core is pure, no wall clock, no timers, no I/O; time comes only from the elements (TEST-ARCHITECTURE §5).
 // Static check of src/core/ outside __tests__, after src/ingest/__tests__/purity.test.ts.
 const core = join(dirname(fileURLToPath(import.meta.url)), '..');
 function sources(dir: string): string[] {
@@ -16,7 +16,7 @@ function sources(dir: string): string[] {
 const code = (f: string): string => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 const NODE_IO = '(fs|fs/promises|net|dgram|http|https|http2|tls|child_process|worker_threads|cluster|os|dns|stream|readline|timers|timers/promises|perf_hooks|process|path)';
 
-describe('purity of src/core (#203 Interface)', () => {
+describe('purity of src/core', () => {
   it('src/core/index.ts exists (the module under test) and has sources', () => {
     expect(existsSync(join(core, 'index.ts'))).toBe(true);
     expect(sources(core).length).toBeGreaterThan(0);

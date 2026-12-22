@@ -1,5 +1,5 @@
 /**
- * #210 review B6 non-blocking note, core tier (CONTRACTS §2.7, §5 step 1; round 27d-2): the Standing's classId is the class the Phase's rows state, never the RaceId
+ * Core tier (CONTRACTS §2.7, §5 step 1): the Standing's classId is the class the Phase's rows state, never the RaceId
  * prefix, and no Standing is published while the Phase has none. The kit's id-derived class convention is switched off here, so a core that reads the class off the
  * RaceId fails at this tier too.
  */
