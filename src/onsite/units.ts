@@ -4,7 +4,9 @@
  */
 import type { IngestElement } from '../ingest/index.js';
 import { canon } from './step-log.js';
-import { onsiteEvent, phaseOfAttempt, toWire, type CurrentEvent, type J } from './wire.js';
+import type { WriteRequest, WsPayload } from '@opencanoetiming/c123-contract';
+import { onsiteEvent, phaseOfAttempt, toWire, type CurrentEvent } from './wire.js';
+import type { J } from '../utils/json.js';
 import { background, emit, type OnsiteContext } from './context.js';
 import { checkAndFlagPushes } from './event-state.js';
 import { sourcesChange } from './sources.js';
@@ -82,7 +84,9 @@ export async function processUnit(
   const createdIds = new Set([...nowAttempts].filter((id) => !before.has(id))); // §10 item 38 (m): a return after removal, or the first ever
   cx.ev.liveAttempts = nowAttempts;
   for (const d of cx.ev.core.drainIngestDiagnostics()) cx.adminLog(d);
-  let wire = cx.ev.core.drainNotifications().map((m) => toWire(m, cx.ev.event?.eventId ?? '', cx.ev.classesSent));
+  let wire: WsPayload[] = cx.ev.core
+    .drainNotifications()
+    .map((m) => toWire(m, cx.ev.event?.eventId ?? '', cx.ev.classesSent));
   if (eventChanged && cx.ev.event !== undefined)
     wire = [{ type: 'event.changed', event: onsiteEvent(cx.ev.event) }, ...wire];
   wire = writesBesideAttempts(wire);
@@ -91,20 +95,14 @@ export async function processUnit(
   // and is answered and pushed as usual
   if (cx.ev.wstore !== undefined) {
     const held = cx.ev.wstore;
-    wire = wire.filter(
-      (m) =>
-        m['type'] !== 'write.updated' || canon(held.get((m['write'] as J)['writeId'] as string)) !== canon(m['write']),
-    );
+    wire = wire.filter((m) => m.type !== 'write.updated' || canon(held.get(m.write.writeId)) !== canon(m.write));
     // the stored record alone carries the TCP source's retained target cell at submission (DERIVATIONS §6); the store keeps it
-    const changed = wire
-      .filter((m) => m['type'] === 'write.updated')
-      .map((m) => m['write'] as J)
-      .map((w) => {
-        const retainedCell = cx.ev.core.retainedCell(w['writeId'] as string);
-        return retainedCell === undefined ? w : { ...w, retainedCell };
-      });
+    const changed: J[] = writesOf(wire).map((w) => {
+      const retainedCell = cx.ev.core.retainedCell(w.writeId);
+      return retainedCell === undefined ? w : { ...w, retainedCell };
+    });
     // item 50: a still-pending write whose retained value moved (an earlier write on its cell was answered) is stored, not pushed
-    const named = new Set(changed.map((w) => w['writeId'] as string));
+    const named = new Set(writesOf(wire).map((w) => w.writeId));
     for (const w of held.heldPending()) {
       const id = w['writeId'] as string;
       const retainedCell = named.has(id) ? undefined : cx.ev.core.retainedCell(id);
@@ -126,7 +124,7 @@ export async function processUnit(
   }
   const state = [...wire, ...checkAndFlagPushes(cx, createdIds, touchedAttempts(cx, elements, wire, createdIds))];
   const sent = await emit(cx, [...state, ...sourcesChange(cx)]);
-  const unitMessages = sent.filter((m) => m['type'] !== 'sources.updated');
+  const unitMessages = sent.filter((m) => m.type !== 'sources.updated');
   cx.stepLog?.step([...elements, ...derived], unitMessages);
   await adoptPending(cx);
 }
@@ -136,23 +134,25 @@ export async function processUnit(
  * its `scope.replaced` or `phase.deleted`, and the ones it created. A unit that sends `event.changed` or carries a re-baseline: every
  * Attempt (`undefined`).
  */
+const writesOf = (wire: WsPayload[]): WriteRequest[] =>
+  wire.flatMap((m) => (m.type === 'write.updated' ? [m.write] : []));
+
 function touchedAttempts(
   cx: OnsiteContext,
   elements: IngestElement[],
-  wire: J[],
+  wire: WsPayload[],
   createdIds: ReadonlySet<string>,
 ): Set<string> | undefined {
   if (elements.some((el) => 'event' in el && el.event === 'rebaseline')) return undefined;
   const ids = new Set(createdIds);
   const phases = new Set<string>();
   for (const m of wire) {
-    if (m['type'] === 'event.changed') return undefined;
-    if (m['type'] === 'attempt.updated' || m['type'] === 'attempt.deleted') ids.add(m['attemptId'] as string);
-    else if (m['type'] === 'phase.deleted') phases.add(m['phaseId'] as string);
-    else if (m['type'] === 'scope.replaced') {
-      const scope = m['scope'] as { kind?: string; phaseId?: string };
-      if (scope.kind !== 'phase' || scope.phaseId === undefined) return undefined;
-      phases.add(scope.phaseId);
+    if (m.type === 'event.changed') return undefined;
+    if (m.type === 'attempt.updated' || m.type === 'attempt.deleted') ids.add(m.attemptId);
+    else if (m.type === 'phase.deleted') phases.add(m.phaseId);
+    else if (m.type === 'scope.replaced') {
+      if (m.scope.kind !== 'phase') return undefined;
+      phases.add(m.scope.phaseId);
     }
   }
   if (phases.size > 0) for (const id of cx.ev.core.attempts()) if (phases.has(phaseOfAttempt(id))) ids.add(id);
@@ -163,21 +163,22 @@ function touchedAttempts(
  * §2.9: a WriteRequest and the optimistic value it carries are one step: `write.updated` goes out right behind the `attempt.updated` of
  * its Attempt; a removed Attempt's goes right before its `attempt.deleted`, a removed Phase's right before its `phase.deleted` (§7.2).
  */
-function writesBesideAttempts(wire: J[]): J[] {
-  const out = wire.filter((m) => m['type'] !== 'write.updated');
-  for (const w of wire.filter((m) => m['type'] === 'write.updated')) {
-    const t = (w['write'] as { target: { phaseId: string; bib: string } }).target;
+function writesBesideAttempts(wire: WsPayload[]): WsPayload[] {
+  const out: WsPayload[] = wire.filter((m) => m.type !== 'write.updated');
+  for (const w of wire) {
+    if (w.type !== 'write.updated') continue;
+    const t = w.write.target;
     const id = `${t.phaseId}:${t.bib}`;
-    const at = out.map((m) => m['type'] === 'attempt.updated' && m['attemptId'] === id).lastIndexOf(true);
-    const gone = out.findIndex((m) => m['type'] === 'attempt.deleted' && m['attemptId'] === id);
-    const phaseGone = out.findIndex((m) => m['type'] === 'phase.deleted' && m['phaseId'] === t.phaseId);
+    const at = out.map((m) => m.type === 'attempt.updated' && m.attemptId === id).lastIndexOf(true);
+    const gone = out.findIndex((m) => m.type === 'attempt.deleted' && m.attemptId === id);
+    const phaseGone = out.findIndex((m) => m.type === 'phase.deleted' && m.phaseId === t.phaseId);
     out.splice(at >= 0 ? at + 1 : gone >= 0 ? gone : phaseGone >= 0 ? phaseGone : out.length, 0, w);
   }
   return out;
 }
 export const runOf = (cx: OnsiteContext, attemptId: string): number | undefined => {
-  const run = cx.ev.core.presented(attemptId)['run'] as { state?: string; value?: unknown };
-  return run.state === 'known' && typeof run.value === 'number' ? run.value : undefined;
+  const run = cx.ev.core.presented(attemptId).run;
+  return run.state === 'known' ? run.value : undefined;
 };
 /**
  * Pending writes the store holds from an earlier lifetime resume at load (round 28-3b, DERIVATIONS §6): each is put back into the core as

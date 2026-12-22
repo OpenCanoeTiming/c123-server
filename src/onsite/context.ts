@@ -17,9 +17,9 @@ import type { WritesStore } from './writes-store.js';
 import type { EventState } from './event-state.js';
 import type { XmlSource } from './xml-source.js';
 import type { XmlMismatch } from './xml-mismatch.js';
-import type { J } from './wire.js';
 import type { AdminLogEntry, OnsiteOptions } from './index.js';
 import type { Bridge, DeliveryLogEntry } from '../bridge/index.js';
+import type { WsMessage, WsPayload } from '@opencanoetiming/c123-contract';
 
 /** CONSTRAINTS §1.3. */
 export const DEFAULT_PORT = 27123;
@@ -171,14 +171,14 @@ export const background = (cx: OnsiteContext, task: () => Promise<unknown> | unk
  * core through. A listener cannot delay or fail the unit: it is called synchronously after the sockets, and what it throws is logged and dropped.
  * A message sent to one client only (`only`, a hydration's `event.changed`) is no unit and reaches no listener.
  */
-export type UnitListener = (messages: readonly J[], cx: OnsiteContext) => void;
+export type UnitListener = (messages: readonly WsMessage[], cx: OnsiteContext) => void;
 
 /** Stamps the batch from the one counter, after the persisted mark covers it, and sends it to `only` or to every client, then to the listeners. */
-export async function emit(cx: OnsiteContext, payloads: J[], only?: WebSocket): Promise<J[]> {
+export async function emit(cx: OnsiteContext, payloads: WsPayload[], only?: WebSocket): Promise<WsMessage[]> {
   if (payloads.length === 0) return [];
   await cx.seq.reserve(payloads.length);
   if (cx.dead) return [];
-  const stamped = payloads.map((p) => ({ seq: cx.seq.next(), ...p }));
+  const stamped: WsMessage[] = payloads.map((p) => ({ seq: cx.seq.next(), ...p }));
   for (const m of stamped) {
     const text = JSON.stringify(m);
     for (const c of only === undefined ? cx.clients : [only]) if (c.readyState === c.OPEN) c.send(text);

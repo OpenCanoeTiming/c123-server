@@ -11,7 +11,8 @@ import { createMergeCore, type MergeCore } from '../core/index.js';
 import { writeAtomic } from '../store/atomic.js';
 import { openChecksStore, ChecksFileInvalidError, type ChecksStore } from '../store/checks.js';
 import { openWritesStore, WritesFileInvalidError, type WritesStore } from './writes-store.js';
-import type { CurrentEvent, J } from './wire.js';
+import type { GateCheck, WsPayload } from '@opencanoetiming/c123-contract';
+import type { CurrentEvent } from './wire.js';
 import type { OnsiteOptions } from './index.js';
 import type { OnsiteBase, OnsiteContext } from './context.js';
 
@@ -180,28 +181,23 @@ export async function buildEventState(
 function presentedFor(core: MergeCore, attemptIds: Iterable<string>): Presented {
   const out: Presented = {};
   for (const id of new Set(attemptIds)) {
-    const v = core.presented(id);
-    const run = v['run'] as { state?: string; value?: unknown };
-    if (run.state !== 'known' || typeof run.value !== 'number') continue;
-    const gates = v['gates'] as { state?: string; value?: unknown };
-    out[id] = {
-      run: run.value,
-      gates: gates.state === 'known' && Array.isArray(gates.value) ? (gates.value as unknown[]) : null,
-    };
+    const { run, gates } = core.presented(id);
+    if (run.state !== 'known') continue;
+    out[id] = { run: run.value, gates: gates.state === 'known' ? gates.value : null };
   }
   return out;
 }
-const statusesOf = (core: MergeCore, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
-  (attemptIds === undefined
+const statusesOf = (core: MergeCore, s: ChecksStore, attemptIds?: ReadonlySet<string>): GateCheck[] =>
+  attemptIds === undefined
     ? s.checksWithStatus(
         presentedFor(
           core,
           s.list().checks.map((c) => c.attemptId),
         ),
       )
-    : s.checksWithStatus(presentedFor(core, attemptIds), attemptIds)) as unknown as J[];
+    : s.checksWithStatus(presentedFor(core, attemptIds), attemptIds);
 /** `attemptIds`: only the checks of these Attempts (#549); absent, all. */
-export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): J[] =>
+export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): GateCheck[] =>
   statusesOf(cx.ev.core, s, attemptIds);
 /** §2.10: the checks and flags the store holds stay there; only those of an Attempt that exists are served or pushed. */
 export const ofExisting = <T extends { attemptId: string }>(cx: OnsiteContext, items: T[]): T[] => {
@@ -220,20 +216,20 @@ export function checkAndFlagPushes(
   cx: OnsiteContext,
   createdIds: ReadonlySet<string>,
   touched?: ReadonlySet<string>,
-): J[] {
+): WsPayload[] {
   const store = cx.ev.store;
   if (store === undefined) return [];
-  const out: J[] = [];
-  for (const c of ofExisting(cx, withStatus(cx, store, touched) as (J & { attemptId: string })[])) {
-    const k = keyOf(c as { attemptId: string; run: number; gate: number });
-    const created = createdIds.has(c['attemptId'] as string);
-    if (!created && cx.ev.checkStatuses.get(k) === c['status']) continue;
-    cx.ev.checkStatuses.set(k, c['status'] as string);
-    out.push({ type: 'check.updated', attemptId: c['attemptId'], run: c['run'], gate: c['gate'], check: c });
+  const out: WsPayload[] = [];
+  for (const c of ofExisting(cx, withStatus(cx, store, touched))) {
+    const k = keyOf(c);
+    const created = createdIds.has(c.attemptId);
+    if (!created && cx.ev.checkStatuses.get(k) === c.status) continue;
+    cx.ev.checkStatuses.set(k, c.status);
+    out.push({ type: 'check.updated', attemptId: c.attemptId, run: c.run, gate: c.gate, check: c });
   }
   if (createdIds.size > 0) {
     for (const f of ofExisting(cx, store.list().flags))
-      if (createdIds.has(f.attemptId)) out.push({ type: 'flag.updated', flag: f as unknown as J });
+      if (createdIds.has(f.attemptId)) out.push({ type: 'flag.updated', flag: f });
   }
   return out;
 }

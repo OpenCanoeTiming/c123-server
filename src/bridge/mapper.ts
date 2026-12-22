@@ -4,6 +4,7 @@
  * push carries exactly the fields of its message, envelopes as they are, so an explicit `not-yet` reaches live as the reset it is.
  */
 import type {
+  Attempt,
   AttemptPut,
   ClassificationPut,
   ClassPut,
@@ -12,23 +13,20 @@ import type {
   EntryPutMember,
   OnCoursePut,
   PhaseAttemptsPut,
+  Observed,
+  Person,
   PhasePut,
   WsMessage,
 } from '@opencanoetiming/c123-contract';
+import type { ClassView, CourseView, EntryView, PhaseView } from '../core/types.js';
 import { phaseOfAttempt } from '../onsite/wire.js';
-import type { J } from '../utils/json.js';
 import type { CoreView, PushDescriptor, PushKey } from './types.js';
 
 const BASE = '/ingest/v2';
 const seg = encodeURIComponent;
 
-/** A `known` envelope's value; `undefined` for any other state. */
-function known(o: unknown): { value: unknown } | undefined {
-  const e = o as { state?: unknown; value?: unknown } | undefined;
-  return e?.state === 'known' ? { value: e.value } : undefined;
-}
 /** A nullable body field: the `known` value, else `null` (§8.3). */
-const orNull = <T>(o: unknown): T | null => (known(o)?.value ?? null) as T | null;
+const orNull = <T>(o: Observed<T> | undefined): T | null => (o?.state === 'known' ? o.value : null);
 
 const bibOf = (attemptId: string): string => attemptId.slice(attemptId.lastIndexOf(':') + 1);
 const attemptKey = (attemptId: string): PushKey => `attempt:${phaseOfAttempt(attemptId)}:${bibOf(attemptId)}`;
@@ -36,96 +34,89 @@ const attemptPath = (attemptId: string): string =>
   `${BASE}/attempts/${seg(phaseOfAttempt(attemptId))}/${seg(bibOf(attemptId))}`;
 
 /** The Attempt fields of a message or a presented Attempt, without its identity (the path carries it). */
-function attemptFields(fields: J): AttemptPut {
-  const rest: J = { ...fields };
-  for (const k of ['attemptId', 'phaseId', 'bib']) delete rest[k];
-  return rest as AttemptPut;
-}
+const attemptFields = ({ attemptId: _a, phaseId: _p, bib: _b, ...rest }: Partial<Attempt>): AttemptPut => rest;
 
-function classPut(c: J): ClassPut | undefined {
-  const name = known(c['name']);
-  const ageCategories = known(c['ageCategories']);
-  if (
-    typeof c['code'] !== 'string' ||
-    c['discipline'] === undefined ||
-    name === undefined ||
-    ageCategories === undefined
-  )
+function classPut(c: ClassView): ClassPut | undefined {
+  const { code, discipline, name, ageCategories } = c;
+  if (code === undefined || discipline === undefined || name?.state !== 'known' || ageCategories?.state !== 'known')
     return undefined;
-  return {
-    code: c['code'],
-    name: name.value as string,
-    discipline: c['discipline'] as ClassPut['discipline'],
-    ageCategories: ageCategories.value as ClassPut['ageCategories'],
-  };
+  return { code, name: name.value, discipline, ageCategories: ageCategories.value };
 }
 
 /**
  * A course whose layout is not configured has no known `gates` (§2.12): it is not pushed until it has. `layout`, `slots` and `captions`
  * go while the core presents them `known` and are left out otherwise (§8.3, R-34).
  */
-function coursePut(c: J): CoursePut | undefined {
-  const gates = known(c['gates']);
-  const sectors = known(c['sectorEndsAfterGate']);
-  const splits = known(c['splitsAfterGate']);
-  if (gates === undefined || sectors === undefined || splits === undefined) return undefined;
-  const body: CoursePut = {
-    gates: gates.value as CoursePut['gates'],
-    sectorEndsAfterGate: sectors.value as number[],
-    splitsAfterGate: splits.value as number[],
+function coursePut(c: Partial<CourseView>): CoursePut | undefined {
+  const { gates, sectorEndsAfterGate: sectors, splitsAfterGate: splits, layout, slots, captions } = c;
+  if (gates?.state !== 'known' || sectors?.state !== 'known' || splits?.state !== 'known') return undefined;
+  return {
+    gates: gates.value,
+    sectorEndsAfterGate: sectors.value,
+    splitsAfterGate: splits.value,
+    ...(layout?.state === 'known' ? { layout: layout.value } : {}),
+    ...(slots?.state === 'known' ? { slots: slots.value } : {}),
+    ...(captions?.state === 'known' ? { captions: captions.value } : {}),
   };
-  for (const k of ['layout', 'slots', 'captions'] as const) {
-    const v = known(c[k]);
-    if (v !== undefined) (body as J)[k] = v.value;
-  }
-  return body;
 }
 
 /** `LivePhase` has no `format` (ADR-007). */
-function phasePut(p: J): PhasePut | undefined {
-  const status = known(p['status']);
-  const bare = ['classId', 'kind', 'stage', 'scoringKind', 'pair', 'heats', 'date'] as const;
-  if (status === undefined || bare.some((k) => p[k] === undefined)) return undefined;
+function phasePut(p: PhaseView): PhasePut | undefined {
+  const { classId, kind, stage, scoringKind, pair, heats, date, status } = p;
+  if (
+    status?.state !== 'known' ||
+    classId === undefined ||
+    kind === undefined ||
+    stage === undefined ||
+    scoringKind === undefined ||
+    pair === undefined ||
+    heats === undefined ||
+    date === undefined
+  )
+    return undefined;
   return {
-    classId: p['classId'] as string,
-    kind: p['kind'] as PhasePut['kind'],
-    stage: p['stage'] as PhasePut['stage'],
-    scoringKind: p['scoringKind'] as PhasePut['scoringKind'],
-    pair: p['pair'] as PhasePut['pair'],
-    heats: p['heats'] as boolean,
-    date: p['date'] as string,
-    courseId: orNull<string>(p['courseId']),
-    scheduledStart: orNull<string>(p['scheduledStart']),
-    programmeOrder: orNull<number>(p['programmeOrder']),
-    title: orNull<string>(p['title']),
-    status: status.value as PhasePut['status'],
+    classId,
+    kind,
+    stage,
+    scoringKind,
+    pair,
+    heats,
+    date,
+    courseId: orNull(p.courseId),
+    scheduledStart: orNull(p.scheduledStart),
+    programmeOrder: orNull(p.programmeOrder),
+    title: orNull(p.title),
+    status: status.value,
   };
 }
 
 /** Each member's `birthDate` as the core holds it, the key left out where there is none; `externalId` always present (§8.3). */
-function member(m: J): EntryPutMember {
+function member(m: Person): EntryPutMember {
   return {
-    givenName: m['givenName'] as string,
-    familyName: m['familyName'] as string,
-    ...(typeof m['birthDate'] === 'string' ? { birthDate: m['birthDate'] } : {}),
-    externalId: (m['externalId'] ?? null) as EntryPutMember['externalId'],
+    givenName: m.givenName,
+    familyName: m.familyName,
+    ...(typeof m.birthDate === 'string' ? { birthDate: m.birthDate } : {}),
+    externalId: m.externalId ?? null,
   };
 }
-function entryPut(e: J): EntryPut | undefined {
-  const displayName = known(e['displayName']);
-  const isTeam = known(e['isTeam']);
-  const members = known(e['members']);
-  if (typeof e['classId'] !== 'string' || displayName === undefined || isTeam === undefined || members === undefined)
+function entryPut(e: Partial<EntryView>): EntryPut | undefined {
+  const { classId, displayName, isTeam, members } = e;
+  if (
+    classId === undefined ||
+    displayName?.state !== 'known' ||
+    isTeam?.state !== 'known' ||
+    members?.state !== 'known'
+  )
     return undefined;
   return {
-    classId: e['classId'],
-    displayName: displayName.value as string,
-    isTeam: isTeam.value as boolean,
-    club: orNull<string>(e['club']),
-    nation: orNull<string>(e['nation']),
-    ageCategoryId: orNull<string>(e['ageCategoryId']),
-    eventBib: orNull<string>(e['eventBib']),
-    members: (members.value as J[]).map(member),
+    classId,
+    displayName: displayName.value,
+    isTeam: isTeam.value,
+    club: orNull(e.club),
+    nation: orNull(e.nation),
+    ageCategoryId: orNull(e.ageCategoryId),
+    eventBib: orNull(e.eventBib),
+    members: members.value.map(member),
   };
 }
 
@@ -169,7 +160,7 @@ export function mapUnit(messages: readonly WsMessage[], view: CoreView): PushDes
         put(`entry:${m.entryId}`, `${BASE}/entries/${seg(m.entryId)}`, entryPut(view.entry(m.entryId)));
         break;
       case 'attempt.updated': {
-        const body = attemptFields(m.fields as J);
+        const body = attemptFields(m.fields);
         if (Object.keys(body).length > 0) put(attemptKey(m.attemptId), attemptPath(m.attemptId), body);
         break;
       }
