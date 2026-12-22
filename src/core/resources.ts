@@ -9,9 +9,14 @@ import { envelope } from './presentation.js';
 import { fieldSlots, retain, slotOf } from './retention.js';
 import { refuse } from './counters.js';
 import { inRelayedOrder } from './standing.js';
+import type { Class, Entry, Observed, Phase } from '@opencanoetiming/c123-contract';
 import type {
   ClassificationRow,
+  ClassView,
   CoreState,
+  CourseView,
+  EntryView,
+  PhaseView,
   CourseRefresh,
   Observation,
   ResourceState,
@@ -33,10 +38,7 @@ const PLAIN: ReadonlySet<string> = new Set([
   'discipline',
 ]);
 
-const PHASE_FIELDS = ['courseId', 'scheduledStart', 'programmeOrder', 'title', 'status'];
-const ENTRY_FIELDS = ['displayName', 'members', 'club', 'nation', 'ageCategoryId', 'eventBib', 'isTeam'];
-const CLASS_FIELDS = ['name', 'ageCategories'];
-const COURSE_FIELDS = ['layout', 'gates', 'slots', 'sectorEndsAfterGate', 'splitsAfterGate', 'captions'];
+const PHASE_PLAIN = ['classId', 'format', 'kind', 'scoringKind', 'pair', 'heats', 'stage', 'date'] as const;
 
 /** What follows from a Phase's format (DERIVATIONS §2.1): taken from the stated `format` element, never from the id. */
 const FROM_FORMAT = ['stage', 'kind', 'scoringKind', 'heats'] as const;
@@ -129,35 +131,75 @@ export function dirtyHandle(
   return h;
 }
 
-export function viewResource(
-  r: ResourceState,
-  kind: 'phase' | 'entry' | 'class' | 'course',
-  s?: CoreState,
-): Record<string, unknown> {
-  const names =
-    kind === 'phase' ? PHASE_FIELDS : kind === 'entry' ? ENTRY_FIELDS : kind === 'class' ? CLASS_FIELDS : COURSE_FIELDS;
-  const key = kind === 'phase' ? 'phaseId' : kind === 'entry' ? 'entryId' : kind === 'class' ? 'classId' : 'courseId';
-  const out: Record<string, unknown> = { [key]: r.id };
-  for (const [k, v] of r.plain) out[k] = v;
+/**
+ * The plain fields an element stated, in the order they were first stated (§2.3, §2.4). Retention keeps them untyped (`plain`); the view
+ * names the contract type they were parsed as, the one place it does (#559).
+ */
+function plainOf<V>(r: ResourceState, keys: readonly (keyof V & string)[]): Partial<V> {
+  const out: Partial<V> = {};
+  for (const [k, v] of r.plain) if ((keys as readonly string[]).includes(k)) out[k as keyof V] = v as V[keyof V];
+  return out;
+}
+const field = <T>(r: ResourceState, name: string): Observed<T> => envelope(present(r.fields.get(name)), false);
+
+export function viewPhase(r: ResourceState, s: CoreState): PhaseView {
+  const plain = plainOf<Phase>(r, PHASE_PLAIN);
   // a first run presents its derived sibling; its stated role and combination stand (DERIVATIONS §10 item 48)
-  const pair = r.plain.get('pair') as { role?: string; siblingPhaseId?: string | null } | null | undefined;
-  if (kind === 'phase' && pair?.role === 'first') out['pair'] = { ...pair, siblingPhaseId: r.derivedSibling ?? null };
+  const pair = plain.pair;
+  if (pair?.role === 'first') plain.pair = { ...pair, siblingPhaseId: r.derivedSibling ?? null };
   // a stated sibling naming a Phase removed and not created again is retained and presents null (DERIVATIONS §10 item 54 (h))
-  else if (
-    kind === 'phase' &&
-    pair?.role === 'second' &&
-    typeof pair.siblingPhaseId === 'string' &&
-    s?.removedIds.has(pair.siblingPhaseId) === true
-  )
-    out['pair'] = { ...pair, siblingPhaseId: null };
+  else if (pair?.role === 'second' && typeof pair.siblingPhaseId === 'string' && s.removedIds.has(pair.siblingPhaseId))
+    plain.pair = { ...pair, siblingPhaseId: null };
   // DERIVATIONS §10 item 49 (d): neither `format` nor `pair` stated, named by a second run: that pair's first run; nothing else follows until a format is stated
-  if (kind === 'phase' && s !== undefined && !r.plain.has('pair') && !r.plain.has('format')) {
+  if (!r.plain.has('pair') && !r.plain.has('format')) {
     const named = fmtFor(s, r.id).pair;
     if (named?.role === 'first')
-      out['pair'] = { role: 'first', siblingPhaseId: r.derivedSibling ?? null, combination: named.combination };
+      plain.pair = { role: 'first', siblingPhaseId: r.derivedSibling ?? null, combination: named.combination };
   }
-  for (const f of new Set([...names, ...r.fields.keys()])) out[f] = envelope(present(r.fields.get(f)), false);
-  return out;
+  return {
+    phaseId: r.id,
+    ...plain,
+    courseId: field(r, 'courseId'),
+    scheduledStart: field(r, 'scheduledStart'),
+    programmeOrder: field(r, 'programmeOrder'),
+    title: field(r, 'title'),
+    status: field(r, 'status'),
+  };
+}
+
+export function viewEntry(r: ResourceState): EntryView {
+  return {
+    entryId: r.id,
+    ...plainOf<Entry>(r, ['classId']),
+    displayName: field(r, 'displayName'),
+    members: field(r, 'members'),
+    club: field(r, 'club'),
+    nation: field(r, 'nation'),
+    ageCategoryId: field(r, 'ageCategoryId'),
+    eventBib: field(r, 'eventBib'),
+    isTeam: field(r, 'isTeam'),
+  };
+}
+
+export function viewClass(r: ResourceState): ClassView {
+  return {
+    classId: r.id,
+    ...plainOf<Class>(r, ['code', 'discipline']),
+    name: field(r, 'name'),
+    ageCategories: field(r, 'ageCategories'),
+  };
+}
+
+export function viewCourse(r: ResourceState): CourseView {
+  return {
+    courseId: r.id,
+    layout: field(r, 'layout'),
+    gates: field(r, 'gates'),
+    slots: field(r, 'slots'),
+    sectorEndsAfterGate: field(r, 'sectorEndsAfterGate'),
+    splitsAfterGate: field(r, 'splitsAfterGate'),
+    captions: field(r, 'captions'),
+  };
 }
 
 /**

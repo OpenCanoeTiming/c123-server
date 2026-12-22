@@ -30,25 +30,39 @@ import {
 } from './retraction.js';
 import { retain, fieldSlots, slotOf, tick } from './retention.js';
 import { applyRow, floorStatus, putCells, putIdentity, putStanding, rebindCells } from './rows.js';
-import { applyClassification, dirtyHandle, observeResource, refreshCourses, viewResource } from './resources.js';
+import {
+  applyClassification,
+  dirtyHandle,
+  observeResource,
+  refreshCourses,
+  viewClass,
+  viewCourse,
+  viewEntry,
+  viewPhase,
+} from './resources.js';
 import { settleWrites, submitWrite, wireWrite } from './writes.js';
 import { viewAttempt, viewUnknownAttempt } from './presentation.js';
 import { markOf, startGeneration } from './generations.js';
-import type { Standing } from '@opencanoetiming/c123-contract';
+import type { Standing, WriteRequest } from '@opencanoetiming/c123-contract';
 import type {
+  Attempt,
   AttemptState,
   ClassificationRow,
   ClassificationState,
+  ClassView,
   CoreState,
+  CourseView,
   Diagnostic,
   DiagnosticElement,
   Element,
+  EntryView,
   EventSignal,
   IngestDiagnostic,
   MergeCoreOptions,
   Message,
   Observation,
   OperatorWrite,
+  PhaseView,
   Row,
   ScopeSnapshot,
   SnapshotRow,
@@ -60,23 +74,24 @@ export type { IngestDiagnostic, MergeCoreOptions } from './types.js';
 export interface MergeCore {
   /** Merges one unit and notifies once. Returns what the core derived at it: the `oncourse-left` of the leave rule (DERIVATIONS §4.1). */
   applyUnit(elements: readonly Element[]): Element[];
-  presented(attemptId: string): Record<string, unknown>;
-  /** The Entry `entryId`; without one, the Entry a vector's unnamed observations address. */
-  entry(entryId?: string): Record<string, unknown>;
-  phase(phaseId: string): Record<string, unknown>;
+  presented(attemptId: string): Attempt;
+  /** The Entry `entryId`; without one, the Entry a vector's unnamed observations address; none, `{}`. */
+  entry(entryId?: string): EntryView | Record<string, never>;
+  /** An unknown id: the id alone. */
+  phase(phaseId: string): PhaseView;
   attempts(): string[];
   /** Read-only views for hydration (CONTRACTS §7.1): every resource the core holds, as `phase()` and `entry()` serve them. */
   phaseIds(): string[];
   entryIds(): string[];
   classIds(): string[];
   courseIds(): string[];
-  class(classId: string): Record<string, unknown>;
-  course(courseId: string): Record<string, unknown>;
+  class(classId: string): ClassView;
+  course(courseId: string): CourseView | Pick<CourseView, 'courseId'>;
   /** The Standings as last sent. */
   standings(): Standing[];
   oncourse(): { attemptIds: string[]; featuredByUpstream: string | null; asOf: string | null };
   diagnostics(): Diagnostic[];
-  writeRequest(): unknown;
+  writeRequest(): WriteRequest | undefined;
   /** What the write recorded at submission as the TCP source's retained target cell (DERIVATIONS §6), for its durable record; not wire. */
   retainedCell(writeId: string): { penalty: number | null } | null | undefined;
   notifications(): Message[];
@@ -477,11 +492,11 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
     },
     entry: (entryId = '') => {
       const r = s.entries.get(entryId) ?? [...s.entries.values()][0];
-      return r === undefined ? {} : viewResource(r, 'entry');
+      return r === undefined ? {} : viewEntry(r);
     },
     phase: (phaseId) => {
       const r = s.phases.get(phaseId);
-      return r === undefined ? { phaseId } : viewResource(r, 'phase', s);
+      return r === undefined ? { phaseId } : viewPhase(r, s);
     },
     attempts: () => [...s.attempts.keys()],
     phaseIds: () => [...s.phases.keys()],
@@ -490,11 +505,11 @@ export function createMergeCore(options: MergeCoreOptions = {}): MergeCore {
     courseIds: () => [...s.courses.keys()],
     class: (id) => {
       const r = s.classes.get(id);
-      return r === undefined ? { classId: id } : viewResource(r, 'class');
+      return r === undefined ? { classId: id } : viewClass(r);
     },
     course: (id) => {
       const r = s.courses.get(id);
-      return r === undefined ? { courseId: id } : viewResource(r, 'course');
+      return r === undefined ? { courseId: id } : viewCourse(r);
     },
     standings: () => [...s.standingsHeld.values()].map((st) => structuredClone(st)), // #273 N3: copies, never the held objects
     oncourse: () => oncourseView(s),

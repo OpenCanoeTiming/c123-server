@@ -6,7 +6,8 @@ import { createServer, type Server } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { openClients } from './clients.js';
 import { createApp, type OnsiteApi } from './app.js';
-import { onsiteEvent, phaseOfAttempt, type CurrentEvent, type J } from './wire.js';
+import { onsiteEvent, phaseOfAttempt, type CurrentEvent } from './wire.js';
+import type { J } from '../utils/json.js';
 import { background, DEFAULT_PORT, emit, type OnsiteContext } from './context.js';
 import { ofExisting, withStatus } from './event-state.js';
 import { rebaseline } from './rebaseline.js';
@@ -34,8 +35,8 @@ export async function startHttp(
       if (store === undefined) return { checks: [], flags: [] };
       const mine = (id: string): boolean => phaseOfAttempt(id) === phaseId;
       return {
-        checks: ofExisting(cx, withStatus(cx, store) as (J & { attemptId: string })[]).filter((c) => mine(c.attemptId)),
-        flags: ofExisting(cx, store.list().flags).filter((f) => mine(f.attemptId)) as unknown as J[],
+        checks: ofExisting(cx, withStatus(cx, store)).filter((c) => mine(c.attemptId)),
+        flags: ofExisting(cx, store.list().flags).filter((f) => mine(f.attemptId)),
       };
     },
     rebaseline: (scope) => rebaseline(cx, scope),

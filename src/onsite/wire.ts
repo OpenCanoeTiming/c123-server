@@ -1,9 +1,15 @@
 /** The on-site serialisation (CONTRACTS §7 intro): `birthYear` for `birthDate`, no `organiserId`, the `eventId` the core never sees. */
-import type { Message } from '../core/types.js';
-import type { EventDetails, Observed } from '@opencanoetiming/c123-contract';
-
-import type { J } from '../utils/json.js';
-export type { J };
+import type { ClassView, CoreMessage, CourseView, EntryView, Message } from '../core/types.js';
+import type {
+  EventDetails,
+  Observed,
+  OnsiteEntry,
+  OnsiteEvent,
+  OnsitePerson,
+  Person,
+  WriteRequest,
+  WsPayload,
+} from '@opencanoetiming/c123-contract';
 /**
  * The core holds no Event (§2.2): `details` and `name` are bridge-level state, kept here alone (#283). `nameFrom`
  * (#368 CQ1, DERIVATIONS §10 item 40 (a)) is internal, never served: `'operator'` once a non-blank name was entered
@@ -19,28 +25,38 @@ export interface CurrentEvent {
 }
 
 /** `OnsiteEvent`. */
-export const onsiteEvent = (e: CurrentEvent): J => ({ eventId: e.eventId, name: e.name, details: e.details });
+export const onsiteEvent = (e: CurrentEvent): OnsiteEvent => ({ eventId: e.eventId, name: e.name, details: e.details });
 
 /** DERIVATIONS `birthDate`: the year of the date as entered, `null` where there is none. */
 const birthYear = (birthDate: unknown): number | null =>
   typeof birthDate === 'string' && /^\d{4}/.test(birthDate) ? Number(birthDate.slice(0, 4)) : null;
 
 /** `members: Observed<Person[]>` to `Observed<OnsitePerson[]>`. */
-function onsiteMembers(members: unknown): unknown {
-  const m = members as { state?: string; value?: unknown } | undefined;
-  if (m?.state !== 'known' || !Array.isArray(m.value)) return members;
+function onsiteMembers(members: Observed<Person[]>): Observed<OnsitePerson[]> {
+  if (members.state !== 'known') return members;
   return {
-    ...m,
-    value: (m.value as J[]).map(({ birthDate, ...person }) => ({ ...person, birthYear: birthYear(birthDate) })),
+    ...members,
+    value: members.value.map(({ birthDate, ...person }) => ({ ...person, birthYear: birthYear(birthDate) })),
   };
 }
 
-export function onsiteEntry(entry: J): J {
-  return 'members' in entry ? { ...entry, members: onsiteMembers(entry['members']) } : entry;
+export function onsiteEntry(entry: Partial<EntryView>): Partial<OnsiteEntry> {
+  const { members, ...rest } = entry;
+  return members === undefined ? rest : { ...entry, members: onsiteMembers(members) };
 }
 
-export const classWhole = (cls: J, eventId: string): J => ({ ...cls, eventId });
-export const courseWhole = (course: J, eventId: string): J => ({ ...course, eventId });
+/** A Class or Course with the `eventId` the process gives it (§2.3, §2.12). */
+export const classWhole = <V extends Pick<ClassView, 'classId'>>(cls: V, eventId: string): V & { eventId: string } => ({
+  ...cls,
+  eventId,
+});
+export const courseWhole = <V extends Pick<CourseView, 'courseId'>>(
+  course: V,
+  eventId: string,
+): V & { eventId: string } => ({
+  ...course,
+  eventId,
+});
 
 type Cell = { number?: unknown; penalty?: unknown };
 /** The target cell of a core `gates` vector as §7.3's `{ gate, value }`; a value already in that shape passes unchanged. */
@@ -54,36 +70,36 @@ function targetCell(value: unknown, gate: unknown): unknown {
  * `WriteRequest` on REST and in `write.updated` (round 28-3): `requestedValue` and `confirmedValue` are the target cell `{ gate, value }`;
  * the core keeps its cell vector (the merge port's value, CONFORMANCE-VECTORS §1).
  */
-export function onsiteWrite(w: J): J {
-  const req = w['requestedValue'];
+export function onsiteWrite(w: WriteRequest): WriteRequest {
+  const req = w.requestedValue;
   const gate = Array.isArray(req) ? (req as Cell[])[0]?.number : (req as { gate?: unknown } | undefined)?.gate;
-  const out: J = { ...w, requestedValue: targetCell(req, gate) };
-  if ('confirmedValue' in w) out['confirmedValue'] = targetCell(w['confirmedValue'], gate);
+  const out: WriteRequest = { ...w, requestedValue: targetCell(req, gate) };
+  if ('confirmedValue' in w) out.confirmedValue = targetCell(w.confirmedValue, gate);
   return out;
 }
+
+/** The core's own stamp: the process stamps from its one counter. */
+const withoutSeq = ({ seq: _seq, ...rest }: Message): CoreMessage => rest;
 
 /**
  * A core message as a client receives it, before `seq`. `classesSent` holds the Classes whose creating message has gone out: that one
  * carries the `eventId` the process gives every Class (§2.3), later ones are partial.
  */
-export function toWire(m: Message, eventId: string, classesSent: Set<string>): J {
-  const rest: J & { type: string } = { ...m };
-  delete rest['seq']; // the core's own stamp: the process stamps from its one counter
-  switch (rest.type) {
+export function toWire(m: Message, eventId: string, classesSent: Set<string>): WsPayload {
+  const p = withoutSeq(m);
+  switch (p.type) {
     case 'entry.updated':
-      return { ...rest, fields: onsiteEntry(rest['fields'] as J) };
-    case 'class.updated': {
-      const id = rest['classId'] as string;
-      if (classesSent.has(id)) return rest;
-      classesSent.add(id);
-      return { ...rest, fields: { ...(rest['fields'] as J), eventId } };
-    }
+      return { ...p, fields: onsiteEntry(p.fields) };
+    case 'class.updated':
+      if (classesSent.has(p.classId)) return p;
+      classesSent.add(p.classId);
+      return { ...p, fields: { ...p.fields, eventId } };
     case 'course.updated':
-      return { ...rest, course: courseWhole(rest['course'] as J, eventId) };
+      return { ...p, course: courseWhole(p.course, eventId) };
     case 'write.updated':
-      return { ...rest, write: onsiteWrite(rest['write'] as J) };
+      return { ...p, write: onsiteWrite(p.write) };
     default:
-      return rest;
+      return p;
   }
 }
 

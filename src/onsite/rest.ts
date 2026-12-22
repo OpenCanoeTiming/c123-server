@@ -8,8 +8,9 @@ import type { WritableSource } from '../sources/types.js';
 import { errorBody, type AttemptRoute, type RestReply } from './app.js';
 import { penaltyCorrectionCommand } from './writes-store.js';
 import { checkInput, checkKeyInput, flagInput, resolutionInput, ValidationError } from './validate.js';
-import { phaseOfAttempt, type J } from './wire.js';
-import { isObj } from '../utils/json.js';
+import type { GateCheck, GateFlag } from '@opencanoetiming/c123-contract';
+import { phaseOfAttempt } from './wire.js';
+import { isObj, type J } from '../utils/json.js';
 import type { OnsiteHandle } from './index.js';
 import { emit, enqueue, type OnsiteContext } from './context.js';
 import { keyOf, withStatus } from './event-state.js';
@@ -24,16 +25,16 @@ export const needStore = (cx: OnsiteContext): ChecksStore => {
 export async function doPutCheck(
   cx: OnsiteContext,
   input: Parameters<OnsiteHandle['checks']['putCheck']>[0],
-): Promise<J> {
+): Promise<GateCheck> {
   const i = checkInput(input);
   const s = needStore(cx);
   await s.putCheck(i);
-  const check = withStatus(cx, s).find(
-    (c) => keyOf(c as { attemptId: string; run: number; gate: number }) === keyOf(i),
-  ) as J;
-  cx.ev.checkStatuses.set(keyOf(i), check['status'] as string);
+  const check = withStatus(cx, s).find((c) => keyOf(c) === keyOf(i));
+  if (check === undefined) throw new Error(`the check ${keyOf(i)} just stored is not in the store`);
+  cx.ev.checkStatuses.set(keyOf(i), check.status);
   await emit(cx, [{ type: 'check.updated', attemptId: i.attemptId, run: i.run, gate: i.gate, check }]);
-  return JSON.parse(JSON.stringify(check)) as J;
+  const copy: GateCheck = JSON.parse(JSON.stringify(check));
+  return copy;
 }
 export async function doDeleteCheck(
   cx: OnsiteContext,
@@ -51,18 +52,18 @@ export async function doCreateFlag(
   cx: OnsiteContext,
   input: Parameters<OnsiteHandle['checks']['createFlag']>[0],
   flagId?: string,
-): Promise<J> {
+): Promise<GateFlag> {
   const i = flagInput(input);
   const flag = await needStore(cx).createFlag(flagId === undefined ? i : { ...i, flagId });
   await emit(cx, [{ type: 'flag.updated', flag }]);
-  return flag as unknown as J;
+  return flag;
 }
 /** §10 item 38 (k): a resolution is a flag write; while its Attempt does not exist, it is `attempt-not-found`, checked after `flag-not-found`, with nothing stored or pushed. */
 export async function doResolveFlag(
   cx: OnsiteContext,
   flagId: string,
   input: { note?: string; resolvedBy?: string },
-): Promise<J> {
+): Promise<GateFlag> {
   const i = resolutionInput(flagId, input);
   const s = needStore(cx);
   const was = s.list().flags.find((f) => f.flagId === flagId);
@@ -70,7 +71,7 @@ export async function doResolveFlag(
     throw Object.assign(new Error(`no Attempt for flag ${flagId}`), { code: 'attempt-not-found' });
   const flag = await s.resolveFlag(flagId, i);
   if (was?.resolution === undefined) await emit(cx, [{ type: 'flag.updated', flag }]);
-  return flag as unknown as J;
+  return flag;
 }
 
 // ------------------------------------------------------------------------------------------------ REST: writes, checks, flags (§7.3, §7.4)
@@ -121,7 +122,8 @@ export function createRest(cx: OnsiteContext): RestHandlers {
   const courseGates = (attemptId: string): number[] | undefined => {
     const courseId = known<string>(cx.ev.core.phase(phaseOfAttempt(attemptId))['courseId']);
     if (courseId === undefined || !cx.ev.core.courseIds().includes(courseId)) return undefined;
-    return known<{ number: number }[]>(cx.ev.core.course(courseId)['gates'])?.map((g) => g.number);
+    const course = cx.ev.core.course(courseId);
+    return 'gates' in course && course.gates.state === 'known' ? course.gates.value.map((g) => g.number) : undefined;
   };
   const gateIssue = (attemptId: string, gate: unknown): { field: string; issue: string } | undefined => {
     const gates = courseGates(attemptId);

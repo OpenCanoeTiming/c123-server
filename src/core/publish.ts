@@ -4,41 +4,36 @@
  * its serialised entries and anomalies differ from the ones last sent. An Attempt joins the marked set only when what a Standing reads of
  * it changed, so a running tick, which is in none of that, assembles nothing.
  */
-import type { Standing } from '@opencanoetiming/c123-contract';
+import type { Attempt, Observed, Standing } from '@opencanoetiming/c123-contract';
 import { assembleStanding, type EntryInput } from './standing.js';
 import { isMark, present } from './precedence.js';
 import { fmtFor, namingSecondRuns, siblingPhaseId } from './registry.js';
 import type { AttemptState, CoreState, StandingFacts } from './types.js';
 
-type Enveloped = { state?: string; value?: unknown; provisional?: boolean } | undefined;
+const known = <T>(e: Observed<T>): T | undefined => (e.state === 'known' ? e.value : undefined);
 
 /** Reads the presented Attempt (`viewAttempt`'s output) for what an entry shows; marks the Phase when that differs from last time. */
-export function noteFacts(s: CoreState, a: AttemptState, view: Record<string, unknown>): void {
-  const known = (f: string): Enveloped => {
-    const e = view[f] as Enveloped;
-    return e?.state === 'known' ? e : undefined;
-  };
-  const outcome = view['outcome'] as Enveloped;
-  const o = known('outcome')?.value as { kind: string } | undefined;
-  const placement = known('placement')?.value as { rank: number; order: number } | undefined;
-  const pairTotal = known('pairTotal')?.value;
-  const heat = known('heat')?.value;
+export function noteFacts(s: CoreState, a: AttemptState, view: Attempt): void {
+  const o = known(view.outcome);
+  const placement = known(view.placement);
+  const pairTotal = known(view.pairTotal);
+  const heat = known(view.heat);
   const facts: StandingFacts = {
-    entryId: (known('entry')?.value as { entryId?: string } | undefined)?.entryId ?? a.id,
+    entryId: known(view.entry)?.entryId ?? a.id,
     bib: a.bib,
-    status: String(known('status')?.value ?? 'not-started'),
+    status: String(known(view.status) ?? 'not-started'),
     placement: placement === undefined ? null : { rank: placement.rank, order: placement.order },
     result:
       o === undefined
-        ? outcome?.state === 'unavailable'
+        ? view.outcome.state === 'unavailable'
           ? null
           : { kind: 'pending' }
         : o.kind === 'running'
           ? { kind: 'pending' }
-          : (o as StandingFacts['result']),
+          : o,
     pairTotal: typeof pairTotal === 'number' ? pairTotal : null,
-    provisional: ['outcome', 'placement', 'pairTotal'].some((f) => known(f)?.provisional === true),
-    underReview: known('underReview')?.value === true,
+    provisional: [view.outcome, view.placement, view.pairTotal].some((e) => e.state === 'known' && e.provisional),
+    underReview: known(view.underReview) === true,
     heat: typeof heat === 'number' ? heat : null,
     ...(a.snapshotRow !== undefined ? { snapshotRow: a.snapshotRow } : {}),
   };

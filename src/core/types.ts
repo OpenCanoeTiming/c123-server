@@ -3,15 +3,22 @@
  * which never leaves the core. Nothing here reads a clock: every time is taken from an element.
  */
 import type {
+  Attempt,
+  Class,
   ClassificationRow,
+  Course,
   Diagnostic,
+  Entry,
   Faults,
   Gate,
   Outcome,
+  Phase,
   Placement,
+  RebaselineScope,
   ResultMark,
   Standing,
   WriteRequest,
+  WsPayload,
 } from '@opencanoetiming/c123-contract';
 import type { IngestElement, Stamp } from '../ingest/index.js';
 
@@ -30,7 +37,28 @@ export type {
 export type { Stamp };
 export type Row = Record<string, unknown>;
 export type Source = 'tcp' | 'xml';
-export type Message = { type: string; seq: number; [key: string]: unknown };
+
+/**
+ * The core's views of the contract's resources (#559). The plain fields of a Phase, Entry or Class appear once an element states them;
+ * an Entry holds `birthDate` and a Class or Course no `eventId`: the on-site serialisation adds and maps those (`onsite/wire.ts`).
+ */
+export type PhaseView = Pick<Phase, 'phaseId'> & Partial<Omit<Phase, 'phaseId'>>;
+export type EntryView = Omit<Entry, 'classId'> & Partial<Pick<Entry, 'classId'>>;
+export type ClassView = Pick<Class, 'classId'> & Partial<Omit<Class, 'classId' | 'eventId'>>;
+export type CourseView = Omit<Course, 'eventId'>;
+export type { Attempt, RebaselineScope };
+
+/** A core message: the contract's `/ws` payload, its Entry and Course before the on-site serialisation (`onsite/wire.ts`). */
+export type CoreMessage =
+  | Extract<
+      WsPayload,
+      { type: 'attempt.updated' | 'attempt.deleted' | 'phase.updated' | 'phase.deleted' | 'class.updated' }
+    >
+  | Extract<WsPayload, { type: 'standing.updated' | 'write.updated' | 'oncourse.updated' | 'diagnostics.updated' }>
+  | Extract<WsPayload, { type: 'scope.replaced' }>
+  | { type: 'entry.updated'; entryId: string; fields: Partial<Omit<EntryView, 'entryId'>> }
+  | { type: 'course.updated'; course: CourseView };
+export type Message = { seq: number } & CoreMessage;
 
 /** One retained observation. A retraction is one too: `state: 'not-yet'`, `marker: true`, with its own sequence (INV-7). */
 export interface Slot {
@@ -295,6 +323,6 @@ export interface CoreState {
   standingsHeld: Map<string, Standing>;
   /** The Phases an Entry's Attempts are in, for an Entry whose age category changed. */
   entryPhases: Map<string, Set<string>>;
-  pendingRebaseline: unknown;
+  pendingRebaseline: RebaselineScope | undefined;
   counters: Counters;
 }
