@@ -3,6 +3,8 @@ import { CELL, FLIP, type Step } from './fixtures/row-cell-excerpts.js';
 import { slalomSlots } from '../../ingest/__tests__/helpers.js';
 import { connected, coreWith, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import { listingText, msg, plus } from './text.js';
+import { at, kit } from './kit.js';
+import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 // #204, review of PR #264 (c123-server-204-review.md: "Re-review at f67837f" objection CQ5 and the note on carry; N2; section 3 O8b).
 // Expected values come from the contract and from the raw rows named in each test, never from running the core.
@@ -159,5 +161,26 @@ describe('O8b: the same listed start under two Phase dates is the same start, no
       OPTIONS,
     );
     expect(run(c)).toBe(2);
+  });
+});
+
+describe('#334: a second run on course, its course bound and no cell stated, carries run 1\'s fields as provisional (DERIVATIONS section 11.2 "It begins at the Attempt\'s first on-course listing in run 2, staged or started")', () => {
+  // The vector provisional-pair-fields-while-run-2-on-course binds no course, where "provisional" also follows from the judging clause; with a course bound and
+  // no cell stated, only the carry makes the fields provisional, so this is the test that fails when the carry is removed.
+  it('the row states placement and pairTotal with no time: provisional false; the first listing, staged (at-start): both provisional true', () => {
+    const P = 'K1M_BR2_19';
+    const A = `${P}:9`;
+    const k = kit(A, P);
+    const c = k.core();
+    const el = (e: unknown): GivenElement => e as GivenElement;
+    c.applyUnit([el({ ingestSeq: 0, event: 'tcp-connected', observedAt: at(0) }), k.rewrite(at(0), null)]);
+    c.applyUnit([
+      el({ ingestSeq: 0, observedAt: at(0), phaseId: P, field: 'courseId', source: 'xml', kind: 'result-row', value: '1', confidence: 'authoritative' }),
+      el({ ingestSeq: 0, observedAt: at(0), courseId: '1', field: 'slots', source: 'xml', kind: 'result-row', value: slalomSlots(19), confidence: 'authoritative' }),
+    ]);
+    c.applyUnit([k.snap('tcp', at(1), { placement: { rank: 3, order: 3 }, pairTotal: 82.36, timeEmpty: true })]);
+    expect([prov(c, A, 'placement'), prov(c, A, 'pairTotal')]).toEqual([false, false]);
+    c.applyUnit(k.listing(at(10), null));
+    expect([prov(c, A, 'placement'), prov(c, A, 'pairTotal')]).toEqual([true, true]);
   });
 });
