@@ -298,9 +298,11 @@ describe('#208 row 5: jarni-ne-do from the stream start to 09:10 with the two ~1
   }, 2 * T)
 })
 
-/** Flickers of the outage replay that the no-outage replay of the same interval lacks: same interval, same field and the same value sequence hides one. */
+/** Flickers of the outage replay that the no-outage replay of the same interval lacks: same interval, same field and the same returning cycle hides one.
+ * The cycle runs from the earlier occurrence of the returning value to its return: what the field held before that is not part of the flicker
+ * (an outage swallows values that precede the cycle, and the baseline still shows the same return). */
 const outageOnly = (outage: string, baseline: string, iv: { from: number; to: number; label: string }[]): { interval: string; key: string; values: string[] }[] => {
-  const id = (x: { interval: string; key: string; values: string[] }): string => `${x.interval}|${x.key}|${x.values.join('>')}`
+  const id = (x: { interval: string; key: string; values: string[] }): string => `${x.interval}|${x.key}|${x.values.slice(x.values.lastIndexOf(x.values.at(-1)!, -2)).join('>')}`
   const seen = new Set(flicker(baseline, iv).map(id))
   return flicker(outage, iv).filter((x) => !seen.has(id(x)))
 }
@@ -355,6 +357,15 @@ describe('#208 row 7: outageOnly compares the value sequence, not only the field
 
   it('the same flicker in the baseline hides it', () => {
     expect(outageOnly(logOf(['A', 'B', 'A']), logOf(['A', 'B', 'A']), iv)).toEqual([])
+  })
+
+  it('the same returning cycle hides it although the baseline held one more value before the cycle', () => {
+    expect(outageOnly(logOf(['A', 'B', 'A']), logOf(['X', 'A', 'B', 'A']), iv)).toEqual([])
+  })
+
+  it('a different cycle is reported although both end in the same return', () => {
+    const found = outageOnly(logOf(['X', 'A', 'B', 'A']), logOf(['X', 'A', 'C', 'A']), iv)
+    expect(found).toHaveLength(1)
   })
 })
 
