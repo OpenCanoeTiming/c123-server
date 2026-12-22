@@ -8,9 +8,9 @@ import type { WritableSource } from '../sources/types.js';
 import { errorBody, type AttemptRoute, type RestReply } from './app.js';
 import { penaltyCorrectionCommand } from './writes-store.js';
 import { checkInput, checkKeyInput, flagInput, resolutionInput, ValidationError } from './validate.js';
-import type { GateCheck, GateFlag } from '@opencanoetiming/c123-contract';
+import type { ErrorEnvelope, GateCheck, GateFlag, WriteNotPossibleReason } from '@opencanoetiming/c123-contract';
 import { phaseOfAttempt } from './wire.js';
-import { isObj, type J } from '../utils/json.js';
+import { isObj } from '../utils/json.js';
 import type { OnsiteHandle } from './index.js';
 import { emit, enqueue, type OnsiteContext } from './context.js';
 import { keyOf, withStatus } from './event-state.js';
@@ -75,17 +75,14 @@ export async function doResolveFlag(
 }
 
 // ------------------------------------------------------------------------------------------------ REST: writes, checks, flags (§7.3, §7.4)
-const refuse = (status: number, code: string, message: string, details?: unknown): RestReply => ({
-  status,
-  body: errorBody(code, message, details),
-});
-const notPossible = (reason: string, message: string): RestReply =>
-  refuse(409, 'write-not-possible', message, { reason });
+const refuse = (status: number, error: ErrorEnvelope['error']): RestReply => ({ status, body: errorBody(error) });
+const notPossible = (reason: WriteNotPossibleReason, message: string): RestReply =>
+  refuse(409, { code: 'write-not-possible', message, details: { reason } });
 const invalid = (details: { field: string; issue: string }[]): RestReply =>
-  refuse(400, 'validation-failed', 'the request is not valid', details);
+  refuse(400, { code: 'validation-failed', message: 'the request is not valid', details });
 const notFound = (a: AttemptRoute): RestReply =>
-  refuse(404, 'attempt-not-found', `no Attempt ${a.bib} in Phase ${a.phaseId}`);
-const gone = (): RestReply => refuse(500, 'internal-error', 'the request could not be handled');
+  refuse(404, { code: 'attempt-not-found', message: `no Attempt ${a.bib} in Phase ${a.phaseId}` });
+const gone = (): RestReply => refuse(500, { code: 'internal-error', message: 'the request could not be handled' });
 const known = <T>(v: unknown): T | undefined => (isObj(v) && v['state'] === 'known' ? (v['value'] as T) : undefined);
 
 export interface RestHandlers {
@@ -138,9 +135,11 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (e instanceof ValidationError) return invalid(e.details);
-      if (code === 'flag-not-found') return refuse(404, 'flag-not-found', (e as Error).message);
-      if (code === 'attempt-not-found') return refuse(404, 'attempt-not-found', (e as Error).message);
-      if (code === 'event-not-found') return refuse(404, 'attempt-not-found', 'no event is configured');
+      if (code === 'flag-not-found') return refuse(404, { code: 'flag-not-found', message: (e as Error).message });
+      if (code === 'attempt-not-found')
+        return refuse(404, { code: 'attempt-not-found', message: (e as Error).message });
+      if (code === 'event-not-found')
+        return refuse(404, { code: 'attempt-not-found', message: 'no event is configured' });
       throw e;
     }
   };
@@ -213,17 +212,17 @@ export function createRest(cx: OnsiteContext): RestHandlers {
       ],
       { key: key as string, writeId },
     );
-    return { status: 202, body: cx.ev.wstore.get(writeId) as J, location: `/api/writes/${writeId}` };
+    return { status: 202, write: cx.ev.wstore.get(writeId), location: `/api/writes/${writeId}` };
   }
   const inflight = new Map<string, Promise<RestReply>>();
   function penalty(r: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply> {
     if (key === undefined) return guard(() => penaltyTask(r, undefined, body));
     const bound = cx.ev.wstore?.byWriteKey(key);
-    if (bound !== undefined) return Promise.resolve({ status: 200, body: bound });
+    if (bound !== undefined) return Promise.resolve({ status: 200, write: bound });
     const first = inflight.get(key);
     if (first !== undefined)
       return first.then((rep) =>
-        rep.status === 202 ? { status: 200, ...(rep.body !== undefined ? { body: rep.body } : {}) } : rep,
+        rep.status === 202 ? { status: 200, ...(rep.write !== undefined ? { write: rep.write } : {}) } : rep,
       );
     const p = guard(() => penaltyTask(r, key, body)).finally(() => {
       inflight.delete(key);
@@ -273,7 +272,7 @@ export function createRest(cx: OnsiteContext): RestHandlers {
     guard(async () => {
       const bound = key === undefined ? undefined : cx.ev.wstore?.flagByKey(key);
       const have = bound === undefined ? undefined : cx.ev.store?.list().flags.find((f) => f.flagId === bound);
-      if (have !== undefined) return { status: 200, body: have as unknown as J };
+      if (have !== undefined) return { status: 200, body: have };
       const aid = attemptOf(r);
       if (aid === undefined || cx.ev.wstore === undefined) return notFound(r);
       const issues: { field: string; issue: string }[] = [];

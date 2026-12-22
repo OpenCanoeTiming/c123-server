@@ -44,6 +44,11 @@ export function onsiteEntry(entry: Partial<EntryView>): Partial<OnsiteEntry> {
   const { members, ...rest } = entry;
   return members === undefined ? rest : { ...entry, members: onsiteMembers(members) };
 }
+/** A whole Entry of a Class, as its entries read serves it: `onsiteEntry` of a view that names its Class. */
+export const onsiteEntryOf = (entry: EntryView & { classId: string }): OnsiteEntry => ({
+  ...entry,
+  members: onsiteMembers(entry.members),
+});
 
 /** A Class or Course with the `eventId` the process gives it (§2.3, §2.12). */
 export const classWhole = <V extends Pick<ClassView, 'classId'>>(cls: V, eventId: string): V & { eventId: string } => ({
