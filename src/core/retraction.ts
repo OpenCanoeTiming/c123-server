@@ -10,7 +10,17 @@ import { fmtFor, isInstant, isXmlOnly, namingSecondRuns, siblingAttempt } from '
 import { refuse } from './counters.js';
 import { timeOf, markOf } from './generations.js';
 import { displaceOperator } from './writes.js';
-import type { AttemptState, Contradicted, CoreState, Element, ResourceState, Row, Slot, Source } from './types.js';
+import type {
+  AttemptState,
+  Contradicted,
+  CoreState,
+  ResourceState,
+  Row,
+  ScheduleStatement,
+  Slot,
+  Source,
+  Stamp,
+} from './types.js';
 
 export const FIRST_RUN_FIELDS = ['outcome', 'gates', 'faults', 'placement', 'underReview', 'qualified'] as const;
 export const PAIR_FIELDS = ['pairTotal', 'countingRun'] as const;
@@ -26,7 +36,7 @@ export function hasResult(a: AttemptState, fields: readonly string[]): boolean {
   return fields.some((f) => isResultSlot(present(a.slots.get(f))));
 }
 
-const marker = (s: CoreState, el: Element, source: Source, seq: number, value: unknown): Slot => ({
+const marker = (s: CoreState, el: Stamp, source: Source, seq: number, value: unknown): Slot => ({
   ...slotOf(s, el, source, 'row', value, seq),
   marker: true,
 });
@@ -41,7 +51,7 @@ const statusRetractable = (a: AttemptState): boolean => {
   return shown !== undefined && shown.kind === 'row' && (isMark(shown.value) || shown.value === 'finished');
 };
 
-function retractStatus(s: CoreState, a: AttemptState, source: Source, el: Element, seq: number): boolean {
+function retractStatus(s: CoreState, a: AttemptState, source: Source, el: Stamp, seq: number): boolean {
   const fs = a.slots.get('status');
   if (fs === undefined || !statusRetractable(a)) return false;
   const m = marker(s, el, source, seq, 'not-started');
@@ -79,7 +89,7 @@ export function retract(
   s: CoreState,
   a: AttemptState,
   source: Source,
-  el: Element,
+  el: Stamp,
   fields: readonly string[],
   seq: number,
 ): boolean {
@@ -125,7 +135,7 @@ export function absentRow(
   s: CoreState,
   a: AttemptState,
   source: Source,
-  el: Element,
+  el: Stamp,
   fields: readonly string[],
   seq: number,
 ): void {
@@ -147,7 +157,7 @@ function admitted(s: CoreState, a: AttemptState): boolean {
  * leaves every read and the Standings of its Phase, and the flush sends its one `attempt.deleted`. The Entry stays; a returning row
  * creates a new Attempt, none of this one's result state carried (§10 item 38 (h), (i)).
  */
-function remove(s: CoreState, a: AttemptState, el: Element): void {
+function remove(s: CoreState, a: AttemptState, el: Stamp): void {
   for (const w of s.writes) {
     if (w.attempt !== a || w.status !== 'pending') continue;
     w.status = 'mismatched';
@@ -173,8 +183,8 @@ function remove(s: CoreState, a: AttemptState, el: Element): void {
  * The schedule statement (§0.3, §4.12, §10 item 54): held until the end of the read, which decides it (item 54 (m)). A statement naming a
  * race re-arms `xml-schedule-emptied` (item 54 (k)). TCP states no schedule.
  */
-export function applySchedule(s: CoreState, el: Element): void {
-  const st = el['schedule'] as { source?: unknown; phaseIds: string[] };
+export function applySchedule(s: CoreState, el: ScheduleStatement): void {
+  const st = el.schedule;
   if (st.source !== 'xml') return;
   s.statement = { named: new Set(st.phaseIds), observedAt: el.observedAt };
   if (st.phaseIds.length > 0) s.scheduleArmed = true;
@@ -316,7 +326,7 @@ const CONTRADICTED_FIELDS = ['outcome', 'placement', 'pairTotal', 'countingRun']
  * results-table observation: a row's `duration` in `outcome`, from either source and whatever `status` shows; a mark is no finish.
  * Returns false when no such finish is presented.
  */
-export function contradict(s: CoreState, a: AttemptState, el: Element, seq: number): boolean {
+export function contradict(s: CoreState, a: AttemptState, el: Stamp, seq: number): boolean {
   const shown = presentStatus(a.slots.get('status'));
   const outcome = present(a.slots.get('outcome'));
   if (isNoResultMark(shown?.value) || outcome?.kind !== 'row') return false;

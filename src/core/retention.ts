@@ -3,7 +3,7 @@
  * here too, with their content age; which of them is presented is `precedence.ts`'s question, never this module's.
  */
 import { present } from './precedence.js';
-import type { AttemptState, CoreState, Element, FieldSlots, Slot, Source } from './types.js';
+import type { AttemptState, CoreState, FieldSlots, Slot, Source, Stamp } from './types.js';
 
 export const tick = (s: CoreState): number => ++s.counter;
 
@@ -22,7 +22,7 @@ export function fieldSlots(map: Map<string, FieldSlots>, field: string): FieldSl
 /** A value's identity: envelope states carried on a row (`{state:'unavailable',reason}`) are states, `null` is `not-yet`. */
 export function slotOf(
   s: CoreState,
-  el: Element,
+  el: Stamp,
   source: Source | 'operator-write',
   kind: Slot['kind'],
   value: unknown,

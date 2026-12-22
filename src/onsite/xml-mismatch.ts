@@ -28,15 +28,14 @@ export interface XmlMismatch {
 
 /** A TCP Schedule's races are the Phase fragments it emits (`format` is stated for every race of it, and by nothing else on that source). */
 function tcpRaces(elements: readonly IngestElement[]): string[] | undefined {
-  const ids = elements
-    .filter((e) => e['source'] === 'tcp' && e['kind'] === 'fragment' && e['field'] === 'format')
-    .map((e) => e['phaseId'] as string);
+  const ids = elements.flatMap((e) =>
+    'field' in e && e.source === 'tcp' && e.kind === 'fragment' && e.field === 'format' ? [e.phaseId as string] : [],
+  );
   return ids.length === 0 ? undefined : ids;
 }
 function xmlRaces(elements: readonly IngestElement[]): string[] | undefined {
   for (const e of elements) {
-    const s = e['schedule'] as { source?: string; phaseIds?: string[] } | undefined;
-    if (s !== undefined && s.source === 'xml' && Array.isArray(s.phaseIds) && s.phaseIds.length > 0) return s.phaseIds;
+    if ('schedule' in e && e.schedule.source === 'xml' && e.schedule.phaseIds.length > 0) return e.schedule.phaseIds;
   }
   return undefined;
 }

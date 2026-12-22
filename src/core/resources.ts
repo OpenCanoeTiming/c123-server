@@ -9,7 +9,15 @@ import { envelope } from './presentation.js';
 import { fieldSlots, retain, slotOf } from './retention.js';
 import { refuse } from './counters.js';
 import { inRelayedOrder } from './standing.js';
-import type { ClassificationRow, CoreState, Element, ResourceState, Source } from './types.js';
+import type {
+  ClassificationRow,
+  CoreState,
+  CourseRefresh,
+  Observation,
+  ResourceState,
+  Source,
+  Stamp,
+} from './types.js';
 
 /** Fields that are not `Observed` on the wire (§2.3, §2.4). */
 const PLAIN: ReadonlySet<string> = new Set([
@@ -51,19 +59,19 @@ function observeFormat(r: ResourceState, value: unknown, source: Source): boolea
 export function observeResource(
   s: CoreState,
   r: ResourceState,
-  el: Element,
+  el: Observation,
   field: string,
   source: Source,
   seq: number,
 ): boolean {
-  if (field === 'format') return observeFormat(r, el['value'], source);
+  if (field === 'format') return observeFormat(r, el.value, source);
   if ((FROM_FORMAT as readonly string[]).includes(field) && r.formatSource !== undefined) return false; // decided by the stated format
   if (PLAIN.has(field)) {
     if (field === 'date') {
       if (r.dateFixed === true) return false;
       r.dateFixed = true;
     }
-    const value = el['value'];
+    const value = el.value;
     const cur = r.plain.get(field) as { siblingPhaseId?: unknown } | undefined;
     if (
       field === 'pair' &&
@@ -76,9 +84,7 @@ export function observeResource(
     return true;
   }
   const stated =
-    el['state'] === 'unavailable' || el['state'] === 'not-yet'
-      ? { state: el['state'], reason: el['reason'] }
-      : el['value'];
+    el.state === 'unavailable' || el.state === 'not-yet' ? { state: el.state, reason: el.reason } : el.value;
   const slot = slotOf(
     s,
     el,
@@ -86,7 +92,7 @@ export function observeResource(
     'row',
     stated,
     seq,
-    el['confidence'] === 'inferred' ? { confidence: 'inferred' } : {},
+    el.confidence === 'inferred' ? { confidence: 'inferred' } : {},
   );
   const fs = fieldSlots(r.fields, field);
   const shown = present(fs);
@@ -97,13 +103,8 @@ export function observeResource(
  * §2.3: a `RaceConfig` names no course. Every Course whose layout, with the `S` markers TCP strips removed, equals its gate string
  * takes its `captions`, and nothing else; a string matching none refreshes nothing. A fabricated one decides nothing (§4.6).
  */
-export function refreshCourses(s: CoreState, el: Element, seq: number): void {
-  const { gateString, captions, splitsArmed, fabricated } = el['courseRefresh'] as {
-    gateString: string;
-    captions: string[];
-    splitsArmed: boolean | null;
-    fabricated: boolean;
-  };
+export function refreshCourses(s: CoreState, el: CourseRefresh, seq: number): void {
+  const { gateString, captions, splitsArmed, fabricated } = el.courseRefresh;
   if (fabricated) return;
   if (splitsArmed !== null) s.splitsArmed = splitsArmed;
   for (const course of s.courses.values()) {
@@ -167,7 +168,7 @@ export function applyClassification(
   s: CoreState,
   phaseId: string,
   source: Source,
-  el: Element,
+  el: Stamp,
   rows: ClassificationRow[],
 ): void {
   if (rows.length === 0) return;

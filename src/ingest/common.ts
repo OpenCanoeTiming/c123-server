@@ -1,6 +1,15 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { ClassificationRow, Faults, Gate, ResultMark, Stage } from '@opencanoetiming/c123-contract';
-import type { CourseSlot, IngestContext, IngestElement } from './types.js';
+import type {
+  Address,
+  CourseSlot,
+  DiagnosticElement,
+  IngestContext,
+  IngestElement,
+  ObservationKind,
+  Observed,
+  UnstampedElement,
+} from './types.js';
 
 // ---------------------------------------------------------------- reading the document
 
@@ -410,32 +419,35 @@ export function parseLayout(layout: string, captions?: string[]): Layout {
 
 // ---------------------------------------------------------------- output builder
 
-type Key = Record<string, string>;
+type Key = Pick<Address, 'attemptId' | 'entryId' | 'classId' | 'phaseId' | 'courseId'>;
+/** What a parser states: never an operator's write. */
+type Parsed = Exclude<UnstampedElement, { source: 'operator-write' }>;
+type Extra = Pick<Observed, 'eventTime' | 'listedStart' | 'judgingComplete' | 'runClosed' | 'scope'>;
 /** Collects the elements of one unit; `finish` stamps them. */
 export class Unit {
-  private readonly els: Record<string, unknown>[] = [];
+  private readonly els: UnstampedElement[] = [];
   constructor(
     readonly source: 'tcp' | 'xml',
     readonly observedAt: string,
   ) {}
 
   obs(
-    kind: string,
+    kind: ObservationKind,
     field: string,
     key: Key,
     value: unknown,
     confidence: 'authoritative' | 'inferred' = 'authoritative',
-    extra: Record<string, unknown> = {},
+    extra: Extra = {},
   ): void {
     this.els.push({ field, ...key, source: this.source, kind, value, confidence, ...extra });
   }
-  unavailable(kind: string, field: string, key: Key, reason: 'not-applicable' | 'not-configured'): void {
+  unavailable(kind: ObservationKind, field: string, key: Key, reason: 'not-applicable' | 'not-configured'): void {
     this.els.push({ field, ...key, source: this.source, kind, state: 'unavailable', reason });
   }
-  notYet(kind: string, field: string, key: Key): void {
+  notYet(kind: ObservationKind, field: string, key: Key): void {
     this.els.push({ field, ...key, source: this.source, kind, state: 'not-yet' });
   }
-  diagnostic(d: Record<string, unknown>): void {
+  diagnostic(d: DiagnosticElement['diagnostic']): void {
     this.els.push({ diagnostic: d, source: this.source });
   }
   /**
@@ -446,7 +458,7 @@ export class Unit {
   eventFact(field: string, value: unknown): void {
     this.els.push({ eventFact: { field, value, source: this.source }, source: this.source });
   }
-  add(e: Record<string, unknown>): void {
+  add(e: Parsed): void {
     this.els.push({ ...e, source: this.source });
   }
   finish(): IngestElement[] {
