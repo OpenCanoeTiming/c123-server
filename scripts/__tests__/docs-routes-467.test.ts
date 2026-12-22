@@ -1,5 +1,5 @@
 /**
- * #467: the four operator-facing documents describe the new line. A route a document names must be registered by the on-site process
+ * #467: the operator-facing documents (and the runbook, in both languages) describe the new line. A route a document names must be registered by the on-site process
  * (asked of the running app: an unregistered route gets Express's own "Cannot METHOD /path" page, a registered one answers in JSON),
  * and no document names a deleted path (#466): a `src/`, `scripts/`, `docs/`, `installer/` path that does not exist, or a deleted module.
  */
@@ -13,7 +13,7 @@ import { boot, disposeAll } from '../../src/onsite/__tests__/onsite-harness.js'
 afterEach(disposeAll)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const DOCS = ['README.md', 'docs/DEPLOYMENT.md', 'docs/REST-API.md', 'docs/CLIENT-CONFIG.md']
+const DOCS = ['README.md', 'docs/DEPLOYMENT.md', 'docs/REST-API.md', 'docs/CLIENT-CONFIG.md', 'docs/RUNBOOK.md', 'docs/RUNBOOK.cs.md']
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 const LATER: string[] = []
 const DELETED = /\b(FileWatcher|XmlFileSource|ws-capture2?|UnifiedServer|AdminServer|LiveClient|ChecksStore|AppSettings)\b/
