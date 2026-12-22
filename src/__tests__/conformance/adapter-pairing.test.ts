@@ -28,7 +28,7 @@ describe('the adapter states classId, format and pair for an undescribed Phase (
     expect(pairOf(p, id)).toEqual(pair);
   });
 
-  it('item 48: the adapter states a first run\'s pair with siblingPhaseId null and builds no pointer; the sibling the core presents is the second run that names it, in either arrival order', () => {
+  it('DERIVATIONS §10 item 48: the adapter states a first run\'s pair with siblingPhaseId null and builds no pointer; the sibling the core presents is the second run that names it, in either arrival order', () => {
     const alone = port('K1M_BR1_19:9');
     alone.applyUnit(named('K1M_BR1_19'));
     expect(pairOf(alone, 'K1M_BR1_19')).toEqual({ role: 'first', siblingPhaseId: null, combination: 'best' });

@@ -3,7 +3,7 @@ import { parseTcp } from '../index.js';
 import { ctx, allObs, diagnostics } from './helpers.js';
 import { listingText } from '../../core/__tests__/text.js';
 
-// DERIVATIONS §4.3 `running` bullet 1: "at a listing that shows `at-start` ... whatever `Time` that listing carries"; §10 item 43 (b)). The listing is constructed in the recorded shape (core/__tests__/text.ts). Every test builds its own text; no real clock.
+// DERIVATIONS §4.3 `running` bullet 1: "at a listing that shows `at-start` ... whatever `Time` that listing carries"; §10 item 43 (b). The listing is constructed in the recorded shape (core/__tests__/text.ts). Every test builds its own text; no real clock.
 const outcomes = (text: string, race: string): any[] => allObs(parseTcp(text, ctx({ phaseDates: { ...ctx().phaseDates, [race]: '2026-09-19' } })), 'outcome');
 
 describe('the parser states no running outcome from a listing that shows at-start', () => {
