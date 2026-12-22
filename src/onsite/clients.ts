@@ -351,7 +351,14 @@ export async function openClients(opts: {
       body.displayRows = rows;
     }
     if (body.raceFilter !== undefined && !Array.isArray(body.raceFilter)) return bad('raceFilter must be an array');
-    for (const f of ['showOnCourse', 'showResults', 'scrollToFinished', 'showClub', 'showNation', 'browseAfterHighlight'] as const) {
+    for (const f of [
+      'showOnCourse',
+      'showResults',
+      'scrollToFinished',
+      'showClub',
+      'showNation',
+      'browseAfterHighlight',
+    ] as const) {
       if (body[f] !== undefined && typeof body[f] !== 'boolean') return bad(`${f} must be a boolean`);
     }
     if (body.clientId !== undefined) {
