@@ -30,11 +30,14 @@ const ALLOWED: Record<string, { uses: number; reason: string }> = {
   'onsite/xml-source.ts': { uses: 1, reason: 'the admin page XML path info, outside the contract' },
   'onsite/step-log.ts': { uses: 3, reason: 'the step log digests any JSON value by sorted keys' },
   'supervisor/tray.ts': { uses: 2, reason: 'a parsed HTTP body of the on-site process before it is read' },
-  // REST answers of the writes, the error envelope and the admin bodies (#559 follow-up), and the bridge's push bodies
-  'onsite/app.ts': { uses: 1, reason: 'REST: write answers, the error envelope and the admin bodies (follow-up of #559)' },
-  'onsite/rest.ts': { uses: 1, reason: 'REST: the write and flag answers (follow-up of #559)' },
-  'onsite/http.ts': { uses: 1, reason: 'REST: the admin live setting body (follow-up of #559)' },
-  'onsite/index.ts': { uses: 1, reason: "the handle's check and flag answers and the admin live setting (follow-up of #559)" },
+  // the write answers (a WriteRequest as the writes file holds it, checked there for its writeId only) and the admin bodies, outside the
+  // contract; and the bridge's push bodies
+  'onsite/app.ts': {
+    uses: 1,
+    reason: 'REST: the write answers as the writes file holds them, and the admin bodies (outside the contract)',
+  },
+  'onsite/http.ts': { uses: 1, reason: 'REST: the admin live setting body (outside the contract)' },
+  'onsite/index.ts': { uses: 1, reason: 'the admin live setting (outside the contract)' },
   'bridge/delivery.ts': { uses: 1, reason: "the live push bodies merged by key, and the cold start's synthesised messages" },
 };
 

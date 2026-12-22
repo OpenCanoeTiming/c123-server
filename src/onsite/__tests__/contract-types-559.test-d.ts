@@ -4,12 +4,24 @@
  * through tsc by vitest's typecheck mode (vitest.config.ts).
  */
 import { expectTypeOf, test } from 'vitest';
-import type { Attempt, Course, Standing, WsMessage, WsPayload } from '@opencanoetiming/c123-contract';
+import type {
+  Attempt,
+  Course,
+  ErrorEnvelope,
+  GateCheck,
+  GateFlag,
+  OnsiteEntry,
+  Standing,
+  WsMessage,
+  WsPayload,
+} from '@opencanoetiming/c123-contract';
 import type { MergeCore } from '../../core/index.js';
 import type { Message } from '../../core/types.js';
 import type { viewAttempt } from '../../core/presentation.js';
+import type { errorBody, RestReply } from '../app.js';
 import type { emit, UnitListener } from '../context.js';
-import type { toWire } from '../wire.js';
+import type { OnsiteHandle } from '../index.js';
+import type { onsiteEntryOf, toWire } from '../wire.js';
 
 test('#559 the core presents the contract Attempt and its messages are the contract payloads', () => {
   expectTypeOf<ReturnType<typeof viewAttempt>>().toEqualTypeOf<Attempt>();
@@ -40,4 +52,27 @@ test('#559 a misspelt field, an Attempt without its status and a phase.updated c
   // @ts-expect-error a payload pushed to the clients with a misspelt field
   const pushed: Parameters<typeof emit>[1][number] = { type: 'flag.updated', falg: {} };
   expectTypeOf([misspelt, noStatus, phaseAsAttempt, pushed]).not.toBeNever();
+});
+
+test('the REST answers of the checks and flags and the error envelope are the contract types', () => {
+  expectTypeOf<ReturnType<typeof errorBody>>().toEqualTypeOf<ErrorEnvelope>();
+  expectTypeOf<RestReply['body']>().toEqualTypeOf<ErrorEnvelope | GateCheck | GateFlag | undefined>();
+  // the handle's operations answer undefined once the process has stopped
+  expectTypeOf<Awaited<ReturnType<OnsiteHandle['checks']['putCheck']>>>().toEqualTypeOf<GateCheck | undefined>();
+  expectTypeOf<Awaited<ReturnType<OnsiteHandle['checks']['createFlag']>>>().toEqualTypeOf<GateFlag | undefined>();
+  expectTypeOf<Awaited<ReturnType<OnsiteHandle['checks']['resolveFlag']>>>().toEqualTypeOf<GateFlag | undefined>();
+});
+
+test("a Class's entries are served as the contract OnsiteEntry", () => {
+  expectTypeOf<ReturnType<typeof onsiteEntryOf>>().toEqualTypeOf<OnsiteEntry>();
+});
+
+test('an error code the contract does not name, a refusal without its details and a misspelt flag answer do not compile', () => {
+  // @ts-expect-error an error code the contract does not name
+  const unnamed: Parameters<typeof errorBody>[0] = { code: 'teapot', message: 'no' };
+  // @ts-expect-error a validation refusal without the fields it refuses
+  const noDetails: Parameters<typeof errorBody>[0] = { code: 'validation-failed', message: 'the request is not valid' };
+  // @ts-expect-error a flag answer with a misspelt field
+  const misspelt: RestReply['body'] = { flagId: 'f', attemptId: 'K1M_BR1_19:7', run: 1, gate: 3, createdAt: 't', coment: '' };
+  expectTypeOf([unnamed, noDetails, misspelt]).not.toBeNever();
 });
