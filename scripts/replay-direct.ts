@@ -179,7 +179,7 @@ for (const chunk of files) {
   let base = chunk.start;
   let lineNo = 0;
   // The excerpt tool writes an `_event` after the data records of its own timestamp, while the contract places it before them
-  // (CONTRACTS §4: an event is a unit of its own, ahead of a record of the same instant). Data records are therefore held until
+  // (this header: stated and recorded events come before a record of the same instant). Data records are therefore held until
   // the timestamp changes, and an event of that timestamp is handled first.
   let held: Data[] = [];
   const deliver = (r: Data): void => {
