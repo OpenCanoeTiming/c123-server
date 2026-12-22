@@ -31,6 +31,8 @@ interface Record_ extends J {
   showOnCourse?: boolean;
   showResults?: boolean;
   scrollToFinished?: boolean;
+  showClub?: boolean;
+  showNation?: boolean;
   browseAfterHighlight?: boolean;
   label?: string;
   lastSeen?: string;
@@ -46,6 +48,8 @@ const PUSHED = [
   'showOnCourse',
   'showResults',
   'scrollToFinished',
+  'showClub',
+  'showNation',
   'browseAfterHighlight',
   'label',
   'clientId',
@@ -235,6 +239,8 @@ export async function openClients(opts: {
               showOnCourse: rec.showOnCourse,
               showResults: rec.showResults,
               scrollToFinished: rec.scrollToFinished,
+              showClub: rec.showClub,
+              showNation: rec.showNation,
               browseAfterHighlight: rec.browseAfterHighlight,
               clientId: rec.clientId,
               assets: rec.assets,
@@ -345,7 +351,14 @@ export async function openClients(opts: {
       body.displayRows = rows;
     }
     if (body.raceFilter !== undefined && !Array.isArray(body.raceFilter)) return bad('raceFilter must be an array');
-    for (const f of ['showOnCourse', 'showResults', 'scrollToFinished', 'browseAfterHighlight'] as const) {
+    for (const f of [
+      'showOnCourse',
+      'showResults',
+      'scrollToFinished',
+      'showClub',
+      'showNation',
+      'browseAfterHighlight',
+    ] as const) {
       if (body[f] !== undefined && typeof body[f] !== 'boolean') return bad(`${f} must be a boolean`);
     }
     if (body.clientId !== undefined) {

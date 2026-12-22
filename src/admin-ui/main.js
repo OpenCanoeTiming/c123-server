@@ -379,6 +379,8 @@ export function clientConfigRequest(key, form, assetChanges) {
   if (form.clientId.trim()) config.clientId = form.clientId.trim();
   config.scrollToFinished = form.scrollToFinished;
   config.browseAfterHighlight = form.browseAfterHighlight;
+  config.showClub = form.showClub;
+  config.showNation = form.showNation;
   // Only the changed keys; a new image is its data URI, Clear and Use default are null (the server keeps no per-client null, #454).
   const changed = Object.entries(assetChanges || {});
   if (changed.length > 0) config.assets = Object.fromEntries(changed.map(([k, c]) => [k, c.dataUri ? c.dataUri : null]));
@@ -802,6 +804,8 @@ function startPage() {
     $('modalCustomTitle').value = cfg.customTitle || '';
     $('modalScrollToFinished').checked = cfg.scrollToFinished !== false;
     $('modalBrowseAfterHighlight').checked = cfg.browseAfterHighlight === true;
+    $('modalShowClub').checked = cfg.showClub === true;
+    $('modalShowNation').checked = cfg.showNation === true;
     clientError('');
     assetChanges = {};
     for (const k of ASSET_KEYS) showClientAsset(k, cfg.assets && cfg.assets[k]);
@@ -812,7 +816,8 @@ function startPage() {
   $('modalSave').addEventListener('click', async () => {
     const label = $('modalLabel').value.trim();
     const form = { type: $('modalType').value, displayRows: $('modalDisplayRows').value, customTitle: $('modalCustomTitle').value, clientId: $('modalClientId').value,
-      scrollToFinished: $('modalScrollToFinished').checked, browseAfterHighlight: $('modalBrowseAfterHighlight').checked };
+      scrollToFinished: $('modalScrollToFinished').checked, browseAfterHighlight: $('modalBrowseAfterHighlight').checked,
+      showClub: $('modalShowClub').checked, showNation: $('modalShowNation').checked };
     try {
       const current = clients.find((c) => (c.configKey || c.ip) === editing);
       if (label && label !== ((current && current.label) || '')) {
