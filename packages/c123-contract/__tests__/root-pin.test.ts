@@ -1,4 +1,4 @@
-// Issue #230. The root's dependency on the contract workspace must not name a version that goes stale.
+// The root's dependency on the contract workspace must not name a version that goes stale.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -10,7 +10,7 @@ const json = (f: string) => JSON.parse(readFileSync(join(ROOT, f), 'utf8')) as R
 /** The root pins either `*` (every version satisfies) or an exact version; nothing else is used here. */
 const satisfies = (spec: string, version: string) => spec === '*' || spec === version
 
-describe('root dependency on the contract workspace (#230)', () => {
+describe('root dependency on the contract workspace', () => {
   const root = json('package.json')
   const spec: string | undefined = root.dependencies?.[NAME] ?? root.devDependencies?.[NAME]
   const version: string = json('packages/c123-contract/package.json').version

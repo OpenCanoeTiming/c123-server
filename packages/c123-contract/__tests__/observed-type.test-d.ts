@@ -1,4 +1,4 @@
-// Row 13, type half. CONTRACTS §1.2, §2.11. The runtime half is schemas.test.ts.
+// Type half. CONTRACTS §1.2, §2.11. The runtime half is schemas.test.ts.
 import { expectTypeOf, test } from 'vitest'
 import type { Observed, SourceTag, UnavailableReason } from '../index.js'
 import { typedSamples } from './observed-samples.js'

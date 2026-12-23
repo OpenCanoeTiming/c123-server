@@ -1,10 +1,10 @@
-# Smoke test of the Windows installer (#465), run by the build-installer job of release.yml
+# Smoke test of the Windows installer, run by the build-installer job of release.yml
 # right after the installer is compiled. Six steps; the first failure fails the job.
 #
 #   1. install silently into a temporary directory
 #   2. start it the way the Start Menu shortcut does (wscript.exe launcher.vbs), tray enabled
 #   3. the routes answer within 60 s; onsite.log exists in the data dir; the installer file name, the name and version Windows
-#      registered and the /api/discover version agree (#550, scripts/installer-version.mjs); with C123_BUILD_CHANNEL set, the
+#      registered and the /api/discover version agree (scripts/installer-version.mjs); with C123_BUILD_CHANNEL set, the
 #      file is a build of that channel
 #   4. end the child process: the routes answer again within 30 s, with the same eventId
 #   5. run the installer again over the running server: it finishes, no process of the old run

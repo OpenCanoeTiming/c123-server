@@ -1,5 +1,5 @@
 /**
- * Parse-only sweep (#201, row 22): feeds every `tcp` and XML record of every recording through the ingest parsers and
+ * Parse-only sweep: feeds every `tcp` and XML record of every recording through the ingest parsers and
  * prints stable, sorted counts. Streams the JSONL, never loads a file whole.
  *
  *   npm run sweep:parse -- <recordings .cache dir>

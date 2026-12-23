@@ -1,5 +1,5 @@
 /**
- * Data gate (#208): outage and reconnect. `scripts/replay-direct.ts` over a synthetic outage recording (fixture A) and a real
+ * Data gate: outage and reconnect. `scripts/replay-direct.ts` over a synthetic outage recording (fixture A) and a real
  * recording with two stated outages (B), read by the gate-2 checker (protocol-docs `tools/gate2/check.js`). Black box: child
  * processes; the step log is the only evidence.
  *
@@ -8,13 +8,13 @@
  *
  * Fixture A: `scripts/__tests__/fixtures/outage/outage-nkz19so-0930/` (manifest.json + gzipped chunk, built by `fixtures/outage/build.mjs`
  * from the synthetic recording 2026-11-09-outage-nkz19so-0930; every instant rebased by one constant offset stated in the manifest).
- * A is a short cut (#399) around the two recorded reconnects: `manifest.fixture.cut` states the window and why it starts where it does.
- * The chunk holds the recorder's own `_event` records, so A needs no `--events` (row 1 of #208 makes replay-direct read them).
+ * A is a short cut around the two recorded reconnects: `manifest.fixture.cut` states the window and why it starts where it does.
+ * The chunk holds the recorder's own `_event` records, so A needs no `--events` (replay-direct reads them from the chunk).
  * Fixture B: jarni-ne-do 08:55-09:10 (real recording, skipped when absent) with `fixtures/outage/jarni-ne-do-events.json`, the two
  * ~168 s TCP gaps stated at the instants of the raw gap (last record before + 1 ms; first record after).
- * Baseline for rows 6 and 7: nkz-19so from the start to the end of A's cut window, no outage (skipped when absent). The checker is skipped when absent.
+ * Baseline for the re-hydration and flicker tests: nkz-19so from the start to the end of A's cut window, no outage (skipped when absent). The checker is skipped when absent.
  *
- * Test names cite the rule: `property 8`, `INV-2 rule 2`, `CONTRACTS §4`, `#208 row N` (the issue's test plan).
+ * Test names cite the rule: `property 8`, `INV-2 rule 2`, `CONTRACTS §4`.
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -138,7 +138,7 @@ function flatten(v: unknown, prefix: string, out: Map<string, string>): void {
 }
 
 /**
- * Flicker (#208 row 7): in each interval, a presented field of an Attempt or a Standing that returns to a value it held earlier in
+ * Flicker: in each interval, a presented field of an Attempt or a Standing that returns to a value it held earlier in
  * the interval (A, B, A), or is cleared and restored. The value held when the interval starts counts as the first value.
  */
 function flicker(file: string, list: { from: number; to: number; label: string }[]): { interval: string; key: string; values: string[] }[] {
@@ -179,7 +179,7 @@ function flicker(file: string, list: { from: number; to: number; label: string }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('#208 row 2: fixture A stated', () => {
+describe('fixture A stated', () => {
   it('fixture A: manifest states source, window, cuts, offset', () => {
     const m = manifestA()
     const fx = m.fixture
@@ -191,7 +191,7 @@ describe('#208 row 2: fixture A stated', () => {
     expect(String(fx['source']['originalRecording'])).toBe('2026-09-19-2026-nkz-19so')
     expect(fx['source']['window']['from']).toMatch(/^2026-09-19T09:30:00/)
     expect(Date.parse(fx['source']['window']['to'])).toBeGreaterThan(Date.parse('2026-09-19T09:50:00Z')) // the recording the cut was taken from
-    // the cut (#399): opens before the first TCP cut (state first), ends after the second reconnect, and says why
+    // the cut: opens before the first TCP cut (state first), ends after the second reconnect, and says why
     expect(Date.parse(fx['cut']['from'])).toBeLessThan(Date.parse('2026-09-19T09:35:00Z'))
     expect(Date.parse(fx['cut']['from'])).toBeGreaterThan(Date.parse('2026-09-19T09:33:00Z'))
     expect(Date.parse(fx['cut']['to'])).toBeGreaterThan(Date.parse('2026-09-19T09:46:00Z'))
@@ -229,7 +229,7 @@ describe('#208 row 2: fixture A stated', () => {
   })
 })
 
-describe('#208 rows 3-4: fixture A (recorded outages 09:35:00 for 170 s and 09:45:00 for 15 s)', () => {
+describe('fixture A (recorded outages 09:35:00 for 170 s and 09:45:00 for 15 s)', () => {
   it('fixture A: two replays are byte-identical (CONTRACTS §4 determinism)', () => {
     const one = replay(A) // shared with the interval guard below
     const two = path.join(tmp(), 'two.jsonl')
@@ -258,8 +258,8 @@ describe('#208 rows 3-4: fixture A (recorded outages 09:35:00 for 170 s and 09:4
   })
 })
 
-describe('#208 row 5: jarni-ne-do from the stream start to 09:10 with the two ~168 s TCP gaps stated, judged on 08:55-09:10', () => {
-  // A cold-start --from cut would be checked against raw records the core never saw (TEST-ARCHITECTURE §3.2, round 24): replay from the
+describe('jarni-ne-do from the stream start to 09:10 with the two ~168 s TCP gaps stated, judged on 08:55-09:10', () => {
+  // A cold-start --from cut would be checked against raw records the core never saw (TEST-ARCHITECTURE §3.2): replay from the
   // stream start and let the checker's --window judge 08:55-09:10. The stated events are the four outage events only (no connect at 08:55).
   const extra = ['--to', B_TO, '--events', B_EVENTS]
   const baselineArgs = ['--to', B_TO]
@@ -323,7 +323,7 @@ function endAttempts(file: string): Map<string, EndAttempt> {
   return new Map([...f].map(([id, x]) => [id, { run: pick(x['run']), outcome: pick(x['outcome']), placement: pick(x['placement']) }]))
 }
 
-describe('#208 row 6: re-hydration', () => {
+describe('re-hydration', () => {
   it.skipIf(!haveNkz)('fixture A: end state equals the no-outage replay of the same window (nkz-19so from the cut start, rebased instants aside)', () => {
     const to = manifestA().chunks[0]!.endTime
     const withOutage = endAttempts(replay(A))
@@ -339,7 +339,7 @@ describe('#208 row 6: re-hydration', () => {
   }, T)
 })
 
-describe('#208 row 7: outageOnly compares the returning cycle and its count, not only the field', () => {
+describe('outageOnly compares the returning cycle and its count, not only the field', () => {
   const T0 = Date.parse('2026-09-19T10:00:00.000Z')
   const iv = [{ from: T0, to: T0 + 60_000, label: 'interval' }]
   /** A step log with one Attempt field taking the given values, one per second from T0. */
@@ -380,10 +380,10 @@ describe('#208 row 7: outageOnly compares the returning cycle and its count, not
   })
 })
 
-describe('#208 row 7: no flicker on reconnect', () => {
+describe('no flicker on reconnect', () => {
   const listed = (name: string, f: { interval: string; key: string; values: string[] }[]): string[] => f.map((x) => `${name} ${x.interval} ${x.key}: ${x.values.join(' -> ')}`)
 
-  it.skipIf(!haveNkz)('A and B: no flicker across each reconnect that the no-outage replay of the same interval lacks (INV-1 status monotonic, CONTRACTS §3.2; amended #208 row 7)', () => {
+  it.skipIf(!haveNkz)('A and B: no flicker across each reconnect that the no-outage replay of the same interval lacks (INV-1 status monotonic, CONTRACTS §3.2)', () => {
     const found: string[] = []
     const aEnd = manifestA().chunks[0]!.endTime
     found.push(...listed('A', outageOnly(replay(A), replay(NKZ, ['--from', cutFrom(), '--to', aEnd]), intervals(recordedEvents()))))
@@ -404,7 +404,7 @@ describe('#208 row 7: no flicker on reconnect', () => {
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('#333: fixture A with one per-Phase re-baseline on each side of a pair and one per-Event re-baseline', () => {
+describe('fixture A with one per-Phase re-baseline on each side of a pair and one per-Event re-baseline', () => {
   // CONTRACTS §4 (the re-baseline unit), §7.2 (`scope.replaced`: a Phase scope carries that Phase's Attempts and the Standings naming it);
   // TEST-ARCHITECTURE §3.2 property 13. The pair is K1M_BR1_19 / K1M_BR2_19: the second run is stated while K1M_BR2_19:67 is on course with
   // a contradicted finish, then the first run, then the Event. All three lie inside the judged window and outside the two recorded outages.

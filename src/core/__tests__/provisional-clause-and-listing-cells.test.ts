@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { JA51, JA51_XML } from './fixtures/round24-excerpts.js';
+import { JA51, JA51_XML } from './fixtures/jarni-ne-do-bib51-excerpts.js';
 import { LEAVE } from './fixtures/leave-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { at as sec, field, kit } from './kit.js';
 import { connected, coreWith, derive, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import { listingText, msg, plus } from './text.js';
 
 // The provisional clause and the cells a listing states. Expected values come from the contract sentences
 // named in each test name and from the raw rows, never from running the core. Hand streams: kit.ts / text.ts (no real clock); real excerpts:
-// fixtures/round24-excerpts.ts (jarni-ne-do K1M_BR2_19:51), fixtures/leave-excerpts.ts (cp3-cross stall10).
+// fixtures/jarni-ne-do-bib51-excerpts.ts (jarni-ne-do K1M_BR2_19:51), fixtures/leave-excerpts.ts (cp3-cross stall10).
 
 type Core = ReturnType<typeof coreWith>;
 type Env = { state?: string; value?: unknown; source?: string; confidence?: string; provisional?: boolean; observedAt?: string; reason?: string };

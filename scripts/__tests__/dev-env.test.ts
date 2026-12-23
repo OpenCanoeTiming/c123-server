@@ -368,7 +368,7 @@ describe('dev-env', () => {
     }, T)
   })
 
-  describe('failure paths (review of #219)', () => {
+  describe('failure paths', () => {
     it('down: leaves a process that is not this env\'s alone', async () => {
       const state = makeState()
       const pid = stranger()
@@ -409,7 +409,7 @@ describe('dev-env', () => {
       const docs = makeDocs(), state = makeState()
       const { child, exit } = startUp(docs, state, { STUB_PLAYER_MODE: 'silent' })
       // Both pids must be in state.json before the kill: `up` records the player, spawns the server
-      // and only then records it, so a kill in between leaves a server `--down` cannot know about (#325).
+      // and only then records it, so a kill in between leaves a server `--down` cannot know about.
       expect(await waitFor(() => {
         const st = tryReadState(state)
         return typeof st?.player?.pid === 'number' && typeof st?.server?.pid === 'number'

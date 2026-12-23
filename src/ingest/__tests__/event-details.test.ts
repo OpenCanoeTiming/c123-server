@@ -11,7 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseXmlSnapshot } from '../index.js';
 import { ctx, xmlFixture, eventObsOf, diagnostics, type El } from './helpers.js';
-import { EVENTS_JARNI_283 } from './fixtures/events-jarni-283.js';
+import { EVENTS_JARNI_283 } from './fixtures/events-empty-subtitle.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 describe('CONTRACTS §2.2: Event.details from the Events table', () => {

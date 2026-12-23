@@ -2,7 +2,7 @@
  * The core's hydration view `standings()` hands out copies of what it holds.
  */
 import { describe, expect, it } from 'vitest';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { connected, coreWith, tcpUnit } from './streams.js';
 
 describe('core.standings() (hydration view): copies, not the held objects', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19, type Rec19 } from './fixtures/round19-excerpts.js';
+import { R19, type Rec19 } from './fixtures/recorded-messages-excerpts.js';
 import { attrOf, connected, coreWith, derive, instantOf, left, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
 // The generation trigger (CONTRACTS §2.6; DERIVATIONS §4.11; ADR-013 Revision 4; TEST-ARCHITECTURE P10).

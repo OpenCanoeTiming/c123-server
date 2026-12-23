@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { boot, derived, disposeAll, feedXml, get, post, setInstance, virtualClock, type Env, type J } from './onsite-harness.js';
 import { ODP, feed } from './datasets.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import { FLAGS, GOOD, K, WRITES_FILE, adminLog, attemptOf, closedRun, courseGateCount, failWritesStore, startListOnly, startListXml, rowOver, write, writeState, writesFile } from './write-fixtures.js';
 
 afterEach(disposeAll);

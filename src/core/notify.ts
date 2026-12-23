@@ -79,7 +79,7 @@ const inScope = (scope: RebaselineScope, a: AttemptState): boolean =>
   scope.kind === 'event' || scope.phaseId === a.phaseId;
 
 function flushRebaseline(s: CoreState, scope: RebaselineScope): void {
-  // §7.1: a Phase re-baseline whose read removed its own Phase sends the `phase.deleted` alone (DERIVATIONS §10 item 54 (l))
+  // CONTRACTS §7.1: a Phase re-baseline whose read removed its own Phase sends the `phase.deleted` alone (DERIVATIONS §10 item 54 (l))
   if (scope.kind === 'phase' && !s.phases.has(scope.phaseId)) {
     s.pendingRebaseline = undefined;
     return;

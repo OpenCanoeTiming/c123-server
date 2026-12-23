@@ -11,7 +11,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { boot, disposeAll, feedTcp, feedXml, get, openWs, XML_PATH, type Env } from './onsite-harness.js';
 import { feed, ODP } from './datasets.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import type { OnsiteOptions } from '../index.js';
 
 afterEach(disposeAll);
@@ -88,7 +88,7 @@ describe('xml-table-emptied reaches the admin log, never the wire', () => {
     await feedXml(env, emptiedXml(at));
     expect(log.entries, '6a: one entry').toHaveLength(1);
 
-    // 6b: a second empty snapshot of the same still-emptied race raises no second entry.
+    // A second empty snapshot of the same still-emptied race raises no second entry.
     at += 600_000;
     await feedXml(env, emptiedXml(at));
     expect(log.entries, '6b: still one entry, none added').toHaveLength(1);
@@ -98,7 +98,7 @@ describe('xml-table-emptied reaches the admin log, never the wire', () => {
     await feedXml(env, { observedAt: new Date(at).toISOString(), data: ODP.xmlRec().data });
     expect(log.entries, 'restoring the row raises no entry of its own').toHaveLength(1);
 
-    // 6c: a new emptying after the row returned raises one more entry.
+    // A new emptying after the row returned raises one more entry.
     at += 600_000;
     await feedXml(env, emptiedXml(at));
     expect(log.entries, '6c: a second entry, for the new emptying').toHaveLength(2);

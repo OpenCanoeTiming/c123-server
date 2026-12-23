@@ -7,7 +7,7 @@
  * with the envelope a course bound throughout gives (DERIVATIONS §10 item 39; CONTRACTS §1.2 Condition 1; TEST-ARCHITECTURE §3.2 property 1).
  */
 import { describe, expect, it } from 'vitest';
-import { JA51, JA51_XML } from './fixtures/round24-excerpts.js';
+import { JA51, JA51_XML } from './fixtures/jarni-ne-do-bib51-excerpts.js';
 import { msg, plus } from './text.js';
 import { connected, coreWith, derive, disconnected, tcpUnit, xmlUnit, type Unit } from './streams.js';
 

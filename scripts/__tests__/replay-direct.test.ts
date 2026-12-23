@@ -1,5 +1,5 @@
 /**
- * Direct-injection ingest path (#242): `scripts/replay-direct.ts`, run as
+ * Direct-injection ingest path: `scripts/replay-direct.ts`, run as
  *   npm run replay:direct -- --recording <dir> [--from <iso>] [--to <iso>] [--events <file>] --out <file>
  * Black box: every test drives the script as a child process and reads the step log it writes.
  *
@@ -73,7 +73,7 @@ function recording(): string {
 }
 
 type El = Record<string, unknown>
-/** Round 24 ruling 1: a step is one ingest unit (CONTRACTS §1.6), the log names its `elements` in ingest order. */
+/** A step is one ingest unit (CONTRACTS §1.6), the log names its `elements` in ingest order. */
 interface Step { i: number; elements: El[]; deltas: Record<string, unknown>[]; stateHash: string }
 interface Log { hydration: { asOfSeq: number; state: Record<string, unknown> }; steps: Step[]; end: { steps: number }; text: string }
 
@@ -104,8 +104,8 @@ const flat = (steps: Step[]): Placed[] => steps.flatMap((step) => step.elements.
 const events = (steps: Step[], name?: string): Placed[] => flat(steps).filter((p) => typeof p.element['event'] === 'string' && (name === undefined || p.element['event'] === name))
 const writeEvents = (list: unknown[]): string => { const f = path.join(tmp(), 'events.json'); writeFileSync(f, JSON.stringify(list)); return f }
 
-describe('row 1: step log format (checker readStepLog)', () => {
-  it('round 24 ruling 1 (CONTRACTS §1.6; TEST-ARCHITECTURE §3.2): hydration line, one numbered step per ingest unit holding its `elements` (plural, never `element`), closing end line', () => {
+describe('step log format (checker readStepLog)', () => {
+  it('a step is one ingest unit (CONTRACTS §1.6; TEST-ARCHITECTURE §3.2): hydration line, one numbered step per ingest unit holding its `elements` (plural, never `element`), closing end line', () => {
     const log = ok(['--recording', recording()])
     expect(log.hydration.asOfSeq).toEqual(expect.any(Number))
     const state = log.hydration.state
@@ -129,7 +129,7 @@ describe('row 1: step log format (checker readStepLog)', () => {
     for (const { element: e } of flat(log.steps)) {
       expect(e['observedAt'], JSON.stringify(e)).toEqual(expect.any(String))
       const observation = typeof e['field'] === 'string' && typeof e['source'] === 'string'
-      // CONFORMANCE-VECTORS §1 "Schedule statements" (#382): `{ schedule: { source: 'xml', phaseIds: string[] } }`, the races an XML snapshot's Schedule names
+      // CONFORMANCE-VECTORS §1 "Schedule statements": `{ schedule: { source: 'xml', phaseIds: string[] } }`, the races an XML snapshot's Schedule names
       const sch = e['schedule'] as { source?: unknown; phaseIds?: unknown } | undefined
       const schedule = typeof sch === 'object' && sch !== null && sch.source === 'xml' && Array.isArray(sch.phaseIds) && sch.phaseIds.every((x) => typeof x === 'string')
       expect(observation || schedule || typeof e['event'] === 'string' || typeof e['snapshot'] === 'object' || typeof e['diagnostic'] === 'object' || 'unparseable' in e || 'unknownType' in e || 'sourceStatus' in e, JSON.stringify(e)).toBe(true)
@@ -169,7 +169,7 @@ describe('row 1: step log format (checker readStepLog)', () => {
   })
 })
 
-describe('row 2: what CONTRACTS §4 determinism names', () => {
+describe('what CONTRACTS §4 determinism names', () => {
   it('CONTRACTS §4 recorded observedAt: each tcp element carries the record time (chunk startTime + ts), one instant per message', () => {
     const log = ok(['--recording', recording()])
     const tcp = flat(log.steps).filter((p) => p.element['source'] === 'tcp' && p.element['field'] !== undefined)
@@ -208,7 +208,7 @@ describe('row 2: what CONTRACTS §4 determinism names', () => {
     expect(d[0]!.step.i).toBeLessThan(xmlAfter.i)
   })
 
-  it('CONTRACTS §4 re-baselines + round 24 ruling 1: a rebaseline from --events is one unit with its re-read snapshot: the event with its scope first, then the last snapshot\'s elements, in order', () => {
+  it('CONTRACTS §4 re-baselines: a rebaseline from --events is one unit with its re-read snapshot: the event with its scope first, then the last snapshot\'s elements, in order', () => {
     const scope = { kind: 'phase', phaseId: 'MX1_XT_26' }
     const f = writeEvents([{ event: 'rebaseline', observedAt: at(12000), scope }])
     const log = ok(['--recording', recording(), '--events', f])
@@ -235,7 +235,7 @@ describe('row 2: what CONTRACTS §4 determinism names', () => {
     const ca = Date.parse(rw[1]!.element['changedAfter'] as string)
     expect(ca).toBeGreaterThanOrEqual(Date.parse(at(8000)))
     expect(ca).toBeLessThan(Date.parse(at(13000)))
-    // round 24 ruling 1: the rewrite event and its snapshot's elements are ONE unit (DERIVATIONS §0.3: every race it carries, the rewrite event included); the event leads
+    // The rewrite event and its snapshot's elements are ONE unit (DERIVATIONS §0.3: every race it carries, the rewrite event included); the event leads
     const unit = rw[0]!.step
     expect(unit.elements[0]!['event']).toBe('xml-rewrite-detected')
     expect(unit.elements.length).toBeGreaterThan(1)
@@ -294,7 +294,7 @@ function recordingOf(records: { ts: number; src: 'tcp' | 'xml'; type: string; da
 const listing = (bib: number, total: number, pos: number, dtStart = '12:00:00.040'): string =>
   `<Canoe123 System="Main"><OnCourse Total="${total}" Position="${pos}"><Participant StartOrder="${bib}" Bib="${bib}" Id="${bib}.MX1" Name="TESTER Hand" Club="TJ Test" Nat="" Race="MX1 Individual" RaceId="MX1_XT_26" Warning="" /><Result Type="C" Gates="0,0,0,0,0,0,0,0,0" Completed="N" chStart="0" chSplit1="0" chSplit2="0" chFinish="0" dtStart="${dtStart}" dtSplit1="" dtSplit2="" dtFinish="" /><Result Type="T" Pen="0" Time="" Total="0.00" TTBDiff="" TTBName="" Rank="" /></OnCourse></Canoe123>`
 
-describe('round 24 ruling 1 (CONTRACTS §1.6, TEST-ARCHITECTURE §3.2): a step is one ingest unit', () => {
+describe('a step is one ingest unit (CONTRACTS §1.6, TEST-ARCHITECTURE §3.2)', () => {
   it('one TCP message is one step holding all its elements in ingest order, though it yields several (obligation: the unit notifies once)', () => {
     const dir = recordingOf([{ ts: 100, src: 'tcp', type: 'OnCourse', data: listing(25, 1, 1) }])
     const log = ok(['--recording', dir])
@@ -325,7 +325,7 @@ describe('round 24 ruling 1 (CONTRACTS §1.6, TEST-ARCHITECTURE §3.2): a step i
     const f = writeEvents([{ event: 'tcp-disconnected', observedAt: at(9000) }])
     const log = ok(['--recording', recording(), '--events', f])
     for (const name of ['tcp-disconnected', 'tcp-connected']) for (const p of events(log.steps, name)) expect(p.step.elements, name).toHaveLength(1)
-    // round 24 ruling 1: the message that yields oncourse-empty also yields sourceStatus; both are elements of its one unit
+    // The message that yields oncourse-empty also yields sourceStatus; both are elements of its one unit
     for (const p of events(log.steps, 'oncourse-empty')) expect(p.step.elements).toContain(p.element)
     const xmlSteps = log.steps.filter((s) => s.elements.some((e) => e['event'] === 'xml-rewrite-detected'))
     expect(xmlSteps).toHaveLength(2)
@@ -338,7 +338,7 @@ describe('round 24 ruling 1 (CONTRACTS §1.6, TEST-ARCHITECTURE §3.2): a step i
   })
 })
 
-describe('round 24 ruling 4 (DERIVATIONS §0.5, §4.1, §4.8; TRIAGE D4): a leave is the core\'s derivation, logged as an element of the step that evaluated it', () => {
+describe('a leave is the core\'s derivation, logged as an element of the step that evaluated it (DERIVATIONS §0.5, §4.1, §4.8; TRIAGE D4)', () => {
   // X (bib 51) and Y (bib 44) listed together at 0; then only Y, once a second: X has left at the message 4.000 s on (leave-rule.test, constant 4 s).
   const stream = (lastMs: number) => recordingOf([
     { ts: 0, src: 'tcp', type: 'OnCourse', data: listing(44, 2, 1) },
@@ -371,7 +371,7 @@ describe('round 24 ruling 4 (DERIVATIONS §0.5, §4.1, §4.8; TRIAGE D4): a leav
   })
 })
 
-describe('round 24, code list "Stated events file" (TEST-ARCHITECTURE §3.2 gate 1; ADR-017 Revision 6): a stated outage drops the TCP records inside it', () => {
+describe('stated events file (TEST-ARCHITECTURE §3.2 gate 1; ADR-017 Revision 6): a stated outage drops the TCP records inside it', () => {
   it('records between a stated tcp-disconnected and the next tcp-connected are not replayed (5.1 s record dropped), the pair is logged, records outside stay', () => {
     const f = writeEvents([{ event: 'tcp-connected', observedAt: at(50) }, { event: 'tcp-disconnected', observedAt: at(4000) }, { event: 'tcp-connected', observedAt: at(6000) }])
     const log = ok(['--recording', recording(), '--events', f])
@@ -421,7 +421,7 @@ function recordingWithEvents(opts: { order?: 'tool' | 'events-first'; withEvents
   return dir
 }
 
-describe('#208 row 1: recorded _event lines (recordings/README.md; TEST-ARCHITECTURE §3 gate 1; ADR-017 Revision 6)', () => {
+describe('recorded _event lines (recordings/README.md; TEST-ARCHITECTURE §3 gate 1; ADR-017 Revision 6)', () => {
   it('recorded _event lines become tcp-connected/tcp-disconnected events', () => {
     const log = ok(['--recording', recordingWithEvents()])
     const c = events(log.steps, 'tcp-connected').map((p) => p.element['observedAt'])
@@ -475,7 +475,7 @@ describe('#208 row 1: recorded _event lines (recordings/README.md; TEST-ARCHITEC
   })
 })
 
-describe('round 24 "Windows" (TEST-ARCHITECTURE §3.2): the log opens on a hydration when the replay starts where the raw stream starts', () => {
+describe('windows (TEST-ARCHITECTURE §3.2): the log opens on a hydration when the replay starts where the raw stream starts', () => {
   it('without --from the replay starts at the first record: line 1 is the hydration of the cold (empty) core, asOfSeq 0, and step 1 is the first record\'s unit', () => {
     const log = ok(['--recording', recording()])
     expect(log.text.split('\n')[0]).toMatch(/^\{"hydration":/)
@@ -486,7 +486,7 @@ describe('round 24 "Windows" (TEST-ARCHITECTURE §3.2): the log opens on a hydra
   })
 })
 
-describe('row 3: same parser and core as production (static)', () => {
+describe('same parser and core as production (static)', () => {
   const src = existsSync(SCRIPT) ? readFileSync(SCRIPT, 'utf8') : ''
   it('the driver imports parseTcp and parseXmlSnapshot from the ingest module and createMergeCore from the core module', () => {
     expect(src).toMatch(/import\s*\{[^}]*\bparseTcp\b[^}]*\}\s*from\s*'(\.\.\/src|@)\/?ingest(\/index(\.js)?)?'|import\s*\{[^}]*\bparseTcp\b[^}]*\}\s*from\s*'\.\.\/src\/ingest\/(index|tcp)\.js'/)
@@ -498,7 +498,7 @@ describe('row 3: same parser and core as production (static)', () => {
     expect(src).not.toMatch(/(function|const|let|var)\s+(parseTcp|parseXmlSnapshot|createMergeCore)\b/)
     expect(src).not.toMatch(/from\s*'[^']*(__tests__|conformance|mock|stub|fake)[^']*'/i)
   })
-  it('row 2: the driver reads no wall clock (no Date.now(), no argument-less new Date(), no performance.now())', () => {
+  it('the driver reads no wall clock (no Date.now(), no argument-less new Date(), no performance.now())', () => {
     expect(src.length).toBeGreaterThan(0)
     expect(src).not.toMatch(/Date\.now\s*\(/)
     expect(src).not.toMatch(/new\s+Date\s*\(\s*\)/)
@@ -513,7 +513,7 @@ describe('row 3: same parser and core as production (static)', () => {
   })
 })
 
-describe('row 4: determinism', () => {
+describe('determinism', () => {
   it('CONTRACTS §4 determinism: two replays of one window give byte-identical step logs (synthetic, with events)', () => {
     const dir = recording()
     const f = writeEvents([{ event: 'tcp-disconnected', observedAt: at(9000) }, { event: 'rebaseline', observedAt: at(12000), scope: { kind: 'phase', phaseId: 'MX1_XT_26' } }])

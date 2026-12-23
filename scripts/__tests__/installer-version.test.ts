@@ -1,5 +1,5 @@
 /**
- * #550: the installer of the new line says which line and which build it is. On the venue laptop (2026-12-20) the preview
+ * The installer of the new line says which line and which build it is. On the venue laptop (2026-12-20) the preview
  * installer and the legacy installer were both `c123-server-setup-0.12.2.exe` and both registered as "C123 Server 0.12.2",
  * while `/api/discover` answered 2.0.0. The identity is derived from the one version in package.json; the Windows installer job
  * checks the built file, the registered entry and `/api/discover` against each other with `check` (installer/smoke-test.ps1).
@@ -12,7 +12,7 @@ import { checkInstalled, installerIdentity, parseInstallerFileName } from '../in
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'installer-version.mjs');
 
-describe('#550: installer identity from the one version', () => {
+describe('installer identity from the one version', () => {
   it('a release build is the plain version: file, Windows name and version', () => {
     expect(installerIdentity({ version: '2.0.0', channel: 'release', commit: 'abc1234' })).toEqual({
       fileVersion: '2.0.0',
@@ -49,7 +49,7 @@ describe('#550: installer identity from the one version', () => {
   });
 });
 
-describe('#550: the check of the Windows installer job', () => {
+describe('the check of the Windows installer job', () => {
   const good = {
     fileName: 'c123-server-setup-2.0.0-preview.abc1234.exe',
     displayName: 'C123 Server 2.0.0 preview',

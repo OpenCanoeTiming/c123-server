@@ -1,10 +1,10 @@
 /**
  * Late-bound gate cells and the leave's effect on a presented table row, pinned at unit level (CONTRACTS §1.2 and §3.2; DERIVATIONS §4.6 "No course bound yet", §4.1 leave rule).
- * Hand streams on the recorded jarni-ne-do K1M_BR2_19:51 shapes (listings: text.ts; the course-binding snapshot: round24-excerpts JA51_XML, its course widened to
+ * Hand streams on the recorded jarni-ne-do K1M_BR2_19:51 shapes (listings: text.ts; the course-binding snapshot: jarni-ne-do-bib51-excerpts JA51_XML, its course widened to
  * 23 gates as fixture A's K1M_BR2_19:81 has them). Expected values come from the contract sentences, never from running the core. No real clock.
  */
 import { describe, expect, it } from 'vitest';
-import { JA51_XML } from './fixtures/round24-excerpts.js';
+import { JA51_XML } from './fixtures/jarni-ne-do-bib51-excerpts.js';
 import { connected, coreWith, disconnected, derive, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import { listingText, msg, plus } from './text.js';
 

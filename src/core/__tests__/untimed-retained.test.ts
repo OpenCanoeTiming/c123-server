@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { attrOf, connected, coreWith, tcpUnit, xmlUnit } from './streams.js';
 
 // The untimed flag (DERIVATIONS §4.4) is resolved on the XML row and "already inherited onto a TCP row of

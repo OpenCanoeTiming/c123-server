@@ -1,5 +1,5 @@
 /**
- * Whole-recording sweep of the merge core (#203, row 14): every `tcp` and XML record of every recording through the parsers and
+ * Whole-recording sweep of the merge core: every `tcp` and XML record of every recording through the parsers and
  * `createMergeCore`, one unit at a time. Prints, per recording, Attempts, generations, retractions, contradictions, refusals,
  * leaves, messages and diagnostics by kind, Standings by scope and by cause (what changed since the key's last push, CONTRACTS §5 step 1),
  * anomalies by kind, with samples; stops on the first exception (exit 1).
@@ -89,7 +89,7 @@ for (const rec of readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirect
       process.stderr.write(`EXCEPTION ${where}: ${e instanceof Error ? e.stack : String(e)}\n`);
       process.exit(1);
     }
-    core.drainIngestDiagnostics(); // #367: the admin log's own route; the counts above come from the raw elements, discarded here so the log never grows unbounded
+    core.drainIngestDiagnostics(); // the admin log's own route; the counts above come from the raw elements, discarded here so the log never grows unbounded
     const after = core.counters();
     const sent = core.drainNotifications();
     for (const m of sent) {

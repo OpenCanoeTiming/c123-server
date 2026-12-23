@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { boot, derived, disposeAll, get, openWs, virtualClock, type Env, type J } from './onsite-harness.js';
 import { ODP, feed, type Unit } from './datasets.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import { attemptOf, closedRun, write } from './write-fixtures.js';
 
 afterEach(disposeAll);

@@ -7,7 +7,7 @@
 // the replayed xml and --no-discovery. At --speed N other than 1 it also gets --clock-rate N: the player starts at once (--autoplay)
 // and the process starts within seconds of it, so no origin or stdin handshake is passed; the clock runs at the player's rate from
 // the process's own start. The event and parser flags are passed through unchanged (see the header of src/onsite/main.ts), and so are
-// --live-url and --live-key: the process saves them as its event's live entry, so a replay feeds a local live service (#494).
+// --live-url and --live-key: the process saves them as its event's live entry, so a replay feeds a local live service.
 //   node scripts/dev-env.mjs --down [--state-dir <path>]
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'

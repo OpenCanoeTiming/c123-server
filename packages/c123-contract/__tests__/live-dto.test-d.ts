@@ -1,4 +1,4 @@
-// Rows 4-8 (live half). Shape equality is row 1; this keeps the narrowing of the public
+// Live half. Shape equality is checked in contract-drift.test.ts; this keeps the narrowing of the public
 // stream and the heartbeat's missing seq (§8.4), and null-versus-absent on the live reads.
 import { expectTypeOf, test } from 'vitest'
 import type {

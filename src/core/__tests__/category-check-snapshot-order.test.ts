@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { at } from './kit.js';
 import { coreWith } from './streams.js';
-import { RACE, xmlSnapshotUnit, type XmlRow } from './kit-271.js';
+import { RACE, xmlSnapshotUnit, type XmlRow } from './xml-snapshot-kit.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 // DERIVATIONS §10 item 53 (e), CONTRACTS §5 step 4: the category-rank check compares only while the whole-class standing presents the latest snapshot's

@@ -40,7 +40,7 @@ describe('D2: `Gates=""` is thirty missing cells, not no statement, on a row sta
     expect(r).not.toHaveProperty('faults');
   });
 
-  it('(derived: Gates="" and a Rank on the recorded bib 64 row, no time, no mark) a placement alone is no result of this run (B5): no cells, no gates', () => {
+  it('(derived: Gates="" and a Rank on the recorded bib 64 row, no time, no mark) a placement alone is no result of this run: no cells, no gates', () => {
     const msg = emptyGates(TCP.resultsBr1Marks).replace(/IRM="DNS"/g, 'IRM=""').replace('Rank="" RankOrder="105"', 'Rank="105" RankOrder="105"');
     const r = rowOf(parseTcp(msg, ctx()), 'K1M_BR1_19', '64');
     expect(r.placement).toMatchObject({ rank: 105 });

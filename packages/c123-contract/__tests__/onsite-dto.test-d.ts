@@ -1,4 +1,4 @@
-// Rows 4-8 (on-site half). Shape equality with CONTRACTS is row 1; these keep only what
+// On-site half. Shape equality with CONTRACTS is checked in contract-drift.test.ts; these keep only what
 // two-way equality does not demonstrate: narrowing by discriminant, and null versus
 // absent where the contract says so (§1.2, §1.3). Enforced by vitest typecheck.
 import { expectTypeOf, test } from 'vitest'

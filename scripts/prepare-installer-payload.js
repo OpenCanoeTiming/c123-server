@@ -227,7 +227,7 @@ function compileStampAumid() {
 function writeIssDefines() {
   const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf-8'));
   const version = pkg.version ?? '0.0.0';
-  // #550: a plain version only for a tagged release; every other build is marked preview
+  // A plain version only for a tagged release; every other build is marked preview
   const channel = process.env.C123_BUILD_CHANNEL || 'preview';
 
   let commit = 'unknown';

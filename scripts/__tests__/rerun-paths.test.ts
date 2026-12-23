@@ -1,5 +1,5 @@
 /**
- * Data gate (#207): both re-run paths, each in both arrival orders, replayed by `scripts/replay-direct.ts` and read by the gate-2
+ * Data gate: both re-run paths, each in both arrival orders, replayed by `scripts/replay-direct.ts` and read by the gate-2
  * checker (protocol-docs `tools/gate2/check.js`). Black box: child processes, the step log is the only evidence.
  *
  * Sources of the rules: DERIVATIONS §4.11 (generation trigger, attribution per source, the recorded episode), §4.12 (stale mark,
@@ -113,7 +113,7 @@ const runsNeverDecrease = (pts: Point[]): boolean => {
 const firstRun = (pts: Point[], n: number): Point | undefined => pts.find((p) => runOf(p) === n)
 /**
  * The whole presented state of the Attempt and its Standings at the end of the log, without envelope instants (the row's own
- * delivery, which the arrival order moves, DERIVATIONS 4.11), `Standing.asOf` and `seq` (round 27g Q3).
+ * delivery, which the arrival order moves, DERIVATIONS 4.11), `Standing.asOf` and `seq` (both move with the arrival order, so they are left out of the comparison).
  */
 function endState(steps: Step[], attemptId: string): unknown {
   const pts = trail(steps, attemptId)
@@ -138,7 +138,7 @@ const NKZ_ID = 'C1M_BR1_19:7'
 const NKZ_RUN1_SCORE = 96.69
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('row 1: the recorded jury re-run, recorded order (nkz-19so C1M_BR1_19 bib 7, 10:44-12:43Z)', () => {
+describe('the recorded jury re-run, recorded order (nkz-19so C1M_BR1_19 bib 7, 10:44-12:43Z)', () => {
   // replayed from 10:30Z so that the checker's memory is warm at the 10:44Z opening of the window it reports on (TEST-ARCHITECTURE 3.2:
   // a cold cut reports the attempts already running at its first step)
   const win = ['--from', '2026-09-19T10:30:00.000Z', '--to', '2026-09-19T12:43:59.000Z']
@@ -175,7 +175,7 @@ describe('row 1: the recorded jury re-run, recorded order (nkz-19so C1M_BR1_19 b
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('row 2: the recorded jury re-run in both arrival orders (committed excerpts of nkz-19so)', () => {
+describe('the recorded jury re-run in both arrival orders (committed excerpts of nkz-19so)', () => {
   const orders = [['nkz-bib7-row-before', 'before'], ['nkz-bib7-row-after', 'after']] as const
   for (const [name, order] of orders) {
     it(`DERIVATIONS 4.11 attribution per source (${order} the finish): R16 holds, run is 2 from the new start, run 2 ends with its own score`, () => {
@@ -263,7 +263,7 @@ for (const [name, row, order] of dnfOrders) {
   })
 }
 
-describe('rows 3 and 4 together', () => {
+describe('the two DNF re-run fixtures together', () => {
   it('DERIVATIONS 4.4 + 4.11: the two DNF fixtures differ in arrival order only and converge on the same presented end state', () => {
     expect(endState(replay(fx('dnf-rerun-row-after')), DNF_ID)).toEqual(endState(replay(fx('dnf-rerun-row-before')), DNF_ID))
   }, T)
@@ -273,7 +273,7 @@ describe('rows 3 and 4 together', () => {
 const TIMED_ID = 'K1W_BR1_18:25'
 const timedOrders = [['timed-rerun-row-before', 'before'], ['timed-rerun-row-after', 'after']] as const
 for (const [name, order] of timedOrders) {
-  describe(`round 27g Q4: non-wizard re-run after a TIMED finish, no wipe, run-2 row ${order} the finish listing (excerpt of jarni-so-odp K1W_BR1_18:25 + a donor run)`, () => {
+  describe(`non-wizard re-run after a TIMED finish, no wipe, run-2 row ${order} the finish listing (excerpt of jarni-so-odp K1W_BR1_18:25 + a donor run)`, () => {
     it('setup: run 1 finished with a presented time (the old timed row stands)', () => {
       const pts = trail(replay(fx(name)), TIMED_ID)
       const fin = pts.find((p) => runOf(p) === 1 && statusOf(p) === 'finished')
@@ -308,14 +308,14 @@ for (const [name, order] of timedOrders) {
     }, T)
   })
 }
-describe('round 27g Q3 + Q4 together', () => {
+describe('the two timed re-run fixtures together', () => {
   it('DERIVATIONS 4.11: the two timed fixtures differ in arrival order only and end in the same presented state (Standing.asOf and seq excluded)', () => {
     expect(endState(replay(fx('timed-rerun-row-after')), TIMED_ID)).toEqual(endState(replay(fx('timed-rerun-row-before')), TIMED_ID))
   }, T)
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('round 27g-2 B1: observedAt per arrival order (DERIVATIONS 4.11: the row\'s own delivery for the row\'s fields, the listing for status)', () => {
+describe('observedAt per arrival order (DERIVATIONS 4.11: the row\'s own delivery for the row\'s fields, the listing for status)', () => {
   /** Instants of the run-2 row (first Results record with the Time) and of the finish listing (first OnCourse with a dtFinish and that Time), read from the fixture file. */
   const instants = (name: string, time: string): { row: string; listing: string } => {
     const start = Date.parse((JSON.parse(readFileSync(path.join(fx(name), 'manifest.json'), 'utf8')) as { chunks: { startTime: string }[] }).chunks[0]?.startTime as string)
@@ -341,7 +341,7 @@ describe('round 27g-2 B1: observedAt per arrival order (DERIVATIONS 4.11: the ro
         const finPoint = pts.find((p) => runOf(p) === 2 && statusOf(p) === 'finished')
         expect(rowPoint?.f['outcome']?.observedAt).toBe(row)
         expect(finPoint?.f['status']?.observedAt).toBe(listing)
-        // CONTRACTS 1.2 (round 27e): gates are dated by the LATER of the presented row's element and the last element that changed the
+        // CONTRACTS 1.2: gates are dated by the LATER of the presented row's element and the last element that changed the
         // presented cells; a later row restating equal cells moves nothing (INV-5). Read from the log: where the row's own step
         // changes the cells, the later of the row's delivery and the last earlier cell change; where it does not (the cells were
         // already presented from an earlier push), that earlier change.
@@ -364,7 +364,7 @@ describe('round 27g-2 B1: observedAt per arrival order (DERIVATIONS 4.11: the ro
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('row 5: a mark standing when the start is listed records nothing (excerpt of nkz-19so K1M_BR2_19:54, a DNS standing across the start; no DNF standing at a start is recorded)', () => {
+describe('a mark standing when the start is listed records nothing (excerpt of nkz-19so K1M_BR2_19:54, a DNS standing across the start; no DNF standing at a start is recorded)', () => {
   const ID = 'K1M_BR2_19:54'
   it('setup, DERIVATIONS 4.11 third pass E1 K1M_BR2_19:54: the DNS is presented at the step of the first start listing (the last presentation before it), not merely at some step', () => {
     const steps = replay(fx('mark-at-start-then-correction'))
@@ -395,7 +395,7 @@ describe('row 5: a mark standing when the start is listed records nothing (excer
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe('row 6: fixtures stated (published-results rule; synthetic fixtures name source, window, edits)', () => {
+describe('fixtures stated (published-results rule; synthetic fixtures name source, window, edits)', () => {
   const names = readdirSync(FIXTURES, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
   it('there are seven fixtures', () => expect(names).toEqual(['dnf-rerun-row-after', 'dnf-rerun-row-before', 'mark-at-start-then-correction', 'nkz-bib7-row-after', 'nkz-bib7-row-before', 'timed-rerun-row-after', 'timed-rerun-row-before']))
   for (const name of names) {

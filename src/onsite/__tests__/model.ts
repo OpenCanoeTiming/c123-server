@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * The client side of CONTRACTS §1.6 and §7.2 as plain code with no dependency on the process under test: the model a client holds, the
- * application of every WebSocket message, hydration through REST, and the order-independent view tests compare. Shared by the T1 harness
- * and the T4 test (which folds a replay's deltas with the same rules).
+ * application of every WebSocket message, hydration through REST, and the order-independent view tests compare. Shared by the in-process harness
+ * and the real-process test (which folds a replay's deltas with the same rules).
  */
 export type J = Record<string, any>;
 export const flush = async (): Promise<void> => { for (let i = 0; i < 100; i++) await Promise.resolve(); };
@@ -136,7 +136,7 @@ export async function hydrate(env: { h: { port: number } }, between?: () => Prom
     for (const s of (await fetchJson(`/api/classes/${id}/standings`))['standings'] as J[]) m.standings.set(s['standingKey'], s);
   }
   const oc = await fetchJson('/api/oncourse');
-  // Round 27b (CONTRACTS §7.1, §1.6): a Phase observed but whose class is not yet stated is in `pendingPhaseIds`; its Attempts and its checks are
+  // CONTRACTS §7.1, §1.6: a Phase observed but whose class is not yet stated is in `pendingPhaseIds`; its Attempts and its checks are
   // fetched as for a listed Phase, the Phase itself is held nowhere.
   for (const id of cur['pendingPhaseIds'] as string[]) {
     for (const x of (await fetchJson(`/api/phases/${encodeURIComponent(id)}/attempts`))['attempts'] as J[]) m.attempts.set(x['attemptId'], x);

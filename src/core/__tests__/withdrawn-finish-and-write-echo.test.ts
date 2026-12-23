@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { createMergeCore } from '../index.js';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { attrOf, connected, coreWith, derive, disconnected, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import type { GivenElement, MergePort } from '../../__tests__/conformance/port.js';
 
 // Real excerpts where the recordings hold the shape
-// (fixtures/round19-excerpts.ts, cut by script); a case marked "derived" re-times or edits one recorded message; the write and option cases
+// (fixtures/recorded-messages-excerpts.ts, cut by script); a case marked "derived" re-times or edits one recorded message; the write and option cases
 // are element-level, in the shape of the conformance vectors. Expected values come from the recorded text, never from the core.
 
 type Core = MergePort;

@@ -1,5 +1,5 @@
 /**
- * Real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
+ * Real child processes (Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
  * a stop request ends both processes with the child's exit code 0 and the step log's `end` line, a second supervisor on the same port exits 1,
  * two supervisors started at once leave one, and an on-site process made to throw leaves the error text in `onsite.log`.
  */

@@ -1,6 +1,6 @@
 // Literal samples shared by observed-type.test-d.ts (compile side) and
 // schemas.test.ts (Ajv side), so the type and the schema are checked on the
-// same values (test plan row 13). CONTRACTS §1.2.
+// same values. CONTRACTS §1.2.
 import type { Observed } from '../index.js'
 
 export const known: Observed<number> = {

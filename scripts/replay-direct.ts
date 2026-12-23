@@ -1,5 +1,5 @@
 /**
- * Direct-injection ingest path (#242, TEST-ARCHITECTURE §3.2): a recording's tcp and XML records, in recorded order, through the
+ * Direct-injection ingest path (TEST-ARCHITECTURE §3.2): a recording's tcp and XML records, in recorded order, through the
  * production `parseTcp`, `parseXmlSnapshot` and `createMergeCore`, one ingest unit per step, and the step log the gate-2 checker reads.
  *
  *   npm run replay:direct -- --recording <dir> [--from <iso>] [--to <iso>] [--events <file>] --out <file>
@@ -140,7 +140,7 @@ function rehash(deltas: readonly Record<string, unknown>[]): string {
 
 function step(unit: readonly (IngestElement | Record<string, unknown>)[]): void {
   const derived = core.applyUnit(unit as IngestElement[]);
-  core.drainIngestDiagnostics(); // #367: the admin log's own route; discarded here, so the log never grows unbounded and the step log stays as it was
+  core.drainIngestDiagnostics(); // the admin log's own route; discarded here, so the log never grows unbounded and the step log stays as it was
   const deltas = core.drainNotifications() as Record<string, unknown>[];
   steps++;
   put({ i: steps, elements: [...unit, ...derived], deltas, stateHash: rehash(deltas) });

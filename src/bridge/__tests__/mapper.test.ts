@@ -19,7 +19,7 @@ import { boot as bootEnv, derived, disposeAll, feedTcp, feedXml, get, openWs, po
 import { feed, NKZ, ODP } from '../../onsite/__tests__/datasets.js';
 import { closedRun, write } from '../../onsite/__tests__/write-fixtures.js';
 import { REC } from '../../core/__tests__/fixtures/real-excerpts.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import { CLS } from '../../core/__tests__/fixtures/classification-excerpts.js';
 import type { UnitListener } from '../../onsite/context.js';
 import { drops, mapUnit } from '../mapper.js';

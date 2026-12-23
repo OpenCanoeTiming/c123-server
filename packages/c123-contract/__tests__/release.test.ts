@@ -1,4 +1,4 @@
-// Row 18. Release wiring for the contract package (issue #199 "Release").
+// Release wiring for the contract package.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -26,7 +26,7 @@ function jobs(yml: string): Record<string, string> {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('\n')]))
 }
 
-describe('release wiring (row 18)', () => {
+describe('release wiring', () => {
   test('release-please knows the package', () => {
     const cfg = json('release-please-config.json')
     const pkg = cfg.packages[PKG_PATH]

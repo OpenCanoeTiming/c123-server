@@ -1,4 +1,4 @@
-// Stub data-gate test file for scripts/__tests__/gates.test.ts (#313): records the C123_PROTOCOL_DOCS it saw into the file named by C123_GATES_STUB_OUT.
+// Stub data-gate test file for scripts/__tests__/gates.test.ts: records the C123_PROTOCOL_DOCS it saw into the file named by C123_GATES_STUB_OUT.
 import { writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 

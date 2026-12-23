@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { CoursePut, WsMessage } from '@opencanoetiming/c123-contract';
 import { api, boot as bootEnv, derived, disposeAll, feedTcp, type Env, type J, type BootOptions } from '../../onsite/__tests__/onsite-harness.js';
 import { feed, ODP } from '../../onsite/__tests__/datasets.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import type { UnitListener } from '../../onsite/context.js';
 import { mapUnit } from '../mapper.js';
 import type { CoreView, PushDescriptor } from '../types.js';

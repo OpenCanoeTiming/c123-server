@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { JA51 } from './fixtures/round24-excerpts.js';
+import { JA51 } from './fixtures/jarni-ne-do-bib51-excerpts.js';
 import { at as sec, field, kit } from './kit.js';
 import { connected, coreWith, tcpUnit } from './streams.js';
 

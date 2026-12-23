@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * #204 measurement: distribution of unchanged-listing gaps on the TCP on-course stream, no cut-off of any kind.
+ * Measurement: distribution of unchanged-listing gaps on the TCP on-course stream, no cut-off of any kind.
  *
  *   npm run measure:gaps -- <recordings .cache dir> [--rows N] [--only <recording-dir-substring>]
  *

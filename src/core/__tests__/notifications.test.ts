@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createMergeCore } from '../index.js';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { connected, tcpUnit } from './streams.js';
 import type { MergePort } from '../../__tests__/conformance/port.js';
 

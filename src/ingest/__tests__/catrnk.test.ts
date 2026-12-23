@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseXmlSnapshot } from '../index.js';
 import { ctx, rowOf, xmlFixture, type El } from './helpers.js';
-import { xmlFile } from '../../core/__tests__/kit-271.js';
+import { xmlFile } from '../../core/__tests__/xml-snapshot-kit.js';
 
 // DERIVATIONS §10 item 53 (c), CONTRACTS §5 step 4: the parser carries the snapshot's category rank (`CatRnk`) of the rows of first-run and
 // single-run races that state a `CatId`, and nothing from a second-run row (`CatRnk`, `TotalCatRnk`, `PrevCatRnk`) or a row with no `CatId`.

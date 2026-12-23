@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { connected, coreWith, disconnected, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
 // CONTRACTS §4 determinism paragraph: given the same sequence of elements the core presents the same state, sends the same

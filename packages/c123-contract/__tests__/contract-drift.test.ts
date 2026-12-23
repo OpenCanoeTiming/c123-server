@@ -1,4 +1,4 @@
-// Rows 1-3. CONTRACTS.md is read live: the top-level `type` declarations of its ```ts
+// CONTRACTS.md is read live: the top-level `type` declarations of its ```ts
 // blocks are compared, two-way, with the package's index.d.ts by tsc.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -162,7 +162,7 @@ function compare(indexDts: string, decls: Decl[]) {
 const doc = () => extractDecls(readFileSync(CONTRACTS_MD, 'utf8')).decls
 const pkgDts = () => readFileSync(join(PKG_DIR, 'index.d.ts'), 'utf8')
 
-describe('CONTRACTS drift (rows 1-3)', () => {
+describe('CONTRACTS drift', () => {
   test('every type in CONTRACTS ts blocks is exported and identical', () => {
     const r = compare(pkgDts(), doc())
     expect(r.out).toBe('')
@@ -200,8 +200,8 @@ describe('CONTRACTS drift (rows 1-3)', () => {
 })
 
 
-// ---------------------------------------------------------------- row 2: the extractor fails loudly (review O2)
-describe('extractor throws on what it cannot read (row 2)', () => {
+// ---------------------------------------------------------------- the extractor fails loudly
+describe('extractor throws on what it cannot read', () => {
   const md = (body: string) => '# t\n\n```ts\ntype A = string\n```\n\n' + body
   const ts = (inner: string) => md('```ts\n' + inner + '\n```\n')
 
