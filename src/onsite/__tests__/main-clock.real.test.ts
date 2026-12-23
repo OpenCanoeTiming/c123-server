@@ -1,7 +1,7 @@
 /**
- * #210 (tools project, round 27b review note 8): `main.ts` without clock flags wires the system clock at rate 1. A real child process, a real TCP
+ * `main.ts` without clock flags wires the system clock at rate 1. A real child process, a real TCP
  * server standing in for Canoe123 that sends one recorded on-course listing; the ingest stamp the process gives it (`/api/oncourse` asOf, the unit's
- * ingest time, round 27 Q4) is the system time of receipt, not a time from a recording and not a scaled one.
+ * ingest time) is the system time of receipt, not a time from a recording and not a scaled one.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -22,7 +22,7 @@ describe('production clock wiring (CONTRACTS §1.6, TEST-ARCHITECTURE §5)', () 
   it('main.ts without --clock-rate and --clock-origin stamps ingest with the system clock at rate 1', async () => {
     const listing = ODP.listings(['1'], [31], [51])[0]!.rec.data; // recorded text; its recorded instant (2026) is not what the process may use
     const tcp = createServer((sock) => {
-      sock.on('error', () => {}); // Windows reports the kill of the child as ECONNRESET on this side (issue #324)
+      sock.on('error', () => {}); // Windows reports the kill of the child as ECONNRESET on this side
       sock.write(`${listing}|`);
     }); // Canoe123 (and player.js) delimit messages with `|`
     servers.push(tcp);
@@ -52,7 +52,7 @@ describe('production clock wiring (CONTRACTS §1.6, TEST-ARCHITECTURE §5)', () 
     expect(new Date(stamped).getUTCFullYear()).toBe(new Date().getUTCFullYear());
   }, 120_000);
 
-  it('issue #395: main.ts prints the log file path at start, inside the data dir', async () => {
+  it('main.ts prints the log file path at start, inside the data dir', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'onsite-logpath-'));
     dirs.push(dir);
     const proc = spawn(process.execPath, ['--import', 'tsx', join(root, 'src/onsite/main.ts'), '--port', '0', '--data-dir', dir, '--event-id', 'ev-logpath', '--no-discovery'],

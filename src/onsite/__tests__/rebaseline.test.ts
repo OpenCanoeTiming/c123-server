@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 row 11 (tier 1): POST /api/rebaseline and scope.replaced (CONTRACTS §7.1, §4 "re-baseline", §7.2, §1.4).
+ * POST /api/rebaseline and scope.replaced (CONTRACTS §7.1, §4 "re-baseline", §7.2, §1.4).
  * Interface: onsite-harness.ts header.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ async function odp(over: { xml?: boolean } = {}): Promise<Env> {
 const count = async (env: Env, phaseId: string): Promise<number> => (await get(env, `/api/phases/${phaseId}/attempts`)).body.attempts.length;
 const post = (env: Env, body: unknown): ReturnType<typeof api> => api(env, 'POST', '/api/rebaseline', body);
 
-describe('row 11: re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
+describe('re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
   it('contract §7.1: scope phase -> 200 { asOfSeq, scope, snapshotWrittenAt = the file\'s mtime, snapshotDetectedAt = the ingest time of its own read, attempts = the count after }', async () => {
     const env = await odp();
     const written = Date.parse(ODP.xmlRec().observedAt) + 30_000;
@@ -35,7 +35,7 @@ describe('row 11: re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
     expect(src.xml.lastRewriteDetectedAt, 'not xml.lastRewriteDetectedAt: the re-baseline reads on its own').not.toBe(r.body.snapshotDetectedAt);
   });
 
-  it('contract §4 re-baseline step 2 + DERIVATIONS §0.3 (review B4, reading CQ1): the re-baseline read\'s changedAfter is the reader\'s last stat whose signature differs from the one read, when the file changed since the last poll', async () => {
+  it('contract §4 re-baseline step 2 + DERIVATIONS §0.3: the re-baseline read\'s changedAfter is the reader\'s last stat whose signature differs from the one read, when the file changed since the last poll', async () => {
     const lines: string[] = [];
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day, stepLog: (l) => { lines.push(l); } });
     for (const u of ODP.units()) await feed(env, u);
@@ -52,7 +52,7 @@ describe('row 11: re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
     expect(detected['changedAfter'], 'the reader\'s last stat, not the last delivered unit\'s content age').toBe(new Date(lastStat).toISOString());
   });
 
-  it('contract §4 step 2, CQ1 (round 27d): when the file is unchanged since the last poll, the re-baseline read carries the last delivered unit\'s changedAfter', async () => {
+  it('contract §4 step 2: when the file is unchanged since the last poll, the re-baseline read carries the last delivered unit\'s changedAfter', async () => {
     const lines: string[] = [];
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day, stepLog: (l) => { lines.push(l); } });
     for (const u of ODP.units()) await feed(env, u);
@@ -71,7 +71,7 @@ describe('row 11: re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
     expect(detected(unit)!['changedAfter']).toBe(carried);
   });
 
-  it('contract §4 step 2 / DERIVATIONS §0.3 (round 27d-2): a run of failed polls before a changed file: changedAfter is the last SUCCESSFUL stat before the failures; failed stats never count', async () => {
+  it('contract §4 step 2 / DERIVATIONS §0.3: a run of failed polls before a changed file: changedAfter is the last SUCCESSFUL stat before the failures; failed stats never count', async () => {
     const lines: string[] = [];
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day, stepLog: (l) => { lines.push(l); } });
     for (const u of ODP.units()) await feed(env, u);
@@ -89,7 +89,7 @@ describe('row 11: re-baseline (CONTRACTS §7.1, §4, §7.2)', () => {
     expect(detected['changedAfter'], 'not a failed poll\'s time, not the last delivered unit\'s content age').toBe(new Date(lastGood).toISOString());
   });
 
-  it('contract §4 step 2 / DERIVATIONS §0.3 (round 27d-2): the first read: no earlier successful stat showed another signature, so changedAfter is null', async () => {
+  it('contract §4 step 2 / DERIVATIONS §0.3: the first read: no earlier successful stat showed another signature, so changedAfter is null', async () => {
     const lines: string[] = [];
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day, stepLog: (l) => { lines.push(l); } });
     const at = Date.parse(ODP.startAt) + 60_000;

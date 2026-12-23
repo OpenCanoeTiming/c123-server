@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 row 10 (tier 1): checks and flags on the on-site contract (CONTRACTS §2.10, §7.1, §7.2; #273 N2, N3, N7).
- * The writes are driven through `OnsiteHandle.checks` (harness header): #212 owns the REST routes, this issue owns what they call.
+ * Checks and flags on the on-site contract (CONTRACTS §2.10, §7.1, §7.2).
+ * The writes are driven through `OnsiteHandle.checks` (harness header): the REST routes are covered by write-checks.test.ts; this file covers what they call.
  * Interface: onsite-harness.ts header.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -24,7 +24,7 @@ const durable = (env: Env, eventId: string): string => {
   return k === undefined ? '' : env.fs.files.get(k)!;
 };
 
-describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
+describe('checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
   it('contract §7.1 GET /api/phases/{id}/checks: every check and flag of the Phase, all run generations, with status derived at serialisation (verified when valueAtCheck equals the presented penalty, stale otherwise; null and 0 distinct)', async () => {
     const { env, run } = await odp();
     await env.h.checks.putCheck({ attemptId: ODP.attemptId, run, gate: ODP.gate, valueAtCheck: 2, checkedBy: 'judge-1' });
@@ -69,7 +69,7 @@ describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
     expect(resolved.resolution).toMatchObject({ note: 'ok' });
   });
 
-  it('contract §7.2 + §2.10 (#273 N7): check.updated is sent when a check\'s derived status changes because the presented gate penalty changed (a late correction), and the pushed state equals hydration', async () => {
+  it('contract §7.2 + §2.10: check.updated is sent when a check\'s derived status changes because the presented gate penalty changed (a late correction), and the pushed state equals hydration', async () => {
     const { env, run } = await odp();
     await env.h.checks.putCheck({ attemptId: ODP.attemptId, run, gate: ODP.gate, valueAtCheck: ODP.penaltyInXml });
     const ws = await openWs(env);
@@ -84,7 +84,7 @@ describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
     expect([...pushed.values()][0]).toMatchObject({ status: 'stale' });
   });
 
-  it('contract §2.10 (#273 N3): neither the object handed to the store nor the one it returns aliases store state', async () => {
+  it('contract §2.10: neither the object handed to the store nor the one it returns aliases store state', async () => {
     const { env, run } = await odp();
     const input: J = { attemptId: ODP.attemptId, run, gate: ODP.gate, valueAtCheck: 2, checkedBy: 'a' };
     const out = await env.h.checks.putCheck(input as any);
@@ -102,7 +102,7 @@ describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
     expect(JSON.parse(durable(env, 'ev-1')).flags[0].resolution.note).toBe('n');
   });
 
-  it('contract §2.10 (#273): a malformed check or flag is refused with validation-failed before the store is touched: no file operation, no message, nothing stored', async () => {
+  it('contract §2.10: a malformed check or flag is refused with validation-failed before the store is touched: no file operation, no message, nothing stored', async () => {
     const { env, run } = await odp();
     const ws = await openWs(env);
     await ws.barrier(); ws.take();
@@ -124,7 +124,7 @@ describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
     expect(await checksOf(env)).toMatchObject({ checks: [], flags: [] });
   });
 
-  it('contract §2.10 "keyed by eventId" (#273 N2): one store instance per event, A -> B -> A included: after the round trip A\'s earlier check is served, a new write lands in A\'s file with both, and B\'s file is untouched', async () => {
+  it('contract §2.10 "keyed by eventId": one store instance per event, A -> B -> A included: after the round trip A\'s earlier check is served, a new write lands in A\'s file with both, and B\'s file is untouched', async () => {
     const { env, run } = await odp();
     await env.h.checks.putCheck({ attemptId: ODP.attemptId, run, gate: ODP.gate, valueAtCheck: 2 });
     await env.h.startNewEvent({ eventId: 'ev-b', name: 'B' });
@@ -138,12 +138,12 @@ describe('row 10: checks and flags (CONTRACTS §2.10, §7.1, §7.2)', () => {
     expect(JSON.parse(bFile).checks).toHaveLength(1);
   });
 
-  it('contract §2.10 (#273 N2): starting the event that is already current is refused, never a second store on it', async () => {
+  it('contract §2.10: starting the event that is already current is refused, never a second store on it', async () => {
     const { env } = await odp();
     await expect(env.h.startNewEvent({ eventId: 'ev-1', name: 'again' })).rejects.toBeDefined();
   });
 
-  it('contract §7.2 + INV-5 (review N1): a restart over a stored check pushes no check.updated for a status that hydration already serves', async () => {
+  it('contract §7.2 + INV-5: a restart over a stored check pushes no check.updated for a status that hydration already serves', async () => {
     const { env, run } = await odp();
     await env.h.checks.putCheck({ attemptId: ODP.attemptId, run, gate: ODP.gate, valueAtCheck: 2 });
     await env.h.stop();

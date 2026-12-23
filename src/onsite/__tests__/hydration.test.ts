@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 rows 1, 2, 3 (tier 1): hydration bodies (CONTRACTS §7.1), on-site serialisation (§7 intro), `/api/oncourse` (§7.1).
+ * Hydration bodies (CONTRACTS §7.1), on-site serialisation (§7 intro), `/api/oncourse` (§7.1).
  * Interface: onsite-harness.ts header. Data: datasets.ts (recorded excerpts).
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ async function odp() {
   return env;
 }
 
-describe('row 1: hydration bodies (CONTRACTS §7.1)', () => {
+describe('hydration bodies (CONTRACTS §7.1)', () => {
   it('contract §7.1 GET /api/events/current: { asOfSeq, event, classes, courses }, a Class and a Course per recorded id, each Observed field valid against observed.schema.json', async () => {
     const env = await odp();
     const r = await get(env, '/api/events/current');
@@ -129,7 +129,7 @@ describe('row 1: hydration bodies (CONTRACTS §7.1)', () => {
   });
 });
 
-describe('row 2: on-site serialisation (CONTRACTS §7 intro, DERIVATIONS birthDate)', () => {
+describe('on-site serialisation (CONTRACTS §7 intro, DERIVATIONS birthDate)', () => {
   it('contract §7 OnsitePerson: members[].birthYear is the recorded year (Birthdate 2014-01-01 in the XML), a number, and no member carries birthDate, on REST', async () => {
     const env = await odp();
     const en = await get(env, `/api/classes/${ODP.classId}/entries`);
@@ -178,7 +178,7 @@ describe('row 2: on-site serialisation (CONTRACTS §7 intro, DERIVATIONS birthDa
   });
 });
 
-describe('row 3: /api/oncourse (CONTRACTS §7.1)', () => {
+describe('/api/oncourse (CONTRACTS §7.1)', () => {
   const ids = (b: J): string[] => (b.attempts as J[]).map((a) => a.attemptId);
 
   it('contract §7.1: asOf is null and the set is empty before any on-course observation; an empty array is valid', async () => {

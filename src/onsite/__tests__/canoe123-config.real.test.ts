@@ -1,5 +1,5 @@
 /**
- * #457: the detector on real files, on the Windows CI job (it reads Canoe123's per-user configuration only on Windows; elsewhere the file skips).
+ * The detector on real files, on the Windows CI job (it reads Canoe123's per-user configuration only on Windows; elsewhere the file skips).
  * A synthetic user configuration (RULINGS R-27) in the layout the detector reads: `<LOCALAPPDATA>\SIWIDATA\Canoe123.exe_Url_<id>\<version>\user.config`
  * with the `CurrentEventFile` (the event file Canoe123 has open) and `AutoCopyFolder` (where it keeps its automatic copy) settings.
  */
@@ -48,7 +48,7 @@ function venue(o: { main: boolean; copy: boolean }): { localAppData: string; mai
   return { localAppData, main, copy };
 }
 
-describe.runIf(onWindows)('#457: Canoe123 user configuration on real files (Windows)', () => {
+describe.runIf(onWindows)('Canoe123 user configuration on real files (Windows)', () => {
   it('both files exist: auto-offline is the automatic copy, auto-main the event file Canoe123 has open', () => {
     const v = venue({ main: true, copy: true });
     const d = new WindowsConfigDetector({ localAppData: v.localAppData });

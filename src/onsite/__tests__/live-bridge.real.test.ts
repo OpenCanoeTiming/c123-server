@@ -1,5 +1,5 @@
 /**
- * #494 (tools project): the on-site entry `main.ts` with `--live-url` and `--live-key` pushes to live. A real child process on the recorded
+ * The on-site entry `main.ts` with `--live-url` and `--live-key` pushes to live. A real child process on the recorded
  * ODP excerpt (its TCP messages from a local TCP server standing in for Canoe123, its XML snapshot in a file) and a local HTTP stub of the live
  * ingest that records every request and accepts it. The process must deliver at least one `PUT` of each kind the excerpt carries and end with
  * `pendingResources` 0 (DERIVATIONS §5 `live`, §11.9; CONTRACTS §8.3).
@@ -26,7 +26,7 @@ afterAll(() => {
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-describe('#494 main.ts with --live-url delivers to a live stub', () => {
+describe('main.ts with --live-url delivers to a live stub', () => {
   it('delivers a PUT of each kind of the excerpt and ends with pendingResources 0', async () => {
     const reqs: { method: string; path: string; key: string | undefined }[] = [];
     const live = createHttpServer((req, res) => {
@@ -44,7 +44,7 @@ describe('#494 main.ts with --live-url delivers to a live stub', () => {
     const units = ODP.units();
     const tcpText = units.filter((u) => u.kind === 'tcp').map((u) => `${u.rec.data}|`).join('');
     const tcp = createServer((sock) => {
-      sock.on('error', () => {}); // Windows reports the kill of the child as ECONNRESET on this side (issue #324)
+      sock.on('error', () => {}); // Windows reports the kill of the child as ECONNRESET on this side
       sock.write(tcpText);
     });
     servers.push(tcp);

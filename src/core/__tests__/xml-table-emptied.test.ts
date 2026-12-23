@@ -15,7 +15,7 @@ import { field, kit, type Core } from './kit.js';
  * narrowed past the conformance harness's `MergePort` type (which does not declare it, since
  * `GET /api/diagnostics` and the vector harness both read the *wire* `Diagnostic` union only, closed
  * to six admin-facing kinds -- `xml-table-emptied` is not one of them, by design, DERIVATIONS §0.5).
- * The on-site level (`src/onsite/__tests__/xml-table-emptied-321.test.ts`) still owns the admin-log
+ * The on-site level (`src/onsite/__tests__/xml-table-emptied.test.ts`) still owns the admin-log
  * route and the "never on the wire" assertion; this file owns the rule the diagnostic itself follows.
  *
  * Every scenario below first has the race's xml table carry at least one row, in its own unit,

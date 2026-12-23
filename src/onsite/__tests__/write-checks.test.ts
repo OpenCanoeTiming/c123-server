@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #212 rows 10 and 11 (tier 1): gate checks and flags over REST (CONTRACTS §7.4, §2.10, §1.5, §7.2). The routes sit on the store wired by #210
+ * Gate checks and flags over REST (CONTRACTS §7.4, §2.10, §1.5, §7.2). The routes sit on the store wired by the on-site process
  * (`handle.checks`): acknowledged only after the durable write, followed by `check.updated` / `flag.updated`.
  * Interface: onsite-harness.ts header. Data: datasets.ts.
  */
@@ -27,7 +27,7 @@ const pen = async (env: Env, gate = ODP.gate): Promise<number | null> =>
   (await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === AID).gates.value.find((g: J) => g.number === gate).penalty;
 const checksOf = async (env: Env): Promise<J> => (await get(env, `/api/phases/${ODP.phaseId}/checks`)).body;
 
-describe('row 10: gate checks over REST (CONTRACTS §7.4)', () => {
+describe('gate checks over REST (CONTRACTS §7.4)', () => {
   it('contract §7.4: PUT …/checks/{gate} returns 200 GateCheck for the current generation, valueAtCheck the presented penalty, status verified; GET /checks lists it', async () => {
     const { env, run } = await odp();
     const at = env.clock.now();
@@ -131,7 +131,7 @@ describe('row 10: gate checks over REST (CONTRACTS §7.4)', () => {
   });
 });
 
-describe('row 11: flags over REST (CONTRACTS §7.4, §1.5)', () => {
+describe('flags over REST (CONTRACTS §7.4, §1.5)', () => {
   it('contract §7.4: POST …/flags with an Idempotency-Key is 201 GateFlag, open, for the current generation; the same key returns the same flag; a different key a new one', async () => {
     const { env, run } = await odp();
     const body = { gate: 5, comment: 'touched?', suggestedValue: 2, createdBy: 'j1' };
@@ -211,7 +211,7 @@ describe('row 11: flags over REST (CONTRACTS §7.4, §1.5)', () => {
   });
 });
 
-describe('round 28-2: the flag key map is durable (CONTRACTS §1.5)', () => {
+describe('the flag key map is durable (CONTRACTS §1.5)', () => {
   for (const kind of ['stop', 'kill'] as const) {
     it(`a flag POST retried with the same key after a ${kind} and start over the same data dir is 200 with the same flag, and no second flag exists`, async () => {
       const { env } = await odp();

@@ -423,7 +423,7 @@ describe('ADR-015 Rev 7 rules 2-4, DERIVATIONS §10 item 38 example (a swap of b
       expect(c.presented(A)['entry']).toMatchObject({ value: { entryId: 'EY' } });
       expect(c.presented(B)['outcome']).toMatchObject({ value: { totalSeconds: 84 } }); // untouched throughout
       // the bib's checks are served again once the Attempt returns -- asserted at the onsite level (checks are not core
-      // state): src/onsite/__tests__/attempt-deleted-p3a.test.ts.
+      // state): src/onsite/__tests__/attempt-deleted-wire.test.ts.
     }
   });
 });

@@ -1,5 +1,5 @@
 /**
- * #557 (point 1 of the maintainer's ruling in c123-live-mini#304): the on-site process started on a finished race's XML alone, with no TCP source,
+ * The on-site process started on a finished race's XML alone, with no TCP source,
  * builds the whole event from the file and pushes it through the bridge to a live service. A real child process (`main.ts --xml <file>
  * --no-discovery --live-url ... --live-key ...`, no `--tcp-host`) against a local HTTP stand-in of the live ingest that records every request with its body.
  *
@@ -54,7 +54,7 @@ const blocks = (xml: string, name: string): string[] => [...xml.matchAll(new Reg
 const STATUS: Record<string, string> = { '0': 'scheduled', '4': 'unofficial', '5': 'official' };
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-describe.skipIf(REC === undefined)('#557 main.ts on a finished XML alone (no TCP source) publishes the event to a live stand-in', () => {
+describe.skipIf(REC === undefined)('main.ts on a finished XML alone (no TCP source) publishes the event to a live stand-in', () => {
   const reqs: Req[] = [];
   let xml = '';
   let dir = '';

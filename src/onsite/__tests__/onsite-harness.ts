@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Harness for the #210 on-site process tests (CONTRACTS §1.6, §7.1, §7.2; TEST-ARCHITECTURE §3.2, §5; CONSTRAINTS §1.3).
+ * Harness for the on-site process tests (CONTRACTS §1.6, §7.1, §7.2; TEST-ARCHITECTURE §3.2, §5; CONSTRAINTS §1.3).
  * No shared state: every `boot()` builds a fresh clock, filesystem, TCP source and process. No real clock: the process
  * reads time only through the injected `Clock`, which a test moves by hand. The HTTP and WebSocket sockets are real
  * (loopback, ephemeral port); the only waiting a test does is on a condition or on a ping/pong barrier, never on a duration.
@@ -21,7 +21,7 @@
  *     dataDir: string                     // where the process keeps its durable files (checks per event, the `seq` high-water mark)
  *     eventId?: string; eventName?: string   // the configured event (§2.2: asserted, never discovered). Absent: no event configured,
  *                                         // `GET /api/events/current` is `404 event-not-found`
- *     persistEvent?: boolean              // #330: the current event lives in `event.json` of dataDir: without `eventId` the persisted one is reopened or a new opaque id minted;
+ *     persistEvent?: boolean              // the current event lives in `event.json` of dataDir: without `eventId` the persisted one is reopened or a new opaque id minted;
  *                                         // an `eventId` is persisted as current, with the entered name. Off (default): no file, and no `eventId` means no event. main.ts sets it
  *     xml?: { path: string; pollSeconds?: number }   // the snapshot file; absent: `xml.state` is `not-configured`
  *     tcp?: { source: Source }                        // a ready source (tests: `fakeTcp()`), or
@@ -31,16 +31,16 @@
  *     zone?: string; eventDate?: string; externalIdScheme?: string   // the parser context (scripts/lib/ingest-context.ts): venue IANA zone,
  *                                         // the event's date, the scheme of `ExternalId` (defaults: 'Europe/Prague', none, 'on-site')
  *     newId?: () => string                // flag ids, as the checks store's `newId`
- *     stepLog?: (line: string) => void    // TEST-ARCHITECTURE §3.2 step log, one JSON line at a time (row 15); absent: nothing is written
+ *     stepLog?: (line: string) => void    // TEST-ARCHITECTURE §3.2 step log, one JSON line at a time; absent: nothing is written
  *   }
  *   OnsiteHandle = {
  *     port: number                        // the bound port
  *     stop(): Promise<void>               // graceful: stops sources, flushes durable state, closes the sockets
  *     kill(): void                        // a process kill: closes sockets, writes NOTHING more, awaits nothing
- *     startNewEvent(e: { eventId?: string; name: string }): Promise<void>   // #330: without eventId one is minted (and persisted when persistEvent); the explicit "start a new event" action (Scenario E); the contract
+ *     startNewEvent(e: { eventId?: string; name: string }): Promise<void>   // without eventId one is minted (and persisted when persistEvent); the explicit "start a new event" action (Scenario E); the contract
  *                                         // names no REST path for it, so the test drives it here; broadcasts `event.changed`
- *     checks: {                           // the wired checks store of the CURRENT event (#273 N2: exactly one instance per event); every write
- *                                         // is validated first, durable, then pushed as `check.updated` / `flag.updated`. #212's REST handlers call these.
+ *     checks: {                           // the wired checks store of the CURRENT event (exactly one instance per event); every write
+ *                                         // is validated first, durable, then pushed as `check.updated` / `flag.updated`. The REST handlers call these.
  *       putCheck(i: { attemptId: string; run: number; gate: number; valueAtCheck: number | null; checkedBy?: string }): Promise<GateCheck>   // `status` derived
  *       deleteCheck(k: { attemptId: string; run: number; gate: number }): Promise<void>                                                      // pushes `check: null`
  *       createFlag(i: { attemptId: string; run: number; gate: number; comment: string; suggestedValue?: number; createdBy?: string }): Promise<GateFlag>
@@ -52,7 +52,7 @@
  *   Entry point `src/onsite/main.ts` (what `npm run onsite` runs; the T4 tests spawn it as `node --import tsx src/onsite/main.ts <flags>`):
  *     --port <n> --data-dir <dir> --event-id <id> [--event-name <s>] --tcp-host <h> [--tcp-port <n>] --xml <path> [--xml-poll-seconds <s>]
  *     [--zone <iana>] [--event-date <YYYY-MM-DD>] [--external-id-scheme <s>] [--step-log <file>] [--no-discovery]
- *     [--clock-rate <n>] [--clock-origin <iso>] [--clock-wait-stdin]   // round 27 (ADR-017 Rev 7): the process's Clock advances `rate` seconds per wall second starting at `origin`
+ *     [--clock-rate <n>] [--clock-origin <iso>] [--clock-wait-stdin]   // ADR-017 Rev 7: the process's Clock advances `rate` seconds per wall second starting at `origin`
  *                                         // (defaults: rate 1, the system clock). Ingest stamps, the XML poll, the heartbeat and the leave rule all run on it.
  *                                         // The T4 tests give rate = the player's speed and origin = the excerpt's first recorded instant; the poll setting stays 5 s.
  *                                         // Round 27b: with `--clock-wait-stdin` the clock stands still at `origin` until the process reads one line on stdin, then runs at `rate`
@@ -66,7 +66,7 @@
  *   phaseIds(): string[]   entryIds(): string[]   classIds(): string[]   courseIds(): string[]   standings(): Standing[]   (existing: phase(id), entry(id), presented(id), attempts(),
  *   oncourse(), diagnostics()). The process stamps `seq` and the Class/Course `eventId`; the core never sees either.
  *
- * The write path (#212, CONTRACTS §7.3, §7.4, §1.5, §2.9; ADR-010; EVIDENCE Exhibits 13, 14), additions to the same harness:
+ * The write path (CONTRACTS §7.3, §7.4, §1.5, §2.9; ADR-010; EVIDENCE Exhibits 13, 14), additions to the same harness:
  *   `fakeTcp()` is a `WritableSource` (src/sources/types.ts): `isWritable` is true while the source is connected; `write(xml)` records the exact string it is
  *   given in `tcp.written` (the production TcpSource sends it as it is; the `|` terminator is part of what the process hands over, Canoe123 messages are `|`-delimited);
  *   `tcp.failNextWrite(err)` makes the next `write` reject. `tcp.holdNextWrite()` returns `{ reached, release, fail }`: the next `write` is recorded in `written` at once and stays
@@ -87,7 +87,7 @@ import { fakeChecksFs } from '../../store/__tests__/checks-harness.js';
 import { flush, api, type Reply } from './model.js';
 import type { Clock } from '../../ingest/xml-reader.js';
 import type { Source, SourceStatus as ConnStatus } from '../../sources/types.js';
-// The module under test. A missing module is the expected red until #210 lands.
+// The module under test.
 import { startOnsite, type OnsiteHandle, type OnsiteOptions } from '../index.js';
 
 export { flush };
@@ -175,7 +175,7 @@ export function fakeOnsiteFs(initial: Record<string, string> = {}): FakeOnsiteFs
 export interface FakeTcp extends Source {
   started: number;
   stopped: number;
-  /** WritableSource (#212): every string handed to `write`, in order. */
+  /** WritableSource: every string handed to `write`, in order. */
   written: string[];
   readonly isWritable: boolean;
   write(xml: string): Promise<void>;

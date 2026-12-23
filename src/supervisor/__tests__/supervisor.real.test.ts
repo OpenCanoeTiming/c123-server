@@ -1,7 +1,7 @@
 /**
- * #461, #462 (tools project, real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
+ * Real child processes, Linux and windows-latest): the supervisor brings a killed on-site child back on the same event,
  * a stop request ends both processes with the child's exit code 0 and the step log's `end` line, a second supervisor on the same port exits 1,
- * two supervisors started at once leave one (#488), and an on-site process made to throw leaves the error text in `onsite.log`.
+ * two supervisors started at once leave one, and an on-site process made to throw leaves the error text in `onsite.log`.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -83,7 +83,7 @@ const exitOf = (p: ChildProcess): Promise<number | null> =>
     else p.on('exit', (c) => res(c));
   });
 
-describe('supervisor with real child processes (#461)', () => {
+describe('supervisor with real child processes', () => {
   it('restarts a killed child on the same event, refuses a second instance, and a stop ends the child with 0 and the step log end', async () => {
     const dir = tmp('sup-real-');
     const steps = join(dir, 'steps.jsonl');
@@ -177,7 +177,7 @@ describe('supervisor with real child processes (#461)', () => {
     }), 20_000);
   }, 180_000);
 
-  it('#488: two supervisors started at the same moment on one port and data dir: one serves, the other exits 1 as already running', async () => {
+  it('two supervisors started at the same moment on one port and data dir: one serves, the other exits 1 as already running', async () => {
     const dir = tmp('sup-double-');
     const port = await freePort();
     const start = (): { proc: ChildProcess; out: () => string } => {
