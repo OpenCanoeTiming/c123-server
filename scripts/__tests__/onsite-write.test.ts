@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Tier 4, tools project; TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an
+ * Tier 4, tools project (TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an
  * Attempt that has left the on-course set gives 202 and `write.updated{pending}` on `/ws`, the correction command reaches the player's TCP side byte-exact, and the
  * player's write echo (the protocol-docs player) resolves it: `write.updated{confirmed}` and the Attempt's gate holding the written value. With the echo switched off
  * (`POST /echo {"mode":"off"}`) a second write stays `pending` and no later message resolves it (CONTRACTS §2.9: no state is reached by the passage of time alone).

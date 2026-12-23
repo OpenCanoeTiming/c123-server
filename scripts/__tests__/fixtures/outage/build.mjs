@@ -13,7 +13,7 @@
  * tools/recorder.js, XML via --xml-out/--xml-path, TCP cuts --cuts "2026-09-19T09:35:00.000Z/170,2026-09-19T09:45:00.000Z/15".
  * Its wall clock is 2026-11-09, its data 2026-09-19. EVERY instant (chunk `_meta.startTime`, manifest chunk start/end, `ts` stay
  * chunk-relative) is moved by ONE constant offset so that the first TimeOfDay record's instant equals the instant of its original
- * record in nkz-19so (found by content). The first brief worded this as "the first TCP data record"; that record is the player's seek burst whose
+ * record in nkz-19so (found by content). Read literally, "the first TCP data record" would be the player's seek burst whose
  * originals precede the player start by up to 12 s, which breaks the data's own clock (see the manifest `rebase.rule`).
  *
  * Edits (everything else is byte-identical to the recording): only the cut window below is kept, and inside it the XML

@@ -422,7 +422,7 @@ describe('lifecycle (CONTRACTS §2.9, ADR-010)', () => {
   });
 });
 
-describe('a closed Phase (CONTRACTS §2.9: a write on a closed Phase is refused)', () => {
+describe('a closed Phase (CONTRACTS §2.9: a write may target a closed Phase and is accepted and tracked the same way)', () => {
   it('a write to a run of a Phase that is no longer running is accepted and tracked the same way (the recorded snapshot states the race as finished)', async () => {
     const env = await closedRun();
     const phase = (await get(env, `/api/classes/${ODP.classId}/phases`)).body.phases.find((p: J) => p.phaseId === ODP.phaseId);
@@ -852,7 +852,7 @@ describe('DERIVATIONS §6 "After a restart": the TCP row that first names the At
   });
 });
 
-describe('no "no run yet" refusal; an Attempt presents `run` from the observation that creates it (CONTRACTS §7.3, §2.6; TEST-ARCHITECTURE property 10: a generation change sends the fields even when already `not-yet`)', () => {
+describe('no "no run yet" refusal; an Attempt presents `run` from the observation that creates it (CONTRACTS §7.3, §2.6; TEST-ARCHITECTURE property 10: a creating message presents it as `1`)', () => {
   const expectAdmitted = async (env: Env): Promise<void> => {
     const a = (await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === ODP.attemptId);
     expect(a, 'precondition: the Attempt exists').toBeDefined();
