@@ -112,6 +112,22 @@ jobs:
         run: iscc installer/c123-server.iss
         shell: cmd
 
+      # The same proof as the preview build: the installer installs and starts, and the file is a build
+      # of the release channel (C123_BUILD_CHANNEL above).  A failure stops the job, so publish-stable
+      # does not attach the asset.
+      - name: Smoke-test the installer
+        shell: pwsh
+        run: ./installer/smoke-test.ps1 -LogDir "$env:RUNNER_TEMP\smoke-logs"
+
+      - name: Upload smoke-test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-smoke-logs
+          path: ${{ runner.temp }}\smoke-logs
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Read installer version
         id: version
         shell: pwsh
