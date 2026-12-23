@@ -1,4 +1,4 @@
-/** Inputs of the checks wiring, validated before the store is touched (CONTRACTS §1.4 `validation-failed`, §2.10; #273). */
+/** Inputs of the checks wiring, validated before the store is touched (CONTRACTS §1.4 `validation-failed`, §2.10). */
 import type { GateKey } from '../store/checks.js';
 import { isObj } from '../utils/json.js';
 

@@ -1,8 +1,8 @@
 /**
- * Event state and stores of the on-site process (#397): the current event and its `event.json` (#330), the core and the context tracker,
+ * Event state and stores of the on-site process: the current event and its `event.json`, the core and the context tracker,
  * the checks and writes stores per event, and the checks' derived status.
  *
- * #536: everything the process holds for one event is one `EventState`, built whole by `buildEventState`: the boot builds the first one,
+ * Everything the process holds for one event is one `EventState`, built whole by `buildEventState`: the boot builds the first one,
  * a new event (or the return to an earlier one) builds a new one and swaps it in. Nothing is reset field by field.
  */
 import { randomUUID } from 'node:crypto';
@@ -17,7 +17,7 @@ import type { OnsiteOptions } from './index.js';
 import type { OnsiteBase, OnsiteContext } from './context.js';
 
 /**
- * The per-event state (#536). The context holds one reference to it (`cx.ev`); every field is required, so a field added here without a
+ * The per-event state. The context holds one reference to it (`cx.ev`); every field is required, so a field added here without a
  * value in `buildEventState` does not compile.
  */
 export interface EventState {
@@ -42,7 +42,7 @@ export const keyOf = (c: { attemptId: string; run: number; gate: number }): stri
   `${c.attemptId}|${c.run}|${c.gate}`;
 
 const eventFileOf = (b: OnsiteBase): string => `${b.base}event.json`;
-/** #330: the persisted current event, or undefined when there is none; an unreadable file is set aside and reported like the stores' files. */
+/** The persisted current event, or undefined when there is none; an unreadable file is set aside and reported like the stores' files. */
 async function readEventFile(b: OnsiteBase): Promise<{ eventId: string; name?: string } | undefined> {
   const eventFile = eventFileOf(b);
   let text: string;
@@ -72,7 +72,7 @@ export async function writeEventFile(b: OnsiteBase, eventId: string, name: strin
   await writeAtomic(b.fs, eventFile, JSON.stringify({ version: 1, eventId, ...(name !== undefined ? { name } : {}) }));
 }
 
-/** The event at boot: the one given, the persisted one, or a new one (#330); undefined without an id and without persistence. */
+/** The event at boot: the one given, the persisted one, or a new one; undefined without an id and without persistence. */
 export async function bootEvent(b: OnsiteBase): Promise<CurrentEvent | undefined> {
   const { opts } = b;
   // §10 item 40 (a): a boot flag entered non-blank is the operator naming the event; blank or absent, the name awaits the snapshot's title.
@@ -95,7 +95,7 @@ export async function bootEvent(b: OnsiteBase): Promise<CurrentEvent | undefined
       };
 }
 
-/** #457: `xmlConfigured` is read when used: an XML source set while the process runs counts from then on. */
+/** `xmlConfigured` is read when used: an XML source set while the process runs counts from then on. */
 export const newCore = (opts: OnsiteOptions, xmlPath: () => string | undefined): MergeCore =>
   createMergeCore({
     ...(opts.zone !== undefined ? { zone: opts.zone } : { zone: 'Europe/Prague' }),
@@ -149,7 +149,7 @@ export async function writesFor(b: OnsiteBase, eventId: string): Promise<WritesS
   return ws;
 }
 /**
- * #536: the one builder of the per-event state, used by the boot and by every new event. Both stores are open when it resolves; it changes
+ * The one builder of the per-event state, used by the boot and by every new event. Both stores are open when it resolves; it changes
  * nothing the process holds but the per-event store maps. §7.2: the check statuses hydration already serves count as pushed.
  */
 export async function buildEventState(
@@ -196,7 +196,7 @@ const statusesOf = (core: MergeCore, s: ChecksStore, attemptIds?: ReadonlySet<st
         ),
       )
     : s.checksWithStatus(presentedFor(core, attemptIds), attemptIds);
-/** `attemptIds`: only the checks of these Attempts (#549); absent, all. */
+/** `attemptIds`: only the checks of these Attempts; absent, all. */
 export const withStatus = (cx: OnsiteContext, s: ChecksStore, attemptIds?: ReadonlySet<string>): GateCheck[] =>
   statusesOf(cx.ev.core, s, attemptIds);
 /** §2.10: the checks and flags the store holds stay there; only those of an Attempt that exists are served or pushed. */
@@ -209,7 +209,7 @@ export const ofExisting = <T extends { attemptId: string }>(cx: OnsiteContext, i
  * and, for an Attempt a unit just created (`createdIds`: a return after removal, or the first ever, a restart
  * included), every one of its stored checks (status included unchanged) and flags, after the creating
  * `attempt.updated` (the caller appends this after `wire`, which already carries it).
- * `touched` (#549): the Attempts the unit changed, `createdIds` among them; only their checks are derived, a check of any other Attempt
+ * `touched`: the Attempts the unit changed, `createdIds` among them; only their checks are derived, a check of any other Attempt
  * keeps the status it was last pushed with. Absent: every Attempt.
  */
 export function checkAndFlagPushes(

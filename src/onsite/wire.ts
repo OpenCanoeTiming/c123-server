@@ -11,10 +11,10 @@ import type {
   WsPayload,
 } from '@opencanoetiming/c123-contract';
 /**
- * The core holds no Event (§2.2): `details` and `name` are bridge-level state, kept here alone (#283). `nameFrom`
- * (#368 CQ1, DERIVATIONS §10 item 40 (a)) is internal, never served: `'operator'` once a non-blank name was entered
- * (the boot flag, "start a new event" or the rename of #459), so the snapshot's own title never displaces it; `'snapshot'` otherwise.
- * `snapshotTitle` (#459, internal) is the snapshot's own title as last seen, which a cleared rename hands the title back to.
+ * The core holds no Event (§2.2): `details` and `name` are bridge-level state, kept here alone. `nameFrom`
+ * (DERIVATIONS §10 item 40 (a)) is internal, never served: `'operator'` once a non-blank name was entered
+ * (the boot flag, "start a new event" or the operator's rename), so the snapshot's own title never displaces it; `'snapshot'` otherwise.
+ * `snapshotTitle` (internal) is the snapshot's own title as last seen, which a cleared rename hands the title back to.
  */
 export interface CurrentEvent {
   eventId: string;
@@ -72,7 +72,7 @@ function targetCell(value: unknown, gate: unknown): unknown {
 }
 
 /**
- * `WriteRequest` on REST and in `write.updated` (round 28-3): `requestedValue` and `confirmedValue` are the target cell `{ gate, value }`;
+ * `WriteRequest` on REST and in `write.updated`: `requestedValue` and `confirmedValue` are the target cell `{ gate, value }`;
  * the core keeps its cell vector (the merge port's value, CONFORMANCE-VECTORS §1).
  */
 export function onsiteWrite(w: WriteRequest): WriteRequest {

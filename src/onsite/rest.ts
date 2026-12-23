@@ -1,5 +1,5 @@
 /**
- * REST handlers of the on-site process (#397; CONTRACTS §7.3, §7.4): writes, checks and flags. Every handler runs inside the queue;
+ * REST handlers of the on-site process (CONTRACTS §7.3, §7.4): writes, checks and flags. Every handler runs inside the queue;
  * the checks and flags operations are also the handle's `checks`.
  */
 import { randomUUID } from 'node:crypto';

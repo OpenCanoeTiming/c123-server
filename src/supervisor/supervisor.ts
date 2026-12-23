@@ -1,5 +1,5 @@
 /**
- * Supervisor of the on-site process (#461): runs the on-site entry as a child with the same runtime, restarts it when it exits unasked,
+ * Supervisor of the on-site process: runs the on-site entry as a child with the same runtime, restarts it when it exits unasked,
  * stops it cleanly, and refuses a second instance.
  *
  *   node dist/supervisor/supervisor.js [on-site flags]   (flags pass through; `--data-dir` and `--port` get defaults, see data-dir.ts)
@@ -9,9 +9,9 @@
  * - A stop request (SIGINT or SIGTERM, or `stop()`) sends the child `{ type: 'stop' }` over IPC (Windows has no SIGTERM), waits 10 s for
  *   it to exit, then kills it. The supervisor exits 0 when the child exited 0, else 1.
  * - Before the first child, `http://localhost:<port>/api/discover` is asked; an answer means a server is running: exit 1. So is it after a
- *   child that exited before `listening` (#488): two supervisors started at once both pass the first ask, and the one whose child lost the
+ *   child that exited before `listening`: two supervisors started at once both pass the first ask, and the one whose child lost the
  *   port exits 1 with the same message instead of restarting a child that cannot bind.
- * - The tray and notifications (tray.ts, #462) are driven from the child's up and down; `--no-tray` starts neither. Quit before the first
+ * - The tray and notifications (tray.ts) are driven from the child's up and down; `--no-tray` starts neither. Quit before the first
  *   `listening` is not held back: the stop request is lost until the child registers its listener, so it ends on the 10 s kill.
  * - `supervisor.log` in the data dir, rotated like `onsite.log`: start, child exits, restarts and their delays, the child's last stderr lines.
  */
@@ -50,9 +50,9 @@ export interface SupervisorOptions {
   probe: (port: number) => Promise<boolean>;
   log: (line: string) => void;
   exit: (code: number) => void;
-  /** #462: the child printed `listening`; `restarted` when an earlier child exited unasked. A throwing hook is logged and ignored. */
+  /** The child printed `listening`; `restarted` when an earlier child exited unasked. A throwing hook is logged and ignored. */
   onUp?: (restarted: boolean) => void;
-  /** #462: the child exited unasked and will be restarted. */
+  /** The child exited unasked and will be restarted. */
   onDown?: () => void;
 }
 
@@ -121,7 +121,7 @@ export function createSupervisor(o: SupervisorOptions): Supervisor {
         stopped();
         return;
       }
-      // #488: a child that never came up while the port answers lost the port to another instance started at the same moment
+      // A child that never came up while the port answers lost the port to another instance started at the same moment
       if (upAt === undefined)
         void o.probe(o.port).then((answers) => {
           if (!answers || stopping !== undefined || child !== undefined) return;
@@ -229,7 +229,7 @@ export function runSupervisor(
     file.write(l);
     process.stdout.write(`supervisor: ${l}\n`);
   };
-  // #462: the tray and notifications live here, so they survive a restart of the child; `--no-tray` starts neither.
+  // The tray and notifications live here, so they survive a restart of the child; `--no-tray` starts neither.
   const tray = openTray({ port, noTray, clock, log: line, onQuit: () => void sup.stop() });
   const sup = createSupervisor({
     port,

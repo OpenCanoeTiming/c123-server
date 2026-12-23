@@ -120,7 +120,7 @@ export function renderSources(sources) {
   }).join('');
 }
 
-// ---- XML source (the block of the Sources card; routes of #457) ------------------------------------------------------
+// ---- XML source (the block of the Sources card; the XML source routes) ------------------------------------------------------
 
 const XML_CHOICES = [
   { mode: 'auto-offline', label: 'Auto - offline copy (recommended)', key: 'offline' },
@@ -181,14 +181,14 @@ export function renderXmlBlock(view) {
   return `<p class="text-sm" id="xmlCurrent">${escapeHtml(view.current)}</p>${group}${manual}`;
 }
 
-/** The answer to a change: the routes of #457 answer `{ error: <text> }` on a refusal; an error no route answers itself is the envelope (CONTRACTS §1.4). */
+/** The answer to a change: the XML source routes answer `{ error: <text> }` on a refusal; an error no route answers itself is the envelope (CONTRACTS §1.4). */
 export function xmlResultView(status, body) {
   if (status === 200) return { ok: true, error: null };
   const text = messageOf(body);
   return { ok: false, error: text ?? `Unexpected response ${status}` };
 }
 
-// ---- Live panel (routes of #494: GET and PUT /api/admin/live; the state is `sources.live`) ----------------------------
+// ---- Live panel (the live routes: GET and PUT /api/admin/live; the state is `sources.live`) ----------------------------
 
 export const LIVE_PATH = '/api/admin/live';
 
@@ -264,7 +264,7 @@ export function liveResultView(status, body) {
   return { ok: false, error: `Request failed with status ${status}` };
 }
 
-// ---- XML mismatch banner (route of #460) -----------------------------------------------------------------------------
+// ---- XML mismatch banner (the mismatch route) -----------------------------------------------------------------------------
 
 export const MISMATCH_PATH = '/api/admin/xml-mismatch';
 
@@ -310,7 +310,7 @@ export function newEventView(status, body) {
   return { ok: false, title: error ? error.message : `Unexpected response ${status}`, lines, note: error ? `${status} ${error.code}` : '' };
 }
 
-// ---- rename the current event (#459) ---------------------------------------------------------------------------------
+// ---- rename the current event ---------------------------------------------------------------------------------
 
 const EVENT_NAME_PATH = '/api/admin/events/current';
 
@@ -381,7 +381,7 @@ export function clientConfigRequest(key, form, assetChanges) {
   config.browseAfterHighlight = form.browseAfterHighlight;
   config.showClub = form.showClub;
   config.showNation = form.showNation;
-  // Only the changed keys; a new image is its data URI, Clear and Use default are null (the server keeps no per-client null, #454).
+  // Only the changed keys; a new image is its data URI, Clear and Use default are null (the server keeps no per-client null).
   const changed = Object.entries(assetChanges || {});
   if (changed.length > 0) config.assets = Object.fromEntries(changed.map(([k, c]) => [k, c.dataUri ? c.dataUri : null]));
   return { method: 'PUT', path: `/api/clients/${encodeURIComponent(key)}/config`, body: config };
@@ -402,7 +402,7 @@ export function renderClientCard(client) {
 }
 
 // ---- default assets (R-30: GET/PUT /api/config/assets, DELETE /api/config/assets/{key}) ---------------------------------
-// The image functions are pure and exported: the per-client overrides (#456) use the same steps.
+// The image functions are pure and exported: the per-client overrides use the same steps.
 
 export const ASSET_KEYS = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
 export const ASSET_LIMITS = {

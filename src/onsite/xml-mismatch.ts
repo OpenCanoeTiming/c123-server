@@ -1,5 +1,5 @@
 /**
- * #460 (#430, R-30, R-5): does the XML file the server reads belong to the event Canoe123 is running? The race ids of the schedule the TCP feed
+ * R-30, R-5: does the XML file the server reads belong to the event Canoe123 is running? The race ids of the schedule the TCP feed
  * sends are compared with those of the snapshot last read. Nothing is checked until both are known and an XML path is set. A difference must
  * last `GRACE_SECONDS` and is then checked again before it counts; while it stands it is re-checked every `RECHECK_SECONDS` and it ends when
  * the two agree. Operator-only: the state is served at `GET /api/admin/xml-mismatch`, never on `/ws`, and its start and end are one log line each.

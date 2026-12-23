@@ -1,5 +1,5 @@
 /**
- * The on-site process's log file (#395): `onsite.log` in the data dir, one timestamped line per entry, rotated by size to a single
+ * The on-site process's log file: `onsite.log` in the data dir, one timestamped line per entry, rotated by size to a single
  * `onsite.log.1` (an older generation is overwritten). The timestamp comes from the injected clock. A write that fails is dropped: logging
  * must never take the process down.
  */
@@ -18,7 +18,7 @@ export interface LogFile {
   tail(limit: number): string[];
 }
 
-/** `name` defaults to `onsite.log`; the supervisor's `supervisor.log` is rotated the same way (#461). */
+/** `name` defaults to `onsite.log`; the supervisor's `supervisor.log` is rotated the same way. */
 export function createLogFile(o: { dir: string; clock: { now(): number }; maxBytes?: number; name?: string }): LogFile {
   const file = path.join(o.dir, o.name ?? LOG_FILE_NAME);
   const rotated = `${file}.1`;

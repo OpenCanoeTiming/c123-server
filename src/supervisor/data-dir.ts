@@ -1,5 +1,5 @@
 /**
- * Defaults the supervisor adds to the on-site flags (#461): the data dir `%APPDATA%\c123-server\onsite` on Windows and
+ * Defaults the supervisor adds to the on-site flags: the data dir `%APPDATA%\c123-server\onsite` on Windows and
  * `~/.c123-server/onsite` elsewhere (beside the legacy server's `settings.json` and `server.log`, never inside their files), and the port
  * 27123, or `C123_SERVER_PORT`, or `PORT`.
  */

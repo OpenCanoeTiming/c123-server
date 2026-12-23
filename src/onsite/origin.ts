@@ -1,5 +1,5 @@
 /**
- * #540 (CONTRACTS §7 intro, §1.4 `forbidden`): a page from another origin calls only the routes of boards and tablets. The reads and
+ * CONTRACTS §7 intro, §1.4 `forbidden`: a page from another origin calls only the routes of boards and tablets. The reads and
  * the tablet's writes answer it with `Access-Control-Allow-Origin: *` and a preflight that allows only what they need; every other
  * route, a route added later included, refuses it with `403 forbidden` before it acts and never carries an `Access-Control-*` header.
  * The streams `/ws` and `/ws/client` are upgrades and never reach this middleware.

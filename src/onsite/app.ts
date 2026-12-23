@@ -42,9 +42,9 @@ export interface OnsiteApi {
   event(): CurrentEvent | undefined;
   core(): MergeCore;
   sources(): SourceStatus;
-  /** #460 (R-30, R-5): whether the XML file read is another event than Canoe123 runs; operator-only, outside the contract. */
+  /** R-30, R-5: whether the XML file read is another event than Canoe123 runs; operator-only, outside the contract. */
   xmlMismatch(): J;
-  /** #395: the last lines of the log file, oldest first. */
+  /** The last lines of the log file, oldest first. */
   logTail(limit: number): string[];
   checksOf(phaseId: string): { checks: GateCheck[]; flags: GateFlag[] };
   rebaseline(scope: RebaselineScope): Promise<RebaselineOutcome>;
@@ -56,17 +56,17 @@ export interface OnsiteApi {
   deleteCheck(a: AttemptRoute, gate: string): Promise<RestReply>;
   createFlag(a: AttemptRoute, key: string | undefined, body: unknown): Promise<RestReply>;
   resolveFlag(flagId: string, body: unknown): Promise<RestReply>;
-  /** #331: the admin action "start a new event"; throws ValidationError on bad input. Resolves with the new event as served. */
+  /** The admin action "start a new event"; throws ValidationError on bad input. Resolves with the new event as served. */
   startNewEvent(e: { eventId?: string; name: string }): Promise<J>;
-  /** #459 (R-30): renames the current event; undefined when there is none; throws ValidationError on a name not a string or null. */
+  /** R-30: renames the current event; undefined when there is none; throws ValidationError on a name not a string or null. */
   renameEvent(name: unknown): Promise<CurrentEvent | undefined>;
-  /** #494 (R-30): the current event's live entry, `{ url, enabled, keySet, state }`, never the key; undefined without an event. */
+  /** R-30: the current event's live entry, `{ url, enabled, keySet, state }`, never the key; undefined without an event. */
   liveSetting(): J | undefined;
-  /** #494: saves `{ url, apiKey?, enabled }` for the current event; resolves as `liveSetting`; throws ValidationError on a bad body. */
+  /** Saves `{ url, apiKey?, enabled }` for the current event; resolves as `liveSetting`; throws ValidationError on a bad body. */
   saveLive(body: unknown): Promise<J | undefined>;
-  /** #328 (R-26): `/api/clients*`, outside the contract; absent, the routes do not exist. */
+  /** R-26: `/api/clients*`, outside the contract; absent, the routes do not exist. */
   clientRoutes?: Router;
-  /** #457 (R-30): `/api/config/xml`, outside the contract; absent, the routes do not exist. */
+  /** R-30: `/api/config/xml`, outside the contract; absent, the routes do not exist. */
   xmlRoutes?: Router;
 }
 export interface AttemptRoute {
@@ -87,14 +87,14 @@ export const errorBody = (error: ErrorEnvelope['error']): ErrorEnvelope => ({ er
 export function createApp(api: OnsiteApi): express.Express {
   const app = express();
   app.use(originPolicy);
-  // #454: the two routes that carry images take bodies up to 50 MB, as the legacy server did; every other route 1 MB
+  // The two routes that carry images take bodies up to 50 MB, as the legacy server did; every other route 1 MB
   app.put(['/api/config/assets', '/api/clients/:ip/config'], express.json({ limit: '50mb' }));
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/discover', (_req, res) => {
     res.json({
       service: 'c123-server',
-      // #550: the package.json version, the one the installer's file name and Windows entry carry
+      // The package.json version, the one the installer's file name and Windows entry carry
       version: APP_VERSION,
       port: api.port(),
       eventName: api.event()?.name ?? null,
@@ -113,7 +113,7 @@ export function createApp(api: OnsiteApi): express.Express {
       event: onsiteEvent(event),
       classes: core.classIds().map((id) => classWhole(core.class(id), event.eventId)),
       courses: core.courseIds().map((id) => courseWhole(core.course(id), event.eventId)),
-      // §7.1 (round 27b): observed Phases whose class is not yet stated, created by no message yet; their Attempts are fetched as for a listed Phase
+      // §7.1: observed Phases whose class is not yet stated, created by no message yet; their Attempts are fetched as for a listed Phase
       pendingPhaseIds: core.phaseIds().filter((p) => core.phase(p)['classId'] === undefined),
     });
   });
@@ -233,7 +233,7 @@ export function createApp(api: OnsiteApi): express.Express {
     }
   });
 
-  // #331: outside the §7 contract, like `/api/clients`: the one deliberate admin action that starts a new event
+  // Outside the §7 contract, like `/api/clients`: the one deliberate admin action that starts a new event
   app.post('/api/admin/events', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const b = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as {
@@ -258,7 +258,7 @@ export function createApp(api: OnsiteApi): express.Express {
     res.json(api.xmlMismatch());
   });
 
-  // #459 (R-30): outside the §7 contract; `nameFrom` tells the admin page where the name comes from, null before any snapshot title
+  // R-30: outside the §7 contract; `nameFrom` tells the admin page where the name comes from, null before any snapshot title
   const nameFromOf = (e: CurrentEvent): 'manual' | 'xml' | null =>
     e.nameFrom === 'operator' ? 'manual' : e.snapshotTitle !== undefined ? 'xml' : null;
   const noEvent = (res: Response): void => {
@@ -288,7 +288,7 @@ export function createApp(api: OnsiteApi): express.Express {
     }
   });
 
-  // #494 (R-30): outside the §7 contract; the key is write-only here
+  // R-30: outside the §7 contract; the key is write-only here
   app.get('/api/admin/live', (_req, res) => {
     const l = api.liveSetting();
     if (l === undefined) noEvent(res);

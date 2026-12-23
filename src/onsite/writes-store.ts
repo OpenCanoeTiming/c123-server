@@ -38,7 +38,7 @@ export interface WritesStore {
   get(writeId: string): J | undefined;
   /** Every WriteRequest still `pending`, as stored: with its `retainedCell` when it has one. */
   pending(): J[];
-  /** The same records as `pending()`, as held, without a copy: for a caller that only reads them (#549). */
+  /** The same records as `pending()`, as held, without a copy: for a caller that only reads them. */
   heldPending(): readonly J[];
   /** The WriteRequest a bound, unexpired key maps to. */
   byWriteKey(key: string): J | undefined;

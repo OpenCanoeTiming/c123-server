@@ -1,6 +1,6 @@
 /**
- * The one context object the parts of the on-site process share (#397). The parts read and write its fields at call time (`cx.ev.event`,
- * `cx.ev.core`, `cx.ev.store`, ...), never a copy taken earlier, so every handler sees the same state. #536: what belongs to one event is
+ * The one context object the parts of the on-site process share. The parts read and write its fields at call time (`cx.ev.event`,
+ * `cx.ev.core`, `cx.ev.store`, ...), never a copy taken earlier, so every handler sees the same state. What belongs to one event is
  * one `EventState` (`event-state.ts`), held by the one reference `cx.ev` and replaced whole; the rest belongs to the process.
  *
  * Also the log helpers and the queue and the push: one queue serialises everything that moves state or takes a `seq`; `emit` stamps and sends.
@@ -41,7 +41,7 @@ export interface OnsiteBase {
   /** A set-aside name for `file` that nothing has in the directory: an earlier set-aside is never overwritten. */
   setAsideName(file: string): Promise<string>;
   report(store: AdminLogEntry['store'], file: string, setAsideAs: string, reason: string, eventId?: string): void;
-  /** #273 N2: one store instance per event, ever. A return to an earlier event gets the instance it had. */
+  /** One store instance per event, ever. A return to an earlier event gets the instance it had. */
   readonly stores: Map<string, ChecksStore>;
   /** The write requests and idempotency keys, one durable file per event (`writes-store.ts`). */
   readonly writeStores: Map<string, WritesStore>;
@@ -52,13 +52,13 @@ export interface OnsiteContext extends OnsiteBase {
   stopping: boolean;
   readonly seq: SeqCounter;
 
-  /** #536: the state of the current event, built whole by `buildEventState` and swapped as one. */
+  /** The state of the current event, built whole by `buildEventState` and swapped as one. */
   ev: EventState;
 
   // the queue and the push
   tail: Promise<unknown>;
   readonly clients: Set<WebSocket>;
-  /** #536: the unit listeners of this process (`UnitListener`). */
+  /** The unit listeners of this process (`UnitListener`). */
   readonly unitListeners: Set<UnitListener>;
 
   // sources
@@ -67,9 +67,9 @@ export interface OnsiteContext extends OnsiteBase {
   upstreamInstance: 'main' | 'backup' | 'offline' | null;
   timingClockOffsetSeconds: number | null;
   xmlStatus: XmlReaderStatus;
-  /** #457: which file the reader reads; the operator may change it while the process runs. */
+  /** Which file the reader reads; the operator may change it while the process runs. */
   readonly xmlSource: XmlSource;
-  /** #460: whether the XML file read belongs to the event Canoe123 runs; operator-only. */
+  /** Whether the XML file read belongs to the event Canoe123 runs; operator-only. */
   readonly xmlMismatch: XmlMismatch;
   sourcesSent: string;
   /** Set by `startReader` before anything reads it. */
@@ -78,7 +78,7 @@ export interface OnsiteContext extends OnsiteBase {
 
   stepLog: (StepLog & { reset(): void }) | undefined;
   port: number;
-  /** #494: the bridge to live of the current event's entry; `SourceStatus.live` is its state. */
+  /** The bridge to live of the current event's entry; `SourceStatus.live` is its state. */
   readonly bridge: Bridge;
 }
 
@@ -100,7 +100,7 @@ export function createBase(opts: OnsiteOptions): OnsiteBase {
       return `${en.kind} store=${en.store}${en.eventId !== undefined ? ` event=${en.eventId}` : ''} file=${en.file} setAsideAs=${en.setAsideAs} reason=${en.reason}`;
     if (en.kind === 'store-write-failed') return `${en.kind} store=${en.store} file=${en.file} reason=${en.reason}`;
     if (en.kind === 'xml-table-emptied') return `${en.kind} phase=${en.phaseId} count=${en.count}`;
-    // #367: every other ingest-only kind (`unparseable-field`, `gates-absent`, ...), and #494's `live-push-refused`, whatever fields it carries
+    // Every other ingest-only kind (`unparseable-field`, `gates-absent`, ...), and the bridge's `live-push-refused`, whatever fields it carries
     return `${en.kind} ${JSON.stringify(en)}`;
   };
   const sink =
@@ -167,7 +167,7 @@ export const background = (cx: OnsiteContext, task: () => Promise<unknown> | unk
 };
 
 /**
- * In-process listeners of every unit broadcast (#492), each set belonging to one process (#536): each gets the stamped messages once they went to the sockets, and the context to read the
+ * In-process listeners of every unit broadcast, each set belonging to one process: each gets the stamped messages once they went to the sockets, and the context to read the
  * core through. A listener cannot delay or fail the unit: it is called synchronously after the sockets, and what it throws is logged and dropped.
  * A message sent to one client only (`only`, a hydration's `event.changed`) is no unit and reaches no listener.
  */
