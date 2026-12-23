@@ -8,7 +8,7 @@
  *   nkz:  2026-09-19 nkz-19so, C1M_BR1_19 bib 7: run 1 (listing, row, finish), the row wiped (retraction), then run 2 (start, row, finish).
  */
 import { REC } from '../../core/__tests__/fixtures/real-excerpts.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import { EMPTY_ONCOURSE, feedTcp, feedXml, derived, type Env } from './onsite-harness.js';
 
 export interface Unit { kind: 'tcp' | 'xml'; rec: { observedAt: string; data: string } }

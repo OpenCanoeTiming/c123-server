@@ -4,7 +4,7 @@
  * RaceId fails at this tier too.
  */
 import { describe, expect, it } from 'vitest';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { connected, coreWith, derive, tcpUnit } from './streams.js';
 
 const DAY = { C1M_BR2_18: '2026-04-18' };

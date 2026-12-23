@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the five committed re-run fixtures (#207) from the recordings in c123-protocol-docs. Run once, by hand; the
+ * Builds the five committed re-run fixtures from the recordings in c123-protocol-docs. Run once, by hand; the
  * test never runs it and the fixtures are what is committed. Reproducible: same recordings, same bytes.
  *
  *   node build.mjs <recordings .cache dir> <output dir>
@@ -146,7 +146,7 @@ function write(dir, src, out, fixture) {
 }
 
 // =====================================================================================================================
-// nkz-19so C1M_BR1_19 bib 7, the recorded jury re-run (rows 1 and 2)
+// nkz-19so C1M_BR1_19 bib 7, the recorded jury re-run
 // =====================================================================================================================
 const NKZ = { rec: '2026-09-19-2026-nkz-19so', race: 'C1M_BR1_19', bib: '7', id: '119189.C1M', classId: 'C1M', from: '2026-09-19T10:44:00.000Z', to: '2026-09-19T12:43:59.000Z' };
 const nkzBefore = excerpt(NKZ);
@@ -181,7 +181,7 @@ write(join(outRoot, 'nkz-bib7-row-after'), NKZ, nkzAfter, {
 });
 
 // =====================================================================================================================
-// jarni-so-odp K1W_BR1_18 bib 24: a recorded single run ending in DNF, then a non-wizard re-run (rows 3 and 4)
+// jarni-so-odp K1W_BR1_18 bib 24: a recorded single run ending in DNF, then a non-wizard re-run
 // =====================================================================================================================
 const J = { rec: '2026-04-18-jarni-so-odp', race: 'K1W_BR1_18', bib: '24', id: null, classId: 'K1W', from: '2026-04-18T12:58:00.000Z', to: '2026-04-18T13:05:30.000Z' };
 const DONOR = '30';
@@ -285,7 +285,7 @@ write(join(outRoot, 'dnf-rerun-row-after'), J, dnfAfter, {
 });
 
 // =====================================================================================================================
-// nkz-19so K1M_BR2_19 bib 54: a DNS standing on TCP across the start; a later changed start is a correction (row 5)
+// nkz-19so K1M_BR2_19 bib 54: a DNS standing on TCP across the start; a later changed start is a correction
 // =====================================================================================================================
 const M = { rec: '2026-09-19-2026-nkz-19so', race: 'K1M_BR2_19', bib: '54', id: null, classId: 'K1M', from: '2026-09-19T09:45:00.000Z', to: '2026-09-19T09:52:00.000Z' };
 for (const r of records(M.rec, M.from, M.to)) {
@@ -316,7 +316,7 @@ write(join(outRoot, 'mark-at-start-then-correction'), M, mark.out, {
 });
 
 // =====================================================================================================================
-// jarni-so-odp K1W_BR1_18 bib 25: a recorded TIMED finish, then a non-wizard re-run with no wipe (#207 round 27g Q4)
+// jarni-so-odp K1W_BR1_18 bib 25: a recorded TIMED finish, then a non-wizard re-run with no wipe
 // =====================================================================================================================
 function timedFixture(name, rowMovedAfterFinish) {
   const T25 = { ...J, bib: '25', id: null };

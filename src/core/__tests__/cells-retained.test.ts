@@ -5,7 +5,7 @@
  * recording; the re-deliveries and the change are derived copies of a recorded listing (no new text invented).
  */
 import { describe, expect, it } from 'vitest';
-import { JA51, JA51_XML } from './fixtures/round24-excerpts.js';
+import { JA51, JA51_XML } from './fixtures/jarni-ne-do-bib51-excerpts.js';
 import { connected, coreWith, derive, tcpUnit, xmlUnit } from './streams.js';
 
 const JA = 'K1M_BR2_19:51';

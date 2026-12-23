@@ -129,7 +129,7 @@ describe.skipIf(REC === undefined)('main.ts on a finished XML alone (no TCP sour
     expect(stderr).not.toMatch(/tcp/i);
   });
 
-  // No --tcp-host, no given source and no discovery: no TCP source exists, so the status must not read as a source trying to connect (CONTRACTS §2.8, maintainer answer A1).
+  // No --tcp-host, no given source and no discovery: no TCP source exists, so the status must not read as a source trying to connect (CONTRACTS §2.8: a missing source must not nag).
   it('reports the TCP source as not configured', () => {
     expect(sources.tcp.state).toBe('not-configured');
   });

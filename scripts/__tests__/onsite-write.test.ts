@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #212 row 12, #446 (tier 4, tools project; TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an
+ * Tier 4, tools project; TEST-ARCHITECTURE §3.4): the on-site process against `player.js`, fed the recorded nkz-19so stream: a penalty write on an
  * Attempt that has left the on-course set gives 202 and `write.updated{pending}` on `/ws`, the correction command reaches the player's TCP side byte-exact, and the
- * player's write echo (c123-protocol-docs#19) resolves it: `write.updated{confirmed}` and the Attempt's gate holding the written value. With the echo switched off
+ * player's write echo (the protocol-docs player) resolves it: `write.updated{confirmed}` and the Attempt's gate holding the written value. With the echo switched off
  * (`POST /echo {"mode":"off"}`) a second write stays `pending` and no later message resolves it (CONTRACTS §2.9: no state is reached by the passage of time alone).
  *
  * The player reports how many commands it received (`/status.writes`), not their bytes. The bytes are therefore observed by a transparent recording proxy placed on the
@@ -84,7 +84,7 @@ async function recordingProxy(target: number): Promise<{ port: number; toPlayer:
   return { port: (server.address() as { port: number }).port, toPlayer: () => Buffer.concat(chunks).toString('utf8') };
 }
 
-describe.skipIf(!HAVE)('row 12: the real process against player.js (TEST-ARCHITECTURE §3.4)', () => {
+describe.skipIf(!HAVE)('the real process against player.js (TEST-ARCHITECTURE §3.4)', () => {
   it('a penalty write on an Attempt that has left the on-course set: 202 and write.updated pending on /ws, the correction command byte-exact on the player\'s TCP side; the echo confirms it, and with the echo off a write stays pending', async () => {
     const dir = path.join(tmp(), 'excerpt');
     const cut = spawnSync(process.execPath, [EXTRACT, REC, '--output', dir, '--from', String(globalMs(FROM)), '--to', String(globalMs(TO)), '--label', 'onsite-write'], { encoding: 'utf8', timeout: 120_000 });

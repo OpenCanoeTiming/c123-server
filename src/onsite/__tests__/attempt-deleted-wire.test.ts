@@ -48,7 +48,7 @@ async function closedOdp(): Promise<{ env: Env; run: number }> {
   const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
   for (const u of ODP.units()) await feed(env, u);
   // ODP.units() ends with bib 56 still listed (no TCP message after its last listing ever applies the leave
-  // rule, F1): an empty on-course message closes it, as startup-store.test.ts's prime() does, so the removal
+  // rule): an empty on-course message closes it, as startup-store.test.ts's prime() does, so the removal
   // below is genuinely admitted (ADR-015 Revision 6 rule 2: an Attempt in the on-course set is never removed).
   await feed(env, ODP.emptyAt(env.clock.now() + 1000));
   const a = (await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === ODP.attemptId);

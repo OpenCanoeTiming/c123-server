@@ -122,7 +122,7 @@ describe('ADR-015 Rev 5 rule 2, the guard', () => {
     const absentBib9Only = (): Array<Record<string, unknown>> => [{ bib: '9', outcome: dur(84), placement: { rank: 1, order: 1 }, judgingComplete: true }];
 
     // (a) a rewrite whose content age predates the tcp push: the guard refuses; a later rewrite retracts.
-    // Bib 11 stays listed (a finisher the stream still lists, as rows 1, 2, 4 and 5 keep it), so neither
+    // Bib 11 stays listed (a finisher the stream still lists, as the blocks above keep it), so neither
     // rewrite is ever admitted for removal (ADR-015 Revision 6 rule 2: an Attempt in the on-course set is
     // never removed): both snapshots retract or not under INV-2c alone, which is what this block tests
     // (without the listing the second rewrite is admitted and the removal takes the

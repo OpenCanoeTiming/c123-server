@@ -1,6 +1,6 @@
 /**
  * The admin page of the on-site process (src/admin-ui). Evidence: CONTRACTS §7.1 (the routes and their bodies), §1.4
- * (error envelope, `source-unavailable` reason), §2.8 (a missing source must not nag, maintainer answer A1), ARCHITECTURE §6
+ * (error envelope, `source-unavailable` reason), §2.8 (a missing source must not nag), ARCHITECTURE §6
  * ("A stale value that nothing clears": the operator learns from `snapshotWrittenAt` whether the correction was already in the snapshot).
  * main.js is an ES module whose request building and response-to-view logic are plain exported functions, tested here without a DOM.
  */

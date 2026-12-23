@@ -1,36 +1,36 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 rows 14 and 15 (tier 4, tools project): the on-site process as a real process, fed by `player.js` over real sockets and the real XML
+ * Tier 4, tools project: the on-site process as a real process, fed by `player.js` over real sockets and the real XML
  * poll timer, presents the state the direct-injection replay presents (ADR-017 M1 gate 5, "a real process"), and its step log passes gate 2.
  * Real time is the point of this tier: nothing here injects a clock. Skipped when the recordings or the protocol-docs tools are absent.
  *
  * The excerpt is cp3-cross (Kayak Cross) cut with tools/extract-excerpt.js, so log and raw stream are one cold cut (TEST-ARCHITECTURE §3.2):
- *   10x: 2026-04-26T08:44:00Z-08:46:30Z: 3 XML snapshots, 2 oncourse-left (closures), whole finished results tables (measured on #242's replay: 582 steps)
+ *   10x: 2026-04-26T08:44:00Z-08:46:30Z: 3 XML snapshots, 2 oncourse-left (closures), whole finished results tables (582 steps in the direct-injection replay)
  *   1x:  2026-04-26T08:45:00Z-08:46:15Z: 2 XML snapshots, finishes, on-course listings (the short cut)
  * Reference: `scripts/replay-direct.ts` over the same excerpt (no window), its step log's deltas folded by the §1.6/§7.2 client rules
  * (src/onsite/__tests__/model.ts). The process's side: every hydration endpoint of §7.1 read over HTTP, folded the same way.
  *
- * The process is started as `node --import tsx src/onsite/main.ts <flags>` (flags: onsite-harness.ts header) on the player's clock (round 27, ADR-017
+ * The process is started as `node --import tsx src/onsite/main.ts <flags>` (flags: onsite-harness.ts header) on the player's clock (ADR-017
  * Revision 7): `--clock-rate <speed> --clock-origin <the excerpt's first recorded instant>`, the XML poll setting stays 5 s and the clock scales it; poll,
  * heartbeat, ingest stamps and the leave rule all read that clock. `--external-id-scheme replay` is the replay driver's own scheme.
  *
- * CLOSED LIST removed before comparing (round 27 Q1.2), nothing else; any other difference fails, and a real-timing difference is reported with its cause:
+ * CLOSED LIST removed before comparing, nothing else; any other difference fails, and a real-timing difference is reported with its cause:
  *   observedAt   inside every Observed `known` envelope and every provenance record: a receipt instant, later than recorded by delivery latency (N-fold at N x)
  *   asOf         on a Standing and on the on-course set: the ingest time of a unit (same reason)
  *   asOfSeq/seq  the process's counter; the replay driver counts nothing (it logs `ingestSeq: 0`)
- *   run.source   `source` on the Attempt's `run` envelope only (round 27b): the core's own stamp of the observation at which the generation was first seen, which no
+ *   run.source   `source` on the Attempt's `run` envelope only: the core's own stamp of the observation at which the generation was first seen, which no
  *                INV-2 rule orders between sources, so at a cold start it is the real arrival order of the poll against the stream. `source` is compared on every other field.
  * Compared in full: every structural field; every set (on-course membership and order, `featuredByUpstream`, Standing entries, diagnostics); of every Observed
  * field `state`, `value`, `eventTime`, `confidence`, `provisional`. `eventTime` is content, never stripped.
  * Two serialisation rules of the contract are applied to the reference, not tolerated as differences: Person.birthDate -> birthYear (§7 intro) and the `eventId`
  * the process gives every Class and Course (§2.3, §2.12). Not compared, the replay having no counterpart: `event` of /api/events/current (the core has no Event;
  * the bridge asserts it) and /api/sources (a connection fact): only checked present.
- * Start (c123-protocol-docs#28, player.js `--start-paused`): the player is started paused, the test waits until the process's TCP client is connected, asserts the
+ * Start (player.js `--start-paused`): the player is started paused, the test waits until the process's TCP client is connected, asserts the
  * player's `/status` is `paused` (the first client gets nothing until `/play`), then writes `play` to the process's stdin (its clock starts) and POSTs `/play`
  * together. What remains is the delivery latency of one control call; the test MEASURES the offset instead of assuming it: the median of
  * (the process's stamp minus the replay's stamp) over the TCP steps both logs hold with the same elements, printed in every state-comparison failure message.
  * Nothing is stripped for it; a leave, a `provisional` flag or a content age that differs near the start of the window is read against that figure first.
- * Gate 2 (round 27 Q1.3): the checker with `--recording` must report 0 on the 1x log. At 10x the receive latency is outside the leave margin, so that log is
+ * Gate 2: the checker with `--recording` must report 0 on the 1x log. At 10x the receive latency is outside the leave margin, so that log is
  * asserted written with the hydration step first and is no gate-2 evidence. Never the D-only reading.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -122,7 +122,7 @@ const compared = (m: ReturnType<typeof emptyModel>): J => {
   delete v['event']; delete v['sources']; delete v['checks']; delete v['flags'];
   return strip(v) as J;
 };
-/** Closed list, last item (round 27b): `source` on `run` only, the core's own stamp of the observation at which the generation was first seen (cold-start arrival order). */
+/** Closed list, last item: `source` on `run` only, the core's own stamp of the observation at which the generation was first seen (cold-start arrival order). */
 const comparedPair = (p: ReturnType<typeof emptyModel>, r: ReturnType<typeof emptyModel>, key: string): [unknown, unknown] => {
   const one = (m: ReturnType<typeof emptyModel>): unknown => {
     const v = compared(m)[key];
@@ -242,7 +242,7 @@ const WINDOWS = [
   { speed: 1, from: '2026-04-26T08:45:00.000Z', to: '2026-04-26T08:46:15.000Z' },
 ] as const;
 
-describe.skipIf(!HAVE)('rows 14 and 15: a real process fed by player.js (ADR-017 gate 5; TEST-ARCHITECTURE §3.2)', () => {
+describe.skipIf(!HAVE)('a real process fed by player.js (ADR-017 gate 5; TEST-ARCHITECTURE §3.2)', () => {
   for (const w of WINDOWS) {
     describe(`cp3-cross ${w.from.slice(11, 19)}-${w.to.slice(11, 19)}Z at ${w.speed}x`, () => {
       let run: Run;
@@ -284,8 +284,8 @@ describe.skipIf(!HAVE)('rows 14 and 15: a real process fed by player.js (ADR-017
         expect(last).toHaveProperty('end');
       }, 900_000);
 
-      // Round 27 Q1.3: the 1x log only; at 10x the latency is outside the leave margin and the log is no gate-2 evidence.
-      // Declared only for 1x (not skipped at 10x): `npm run gates` fails on any skip (#313).
+      // The 1x log only; at 10x the latency is outside the leave margin and the log is no gate-2 evidence.
+      // Declared only for 1x (not skipped at 10x): `npm run gates` fails on any skip.
       // A real process stamps a step with the instant it read the message, so upstream may already have dropped a finished boat
       // from its list by then (195 ms after its last naming in this cut). The checker accepts a naming within 1000 ms before the
       // stamp: well above the measured lateness, well below the 4 s leave constant of DERIVATIONS §4.1.

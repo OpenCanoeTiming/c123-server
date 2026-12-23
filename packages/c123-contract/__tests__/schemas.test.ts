@@ -1,4 +1,4 @@
-// Rows 9-13 (runtime half of 13). The schemas under docs/arch/schemas are the authority.
+// Runtime half of the observed check. The schemas under docs/arch/schemas are the authority.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -18,14 +18,14 @@ function ajv() {
 }
 const validator = (file: string) => ajv().compile(load(file))
 
-describe('row 9 schemas are valid', () => {
+describe('schemas are valid', () => {
   test.each(SCHEMA_FILES)('%s compiles strict', (file) => {
     expect(() => validator(file)).not.toThrow()
   })
 })
 
-// ---------------------------------------------------------------- row 10: CONTRACTS §1.2, §2.11
-describe('row 10 observed schema enforces §1.2', () => {
+// ---------------------------------------------------------------- CONTRACTS §1.2, §2.11
+describe('observed schema enforces §1.2', () => {
   const v = () => validator('observed.schema.json')
   const base = {
     state: 'known', value: 82.36, observedAt: '2026-09-15T10:14:02.083Z', source: 'tcp',
@@ -100,8 +100,8 @@ describe('row 10 observed schema enforces §1.2', () => {
   })
 })
 
-// ---------------------------------------------------------------- row 11: CONTRACTS §1.4
-describe('row 11 error schema enforces §1.4', () => {
+// ---------------------------------------------------------------- CONTRACTS §1.4
+describe('error schema enforces §1.4', () => {
   const v = () => validator('error.schema.json')
   const WITH_DETAILS = ['validation-failed', 'write-not-possible', 'source-unavailable']
   const WITHOUT_DETAILS = [
@@ -174,8 +174,8 @@ describe('row 11 error schema enforces §1.4', () => {
   })
 })
 
-// ---------------------------------------------------------------- row 12: TEST-ARCHITECTURE §3.2, §4
-describe('row 12 admission block', () => {
+// ---------------------------------------------------------------- TEST-ARCHITECTURE §3.2, §4
+describe('admission block', () => {
   const sha = 'a'.repeat(64)
   const pair = [sha, 'b'.repeat(64)]
   const admitted = () => ({
@@ -244,8 +244,8 @@ describe('row 12 admission block', () => {
   })
 })
 
-// ---------------------------------------------------------------- row 13 runtime half
-describe('row 13 types agree with schemas', () => {
+// ---------------------------------------------------------------- runtime half of the observed check
+describe('types agree with schemas', () => {
   test('Observed type samples validate', () => {
     const validate = validator('observed.schema.json')
     for (const [name, sample] of Object.entries({ known, knownNoEventTime, knownNull, notYet, unavailable })) {
@@ -254,8 +254,8 @@ describe('row 13 types agree with schemas', () => {
   })
 })
 
-// ---------------------------------------------------------------- row 20: a schema edit reaches the package
-describe('row 20 schemas.sha256', () => {
+// ---------------------------------------------------------------- a schema edit reaches the package
+describe('schemas.sha256', () => {
   const LOCK = join(PKG_DIR, 'schemas.sha256')
   const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex')
 

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { at } from './kit.js';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { CLS } from './fixtures/classification-excerpts.js';
 import { connected, coreWith, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import { createContextTracker } from '../../ingest/context-tracker.js';

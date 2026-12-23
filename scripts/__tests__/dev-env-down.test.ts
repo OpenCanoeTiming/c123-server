@@ -1,4 +1,4 @@
-// Issue #442: --down on Windows (Git Bash) stopped nothing because `ps -o` failed and the empty answer meant "not ours".
+// --down on Windows (Git Bash) stopped nothing because `ps -o` failed and the empty answer meant "not ours".
 // Part 1 decides pid ownership with injected sources; part 2 runs a real up and --down and asserts the ports are free
 // (this file is also run by the windows-latest CI job).
 import { execFile, spawn } from 'node:child_process'

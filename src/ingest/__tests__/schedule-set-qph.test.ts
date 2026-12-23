@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseXmlSnapshot } from '../index.js';
 import { ctx } from './helpers.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 /**

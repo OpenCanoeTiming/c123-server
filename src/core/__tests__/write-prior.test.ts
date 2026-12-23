@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest';
 import { createMergeCore } from '../index.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { connected, coreWith, derive, tcpUnit, xmlUnit, type Unit } from './streams.js';
 import type { GivenElement, MergePort } from '../../__tests__/conformance/port.js';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { at } from './kit.js';
 import { coreWith, type Unit } from './streams.js';
-import { RACE, xmlSnapshotUnit, type XmlRow } from './kit-271.js';
+import { RACE, xmlSnapshotUnit, type XmlRow } from './xml-snapshot-kit.js';
 import type { GivenElement } from '../../__tests__/conformance/port.js';
 
 // Category numbering and the category check (CONTRACTS §5 step 4; DERIVATIONS §10 items 46 (c), 53; TEST-ARCHITECTURE property 15). Channel: the results table of one Phase

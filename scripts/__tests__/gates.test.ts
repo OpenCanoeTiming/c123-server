@@ -1,7 +1,7 @@
 /**
- * `npm run gates` (#313): data-gate tests, whole-recording gate 2, mechanical gate 3. Black box: child processes against a fake
- * protocol-docs directory (stub checker, stub gate-3 comparator, stub recordings, stub replay), so rows 1-6 need no real recording.
- * Rows 7-9 of the issue's test plan are whole runs for the verifier and reviewer; they are not tested here.
+ * `npm run gates`: data-gate tests, whole-recording gate 2, mechanical gate 3. Black box: child processes against a fake
+ * protocol-docs directory (stub checker, stub gate-3 comparator, stub recordings, stub replay), so no real recording is needed.
+ * Whole runs on the real recordings are for the verifier and reviewer; they are not tested here.
  *
  * INTERFACE FIXED BY THESE TESTS (the implementation is `scripts/gates.ts`, run as `tsx scripts/gates.ts`; `npm run gates` wraps it):
  *   flags
@@ -22,7 +22,7 @@
  *   external commands (protocol-docs):
  *     node <pd>/tools/gate2/check.js <steps.jsonl> --recording <dir>                          exit 1 on a violation
  *     node <pd>/tools/gate3/final-state.js <steps.jsonl> --recording <dir> --summary <out.json>  exit 1 on any difference; the
- *       summary JSON has `differences: [{ recording, attemptId, field, xml, presented }]` (assumed from c123-protocol-docs#41)
+ *       summary JSON has `differences: [{ recording, attemptId, field, xml, presented }]` (assumed from the summary format of the protocol-docs comparator)
  *   header (stdout, before the steps run), one item per line:
  *     server commit: <sha> dirty: yes|no
  *     protocol-docs path: <abs path>
@@ -33,7 +33,7 @@
  *     step 1 data-gate tests: PASS|FAIL
  *     step 2 gate 2: PASS|FAIL
  *     step 3 gate 3: PASS|FAIL
- *   round 3 additions (review of #317, B1-B4, C1):
+ *   the record is complete (what the header and tolerated lines show):
  *     recording <name> sha256 <hex> covers the manifest AND every chunk file the manifest lists (any change to a chunk changes it)
  *     known-differences: <abs path> sha256 <64 hex>              (always printed, also for an empty file)
  *     tolerated: <recording> <attemptId> <field> <issue>         (one line per tolerated difference)
@@ -43,7 +43,7 @@
  *   fails step 3. A known-differences entry without a non-blank `issue` is refused (exit 2, names the entry).
  *   exit codes: 0 all steps pass; 1 a step FAILS (all steps still run and report); 2 a prerequisite is missing (protocol-docs dir,
  *     checker, comparator, a recording): stderr names the missing piece, no step line says PASS.
- *   #324 additions (pinned checker, pinned known-difference values, partial runs):
+ *   pinned checker, pinned known-difference values, partial runs:
  *     --protocol-docs-ref <file>   the file holding the protocol-docs commit SHA the gates must use (40 hex); default
  *                                  scripts/gates/protocol-docs.ref. A non-default file is an override line.
  *                                  The protocol-docs HEAD must equal the pin and tools/ must have no uncommitted or untracked change,
@@ -58,7 +58,7 @@
  *     a full run's last line is `verdict: PASS|FAIL`.
  *     env C123_GATES_STUBS=1 lets the tools project collect the stub data-gate files under fixtures/gates (the normal run does not).
  *
- * Sources: the issue #313 scope and test plan rows 1-6 (named `#313 row N`); #324 (named `#324 ...`), #319 N14.
+ * Sources: the scope and test plan of the gate runner, the pinned checker, the pinned known-difference values and the partial runs.
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -183,8 +183,8 @@ function run(w: World, tests: string[] = [STUB_PASS], extra: string[] = [], extr
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr }
 }
 
-describe('npm run gates (#313)', () => {
-  it('#313 control: all stubs agree -> exit 0, three steps PASS, skip count 0', () => {
+describe('npm run gates', () => {
+  it('all stubs agree -> exit 0, three steps PASS, skip count 0', () => {
     const r = run(world())
     expect(r.status, r.all).toBe(0)
     expect(r.stdout).toMatch(/step 1 data-gate tests: PASS/)
@@ -196,28 +196,28 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/PARTIAL/)
   }, T)
 
-  it('#313 row 1: protocol-docs without the gate-2 checker -> exit 2, names tools/gate2/check.js, no step PASS', () => {
+  it('protocol-docs without the gate-2 checker -> exit 2, names tools/gate2/check.js, no step PASS', () => {
     const r = run(world({ omitChecker: true }))
     expect(r.status).toBe(2)
     expect(r.all).toContain('tools/gate2/check.js')
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#313 row 1: protocol-docs without the gate-3 comparator -> exit 2, names tools/gate3/final-state.js, no step PASS', () => {
+  it('protocol-docs without the gate-3 comparator -> exit 2, names tools/gate3/final-state.js, no step PASS', () => {
     const r = run(world({ omitComparator: true }))
     expect(r.status).toBe(2)
     expect(r.all).toContain('tools/gate3/final-state.js')
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#313 row 1: a protocol-docs directory that does not exist -> exit 2, nothing passed', () => {
+  it('a protocol-docs directory that does not exist -> exit 2, nothing passed', () => {
     const w = world()
     const r = run({ ...w, pd: path.join(w.pd, 'nonexistent') })
     expect(r.status).toBe(2)
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#313 row 1: protocol-docs location falls back to env C123_PROTOCOL_DOCS when --protocol-docs is absent', () => {
+  it('protocol-docs location falls back to env C123_PROTOCOL_DOCS when --protocol-docs is absent', () => {
     const w = world({ omitChecker: true })
     prepare(w)
     const env = { ...process.env, C123_PROTOCOL_DOCS: w.pd, C123_GATES_STUBS: '1' }
@@ -227,14 +227,14 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout + r.stderr).toContain('tools/gate2/check.js')
   }, T)
 
-  it.each(NAMES)('#313 row 2: recordings set missing %s -> exit 2, names it, no step PASS', (missing) => {
+  it.each(NAMES)('recordings set missing %s -> exit 2, names it, no step PASS', (missing) => {
     const r = run(world({ omit: [missing] }))
     expect(r.status).toBe(2)
     expect(r.all).toContain(missing)
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#313 row 3: a data-gate test file that skips -> step 1 FAIL, skip count > 0, exit 1', () => {
+  it('a data-gate test file that skips -> step 1 FAIL, skip count > 0, exit 1', () => {
     const r = run(world(), [STUB_PASS, STUB_SKIP])
     expect(r.status, r.all).toBe(1)
     expect(r.stdout).toMatch(/step 1 data-gate tests: FAIL/)
@@ -243,7 +243,7 @@ describe('npm run gates (#313)', () => {
     expect(Number(m![1])).toBeGreaterThan(0)
   }, T)
 
-  it('#313 row 4: header has both commits and dirty flags, every recording with sha256, every step-log sha256, verdicts', () => {
+  it('header has both commits and dirty flags, every recording with sha256, every step-log sha256, verdicts', () => {
     const w = world({ dirtyPd: true })
     const r = run(w)
     expect(r.status, r.all).toBe(0)
@@ -261,7 +261,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 finding 311: step 1 runs the data-gate files with C123_PROTOCOL_DOCS set to the --protocol-docs dir, overriding an inherited value', () => {
+  it('step 1 runs the data-gate files with C123_PROTOCOL_DOCS set to the --protocol-docs dir, overriding an inherited value', () => {
     const w = world()
     const seen = path.join(path.dirname(w.pd), 'env-seen.txt')
     const r = run(w, [STUB_ENV], [], { C123_GATES_STUB_OUT: seen, C123_PROTOCOL_DOCS: '/nonexistent/other-protocol-docs' })
@@ -269,7 +269,7 @@ describe('npm run gates (#313)', () => {
     expect(readFileSync(seen, 'utf8')).toBe(w.pd)
   }, T)
 
-  it('#313 C1: a changed chunk with an unchanged manifest changes that recording\'s printed sha256 and no other', () => {
+  it('a changed chunk with an unchanged manifest changes that recording\'s printed sha256 and no other', () => {
     const w = world()
     const line = (out: string, n: string): string => new RegExp(`^recording ${n} sha256 [0-9a-f]{64}$`, 'm').exec(out)?.[0] ?? ''
     const a = run(w)
@@ -282,13 +282,13 @@ describe('npm run gates (#313)', () => {
     expect(line(b.stdout, 'cp3-cross')).toBe(line(a.stdout, 'cp3-cross'))
   }, T)
 
-  it('#313 row 4: a clean protocol-docs checkout is reported dirty: no', () => {
+  it('a clean protocol-docs checkout is reported dirty: no', () => {
     const w = world()
     const r = run(w)
     expect(r.stdout).toContain(`protocol-docs commit: ${git(w.pd, 'rev-parse', 'HEAD')} dirty: no`)
   }, T)
 
-  it('#313 scope: a gate-2 violation on one recording -> step 2 FAIL naming it, exit 1', () => {
+  it('a gate-2 violation on one recording -> step 2 FAIL naming it, exit 1', () => {
     const w = world()
     writeFileSync(path.join(w.rec, recDir('jarni-ne-odp'), 'FAIL_GATE2'), '')
     const r = run(w)
@@ -297,7 +297,7 @@ describe('npm run gates (#313)', () => {
     expect(r.all).toContain('jarni-ne-odp')
   }, T)
 
-  it('#313 row 5: a known-differences entry that no longer differs -> step 3 FAIL, names the stale entry, exit 1', () => {
+  it('a known-differences entry that no longer differs -> step 3 FAIL, names the stale entry, exit 1', () => {
     const w = world()
     writeFileSync(w.known, JSON.stringify([{ recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet',
       issue: 'OpenCanoeTiming/c123-server#999' }]))
@@ -309,7 +309,7 @@ describe('npm run gates (#313)', () => {
     expect(r.all).toContain('nkz-19so')
   }, T)
 
-  it('#313 row 6: an unlisted difference -> step 3 FAIL naming recording, attempt and field, exit 1', () => {
+  it('an unlisted difference -> step 3 FAIL naming recording, attempt and field, exit 1', () => {
     const w = world()
     w.gate3['nkz-19so'] = [{ attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet' }]
     const r = run(w)
@@ -320,7 +320,7 @@ describe('npm run gates (#313)', () => {
     expect(r.all).toContain('countingRun')
   }, T)
 
-  it('#313 row 6: a difference listed with an issue is tolerated -> step 3 PASS, exit 0', () => {
+  it('a difference listed with an issue is tolerated -> step 3 PASS, exit 0', () => {
     const w = world()
     w.gate3['nkz-19so'] = [{ attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet' }]
     writeFileSync(w.known, JSON.stringify([{ recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet',
@@ -330,7 +330,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 row 6: a listed difference does not hide a different unlisted field on the same attempt', () => {
+  it('a listed difference does not hide a different unlisted field on the same attempt', () => {
     const w = world()
     w.gate3['nkz-19so'] = [
       { attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet' },
@@ -346,7 +346,7 @@ describe('npm run gates (#313)', () => {
   const KNOWN = { recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet', issue: 'OpenCanoeTiming/c123-server#999' }
   const DIFF = { attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet' }
 
-  it.each(['crash', 'exit3'])('#313 B1: comparator %s with an old listed-only summary in --out -> step 3 FAIL, never PASS', (mode) => {
+  it.each(['crash', 'exit3'])('comparator %s with an old listed-only summary in --out -> step 3 FAIL, never PASS', (mode) => {
     const w = world()
     w.gate3['nkz-19so'] = [DIFF]
     writeFileSync(w.known, JSON.stringify([KNOWN]))
@@ -358,7 +358,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 B1: comparator exit 1 without writing any summary (fresh --out) -> step 3 FAIL', () => {
+  it('comparator exit 1 without writing any summary (fresh --out) -> step 3 FAIL', () => {
     const w = world()
     w.gate3 = { 'cp3-cross': 'crash' }
     const r = run(w)
@@ -366,7 +366,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 B2: gate-2 checker exit 2 -> not a pass: overall exit != 0, step 2 not PASS', () => {
+  it('gate-2 checker exit 2 -> not a pass: overall exit != 0, step 2 not PASS', () => {
     const w = world()
     writeFileSync(path.join(w.rec, recDir('cp3-cross'), 'EXIT2_GATE2'), '')
     const r = run(w)
@@ -375,7 +375,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 B2: gate-3 comparator exit 2 -> not a pass: overall exit != 0, step 3 not PASS', () => {
+  it('gate-3 comparator exit 2 -> not a pass: overall exit != 0, step 3 not PASS', () => {
     const w = world()
     w.gate3 = { 'jarni-so-do': 'exit2' }
     const r = run(w)
@@ -383,7 +383,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 B2: a failed replay (non-zero, no step log) -> step 2 FAIL and step 3 not PASS', () => {
+  it('a failed replay (non-zero, no step log) -> step 2 FAIL and step 3 not PASS', () => {
     const w = world()
     writeFileSync(path.join(w.rec, recDir('nkz-20ne'), 'FAIL_REPLAY'), '')
     const r = run(w)
@@ -396,7 +396,7 @@ describe('npm run gates (#313)', () => {
     ['missing', { recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, presented: 'not-yet' }],
     ['empty', { ...KNOWN, issue: '' }],
     ['blank', { ...KNOWN, issue: '   ' }],
-  ])('#313 B3: a known-differences entry with %s issue is refused, exit != 0, names the entry', (_n, entry) => {
+  ])('a known-differences entry with %s issue is refused, exit != 0, names the entry', (_n, entry) => {
     const w = world()
     w.gate3['nkz-19so'] = [DIFF]
     writeFileSync(w.known, JSON.stringify([entry]))
@@ -406,7 +406,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/step 3 gate 3: PASS/)
   }, T)
 
-  it('#313 B4: the record lists every tolerated difference with its issue, and the known-differences path and sha256', () => {
+  it('the record lists every tolerated difference with its issue, and the known-differences path and sha256', () => {
     const w = world()
     w.gate3['nkz-19so'] = [DIFF]
     const text = JSON.stringify([KNOWN])
@@ -417,14 +417,14 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toMatch(/^tolerated: nkz-19so K1M_BR2_19:67 countingRun OpenCanoeTiming\/c123-server#999 xml 1 presented "not-yet"$/m)
   }, T)
 
-  it('#313 B4: no tolerated lines when nothing is tolerated, and the known-differences sha256 is still printed', () => {
+  it('no tolerated lines when nothing is tolerated, and the known-differences sha256 is still printed', () => {
     const w = world()
     const r = run(w)
     expect(r.stdout).toContain(`known-differences: ${w.known} sha256 ${sha('[]')}`)
     expect(r.stdout).not.toMatch(/^tolerated:/m)
   }, T)
 
-  it('#313 B4: every override in effect is listed (--replay-script, --data-gate-tests, --known-differences)', () => {
+  it('every override in effect is listed (--replay-script, --data-gate-tests, --known-differences)', () => {
     const w = world()
     const r = run(w, [STUB_PASS])
     expect(r.status, r.all).toBe(0)
@@ -433,7 +433,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toContain(`override: --known-differences ${w.known}`)
   }, T)
 
-  it('#313 B4: an override from env C123_GATES_DATA_TESTS is listed too', () => {
+  it('an override from env C123_GATES_DATA_TESTS is listed too', () => {
     const w = world()
     prepare(w)
     const env: NodeJS.ProcessEnv = { ...process.env, C123_GATES_DATA_TESTS: STUB_PASS, C123_GATES_STUBS: '1' }
@@ -444,12 +444,12 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toMatch(/^override: C123_GATES_DATA_TESTS .*stub-pass\.test\.ts/m)
   }, T)
 
-  // ---- #324: the checker is pinned
-  it('#324 pin: the committed pin file holds one full commit SHA', () => {
+  // ---- the checker is pinned
+  it('pin: the committed pin file holds one full commit SHA', () => {
     expect(readFileSync(path.join(ROOT, 'scripts/gates/protocol-docs.ref'), 'utf8')).toMatch(/^[0-9a-f]{40}\n?$/)
   })
 
-  it('#324 pin: the header prints the pin and an override line for a non-default pin file', () => {
+  it('pin: the header prints the pin and an override line for a non-default pin file', () => {
     const w = world()
     const r = run(w)
     expect(r.status, r.all).toBe(0)
@@ -457,7 +457,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).toContain(`override: --protocol-docs-ref ${w.ref}`)
   }, T)
 
-  it('#324 pin: a protocol-docs checkout at another commit -> exit 2, names both SHAs and the bump path, no PASS', () => {
+  it('pin: a protocol-docs checkout at another commit -> exit 2, names both SHAs and the bump path, no PASS', () => {
     const w = world()
     const head = git(w.pd, 'rev-parse', 'HEAD')
     w.pin = 'a'.repeat(40)
@@ -473,7 +473,7 @@ describe('npm run gates (#313)', () => {
   it.each([
     ['a modified tracked file', 'tools/gate2/check.js'],
     ['an untracked file', 'tools/gate3/extra.js'],
-  ])('#324 pin: %s under tools/ in the protocol-docs checkout -> exit 2, no PASS', (_n, file) => {
+  ])('pin: %s under tools/ in the protocol-docs checkout -> exit 2, no PASS', (_n, file) => {
     const w = world()
     writeFileSync(path.join(w.pd, file), '// changed\n', { flag: 'a' })
     const r = run(w)
@@ -482,7 +482,7 @@ describe('npm run gates (#313)', () => {
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it.each([['not a SHA', 'f7f56eb'], ['empty', '']])('#324 pin: a pin file that is %s -> exit 2, no PASS', (_n, pin) => {
+  it.each([['not a SHA', 'f7f56eb'], ['empty', '']])('pin: a pin file that is %s -> exit 2, no PASS', (_n, pin) => {
     const w = world()
     w.pin = pin
     const r = run(w)
@@ -491,7 +491,7 @@ describe('npm run gates (#313)', () => {
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#324 pin: a protocol-docs directory that is not a git checkout -> exit 2, no PASS', () => {
+  it('pin: a protocol-docs directory that is not a git checkout -> exit 2, no PASS', () => {
     const w = world()
     rmSync(path.join(w.pd, '.git'), { recursive: true, force: true })
     w.pin = '0'.repeat(40)
@@ -500,8 +500,8 @@ describe('npm run gates (#313)', () => {
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  // ---- #319 N14: a known difference pins its two values
-  it('#319 N14: the committed known-differences entries all carry xml and presented', () => {
+  // ---- a known difference pins its two values
+  it('the committed known-differences entries all carry xml and presented', () => {
     const entries = JSON.parse(readFileSync(path.join(ROOT, 'scripts/gates/known-differences.json'), 'utf8')) as Record<string, unknown>[]
     expect(entries.length).toBeGreaterThan(0)
     for (const e of entries) {
@@ -516,7 +516,7 @@ describe('npm run gates (#313)', () => {
     ['presented', { ...DIFF, presented: 'counting' }],
     ['xml', { ...DIFF, xml: 2 }],
     ['type of xml', { ...DIFF, xml: '1' }],
-  ])('#319 N14: a listed difference whose %s differs from the entry -> step 3 FAIL naming both values, exit 1', (_n, diff) => {
+  ])('a listed difference whose %s differs from the entry -> step 3 FAIL naming both values, exit 1', (_n, diff) => {
     const w = world()
     w.gate3['nkz-19so'] = [diff]
     writeFileSync(w.known, JSON.stringify([KNOWN]))
@@ -534,7 +534,7 @@ describe('npm run gates (#313)', () => {
   it.each([
     ['no xml', { recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', presented: 'not-yet', issue: 'OpenCanoeTiming/c123-server#999' }],
     ['no presented', { recording: 'nkz-19so', attemptId: 'K1M_BR2_19:67', field: 'countingRun', xml: 1, issue: 'OpenCanoeTiming/c123-server#999' }],
-  ])('#319 N14: a known-differences entry with %s is refused -> exit 2, names the entry, no PASS', (_n, entry) => {
+  ])('a known-differences entry with %s is refused -> exit 2, names the entry, no PASS', (_n, entry) => {
     const w = world()
     w.gate3['nkz-19so'] = [DIFF]
     writeFileSync(w.known, JSON.stringify([entry]))
@@ -544,10 +544,10 @@ describe('npm run gates (#313)', () => {
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  // ---- #324: partial runs
+  // ---- partial runs
   const stepLogLines = (out: string): string[] => [...out.matchAll(/^step-log (\S+) sha256/gm)].map((m) => m[1]!)
 
-  it('#324 --only: steps 2 and 3 on the named recordings only, step 1 not run, PARTIAL in header and verdict, exit 0', () => {
+  it('--only: steps 2 and 3 on the named recordings only, step 1 not run, PARTIAL in header and verdict, exit 0', () => {
     const w = world({ omit: ['nkz-20ne', 'jarni-so-do'] }) // unselected recordings need not exist
     // a skipping data-gate file would FAIL step 1, so a PASS proves step 1 did not run
     const r = run(w, [STUB_SKIP], ['--only', 'cp3-cross,nkz-19so'])
@@ -564,7 +564,7 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout).not.toMatch(/^verdict: PASS/m)
   }, T)
 
-  it('#324 --only: a failure on a selected recording -> exit 1, verdict PARTIAL FAIL', () => {
+  it('--only: a failure on a selected recording -> exit 1, verdict PARTIAL FAIL', () => {
     const w = world()
     writeFileSync(path.join(w.rec, recDir('cp3-cross'), 'FAIL_GATE2'), '')
     const r = run(w, [STUB_PASS], ['--only', 'cp3-cross'])
@@ -573,28 +573,28 @@ describe('npm run gates (#313)', () => {
     expect(r.stdout.trimEnd().split('\n').at(-1)).toMatch(/^verdict: PARTIAL FAIL\b/)
   }, T)
 
-  it('#324 --only: an unselected recording\'s failure is not run', () => {
+  it('--only: an unselected recording\'s failure is not run', () => {
     const w = world()
     writeFileSync(path.join(w.rec, recDir('nkz-20ne'), 'FAIL_GATE2'), '')
     const r = run(w, [STUB_PASS], ['--only', 'cp3-cross'])
     expect(r.status, r.all).toBe(0)
   }, T)
 
-  it.each([['unknown', 'cp3-cross,no-such-recording'], ['empty', '']])('#324 --only: an %s name -> exit 2, no PASS', (_n, list) => {
+  it.each([['unknown', 'cp3-cross,no-such-recording'], ['empty', '']])('--only: an %s name -> exit 2, no PASS', (_n, list) => {
     const r = run(world(), [STUB_PASS], ['--only', list])
     expect(r.status, r.all).toBe(2)
     if (list !== '') expect(r.all).toContain('no-such-recording')
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#324 --only: a selected recording that is missing -> exit 2, names it', () => {
+  it('--only: a selected recording that is missing -> exit 2, names it', () => {
     const r = run(world({ omit: ['cp3-cross'] }), [STUB_PASS], ['--only', 'cp3-cross'])
     expect(r.status, r.all).toBe(2)
     expect(r.all).toContain('cp3-cross')
     expect(r.all).not.toMatch(/PASS/)
   }, T)
 
-  it('#324 --only: the stale check covers only the selected recordings', () => {
+  it('--only: the stale check covers only the selected recordings', () => {
     const w = world()
     writeFileSync(w.known, JSON.stringify([{ ...KNOWN, recording: 'nkz-20ne' }]))
     const quiet = run(w, [STUB_PASS], ['--only', 'cp3-cross'])
@@ -604,7 +604,7 @@ describe('npm run gates (#313)', () => {
     expect(stale.stdout).toMatch(/stale known-differences entry.*nkz-20ne/)
   }, T)
 
-  it('#324 --only: a listed difference on a selected recording is tolerated by value', () => {
+  it('--only: a listed difference on a selected recording is tolerated by value', () => {
     const w = world()
     w.gate3['nkz-19so'] = [DIFF]
     writeFileSync(w.known, JSON.stringify([KNOWN]))

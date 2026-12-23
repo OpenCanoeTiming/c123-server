@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { REC } from './fixtures/real-excerpts.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 import { CLS, type ClsRec } from './fixtures/classification-excerpts.js';
 import { attrOf, connected, coreWith, disconnected, instantOf, tcpUnit, xmlUnit, type Unit } from './streams.js';
 
@@ -365,7 +365,7 @@ describe('the four real unstages of 3.04, 3.68, 3.86 and 4.29 s (DERIVATIONS §4
 
 describe('(per-unit assert against the raw stream, stated as such): no result value is provisional:false in the windows of the three stalls and unstages above unless the raw stream closed its run (CONTRACTS §1.2, P11)', () => {
   const closed = (r: { data: string }): boolean => /Completed="Y"/.test(r.data) && /dtFinish="[^"]+"/.test(r.data);
-  // rows 4 and 5 (stall10, stall21) are not here: no stream-derived result value is known in them (a Cross heat on course; an empty course), so they checked nothing
+  // The stall10 and stall21 excerpts are not here: no stream-derived result value is known in them (a Cross heat on course; an empty course), so they checked nothing
   const windows: Array<[string, readonly LeaveRec[]]> = [['gap304', LEAVE.gap304], ['gap368', LEAVE.gap368], ['gap386', LEAVE.gap386], ['gap429', LEAVE.gap429]];
   for (const [name, recs] of windows) {
     it(`${name}: after every record every stream-derived outcome/gates/faults/placement is provisional while the raw stream has not closed its run`, () => {

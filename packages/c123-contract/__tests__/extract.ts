@@ -1,4 +1,4 @@
-// Extractor for the ts blocks of CONTRACTS.md (rows 1-2). It throws on whatever it cannot
+// Extractor for the ts blocks of CONTRACTS.md. It throws on whatever it cannot
 // read, so a declaration cannot escape the drift check silently (ADR-017 R4).
 
 // The one ts block that declares nothing: the worked example of §2.11 (illustrative

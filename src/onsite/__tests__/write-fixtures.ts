@@ -6,7 +6,7 @@
 import { expect } from 'vitest';
 import { boot, derived, feedXml, get, post, setInstance, virtualClock, type Env, type J } from './onsite-harness.js';
 import { ODP, feed, type Unit } from './datasets.js';
-import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
+import { R19 } from '../../core/__tests__/fixtures/recorded-messages-excerpts.js';
 import type { OnsiteOptions } from '../index.js';
 
 export const PATH = `/api/attempts/${ODP.phaseId}/56/penalty`;

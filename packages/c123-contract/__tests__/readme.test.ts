@@ -1,4 +1,4 @@
-// The README is what a client reads before pinning the package (issue #434, "Installing from the registry").
+// The README is what a client reads before pinning the package ("Installing from the registry").
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'

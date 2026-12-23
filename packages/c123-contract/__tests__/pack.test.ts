@@ -1,4 +1,4 @@
-// Rows 14-17. Real `npm pack` into temp dirs; `prepack` (the implementer's) copies the
+// Real `npm pack` into temp dirs; `prepack` (the implementer's) copies the
 // schemas from docs/arch/schemas into packages/c123-contract/schemas (gitignored).
 import { spawnSync } from 'node:child_process'
 import {
@@ -51,7 +51,7 @@ function unpack(tgz: string): string {
   return join(out, 'package')
 }
 
-describe('row 14 tarball contents', () => {
+describe('tarball contents', () => {
   test('tarball holds only index.d.ts, schemas, vectors, package.json, README, LICENSE', () => {
     const r = run(NPM, ['pack', '--dry-run', '--json', '--no-audit', '--no-fund'], PKG_DIR)
     expect(r.status, r.out).toBe(0)
@@ -76,7 +76,7 @@ describe('row 14 tarball contents', () => {
   }, 120_000)
 })
 
-describe('row 15 shipped schemas', () => {
+describe('shipped schemas', () => {
   test('packed schemas are byte-identical to docs/arch/schemas', () => {
     const { tgz } = pack()
     const dir = unpack(tgz)
@@ -107,7 +107,7 @@ describe('tier-1 conformance vectors', () => {
   }, 240_000)
 })
 
-describe('row 16 consumer', () => {
+describe('consumer', () => {
   test('a consumer compiles against the tarball', () => {
     const { tgz } = pack()
     const proj = tmp('c123-consumer-')
@@ -145,7 +145,7 @@ describe('row 16 consumer', () => {
   }, 240_000)
 })
 
-describe('row 17 installer', () => {
+describe('installer', () => {
   test('production install ignores the package', () => {
     const dir = tmp('c123-prod-')
     // as scripts/prepare-installer-payload.js does: only these two files

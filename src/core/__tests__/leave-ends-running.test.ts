@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { connected, coreWith, derive, tcpUnit, type Unit } from './streams.js';
 import { listingText, msg, plus } from './text.js';
-import { R19 } from './fixtures/round19-excerpts.js';
+import { R19 } from './fixtures/recorded-messages-excerpts.js';
 
 type Core = ReturnType<typeof coreWith>;
 const T0 = '2026-09-19T10:00:00.000Z';

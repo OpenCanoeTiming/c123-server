@@ -1,7 +1,7 @@
 /**
- * #467: the operator-facing documents (and the runbook, in both languages) describe the new line. A route a document names must be registered by the on-site process
+ * The operator-facing documents (and the runbook, in both languages) describe the new line. A route a document names must be registered by the on-site process
  * (asked of the running app: an unregistered route gets Express's own "Cannot METHOD /path" page, a registered one answers in JSON),
- * and no document names a deleted path (#466): a `src/`, `scripts/`, `docs/`, `installer/` path that does not exist, or a deleted module.
+ * and no document names a deleted path: a `src/`, `scripts/`, `docs/`, `installer/` path that does not exist, or a deleted module.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -57,7 +57,7 @@ const upgrades = (port: number, route: string): Promise<boolean> =>
     ws.on('error', () => resolve(false))
   })
 
-describe('the documents against the on-site process (#467)', () => {
+describe('the documents against the on-site process', () => {
   it('every route a document names is registered by the running app', async () => {
     const env = await boot({ startAt: '2026-04-19T10:00:00.000Z' })
     const unknown: string[] = []

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the committed fixture A of the outage gate (#208) from the synthetic recording
+ * Builds the committed fixture A of the outage gate from the synthetic recording
  * `2026-11-09-outage-nkz19so-0930` and the original it replays (`2026-09-19-2026-nkz-19so`). Run once, by hand; the test never
  * runs it. Reproducible: same recordings, same bytes (gzip level 9, no mtime).
  *
@@ -10,13 +10,13 @@
  * gunzipped (the test does that into a temporary directory).
  *
  * The synthetic recording was made by protocol-docs tools/player.js replaying nkz-19so from 2026-09-19T09:30:00Z at 1x into
- * tools/recorder.js (protocol-docs#37), XML via --xml-out/--xml-path, TCP cuts --cuts "2026-09-19T09:35:00.000Z/170,2026-09-19T09:45:00.000Z/15".
+ * tools/recorder.js, XML via --xml-out/--xml-path, TCP cuts --cuts "2026-09-19T09:35:00.000Z/170,2026-09-19T09:45:00.000Z/15".
  * Its wall clock is 2026-11-09, its data 2026-09-19. EVERY instant (chunk `_meta.startTime`, manifest chunk start/end, `ts` stay
  * chunk-relative) is moved by ONE constant offset so that the first TimeOfDay record's instant equals the instant of its original
- * record in nkz-19so (found by content). #208 words this as "the first TCP data record"; that record is the player's seek burst whose
+ * record in nkz-19so (found by content). The first brief worded this as "the first TCP data record"; that record is the player's seek burst whose
  * originals precede the player start by up to 12 s, which breaks the data's own clock (see the manifest `rebase.rule`).
  *
- * Edits (everything else is byte-identical to the recording): only the cut window below is kept (#399), and inside it the XML
+ * Edits (everything else is byte-identical to the recording): only the cut window below is kept, and inside it the XML
  * snapshots of the quiet stretch between the two outages are dropped (the manifest's `fixture.edits` and `fixture.cut` state both); `_snapshot` lines dropped (recorder state images, the gate does not read
  * them); the three base64 `<ReportImage*>` elements of every XML snapshot's `<Events>` emptied (report logos, as in rerun-paths); `_meta` and manifest instants rebased; manifest `event.date` and `host`/path fields neutralised; `fixture` object and
  * `tcpStateAtStart` added. Kept: `_event`, tcp and xml records. Published-results rule: names, clubs, ICF ids as recorded; Birthdate
@@ -27,7 +27,7 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const [cache, outRoot] = process.argv.slice(2);
-// The cut (#399): chunk-relative ts of the synthetic recording, in ms. It opens 15 s before the first TCP cut (ts 301502, the
+// The cut: chunk-relative ts of the synthetic recording, in ms. It opens 15 s before the first TCP cut (ts 301502, the
 // player's 09:35:00) so the core holds the start list, race configs and results of the running classes (RaceConfig/Results/Schedule
 // repeat every few seconds, the XML every 35 s) before the first outage, and it ends 60 s after the second reconnect (ts 916480),
 // where the test's last interval ends. The recording's first connect (ts 14) and its recorder-stop disconnect fall outside.
