@@ -1,11 +1,11 @@
 /**
- * `npm run gates` (#313): data-gate tests (no skips), gate 2 on the 7 whole recordings, mechanical gate 3. Its output is the verification record.
+ * `npm run gates`: data-gate tests (no skips), gate 2 on the 7 whole recordings, mechanical gate 3. Its output is the verification record.
  *
  *   npm run gates -- [--protocol-docs <dir>] [--recordings <dir>] [--out <dir>] [--data-gate-tests <a,b>] [--replay-script <file>]
  *                    [--known-differences <file>] [--protocol-docs-ref <file>] [--only <name[,name...]>]
  *
- * The protocol-docs checkout must be at the commit pinned in scripts/gates/protocol-docs.ref with no change under tools/ (#324);
- * scripts/gates/README.md says how to bump the pin. A known difference pins its two values, `xml` and `presented` (#319 N14).
+ * The protocol-docs checkout must be at the commit pinned in scripts/gates/protocol-docs.ref with no change under tools/;
+ * scripts/gates/README.md says how to bump the pin. A known difference pins its two values, `xml` and `presented`.
  * `--only` is a PARTIAL run: step 1 is not run, steps 2 and 3 run on the named recordings only; header and verdict say PARTIAL.
  *
  * Exit 0: every step passes. 1: a step fails (all steps still run). 2: a prerequisite is missing or unusable (protocol-docs, the pin,
@@ -103,7 +103,7 @@ const checker = path.join(pd, 'tools/gate2/check.js')
 const comparator = path.join(pd, 'tools/gate3/final-state.js')
 if (!existsSync(checker)) missing(`tools/gate2/check.js in ${pd}`)
 if (!existsSync(comparator)) missing(`tools/gate3/final-state.js in ${pd}`)
-// The checker is pinned (#324): protocol-docs HEAD must be the pinned commit, with nothing uncommitted or untracked under tools/.
+// The checker is pinned: protocol-docs HEAD must be the pinned commit, with nothing uncommitted or untracked under tools/.
 const defaultRefFile = path.join(ROOT, 'scripts/gates/protocol-docs.ref')
 const refFile = path.resolve(args.get('--protocol-docs-ref') ?? defaultRefFile)
 let pin = ''
@@ -120,7 +120,7 @@ const pdTools = spawnSync('git', ['status', '--porcelain', '--untracked-files=al
 if (pdTools.status !== 0 || pdTools.stdout.trim() !== '') {
   missing(`clean tools/ in protocol-docs at ${pd}: uncommitted or untracked changes under tools/ at the pinned commit ${pin}:\n${pdTools.stdout.trimEnd()}`)
 }
-// --only: a PARTIAL run on the named recordings (#324)
+// --only: a PARTIAL run on the named recordings
 const only = args.get('--only')
 const selected = only === undefined ? NAMES : [...new Set(only.split(',').map((s) => s.trim()))]
 if (only !== undefined) {

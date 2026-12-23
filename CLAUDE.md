@@ -82,6 +82,7 @@ Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 3. **Cross-platform** — Windows primary, but must run on Linux/macOS
 4. **Ingest per the design** — TCP push and the XML snapshot (a complete statement of a race; absence retracts), UDP for discovery only, CIS not consumed (ARCHITECTURE §3, ADR-011, ADR-015). c123-server's domain layer is the only interpreter of upstream data (ADR-002).
 5. **docs/arch changes** — `CLIENT-OBLIGATIONS.md` changes in the same PR as the sections it cites; `scripts/check-obligations.js` fails the PR otherwise. Label `obligations-unchanged` when no obligation is affected. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
+6. **Comments and test names say why** — a comment or a test name says why in words; a ruling (R-nn) or a section of `docs/arch` may be named where it is the reason; never an issue number, a pull request number or a review round.
 
 ---
 

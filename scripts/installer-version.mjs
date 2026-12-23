@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The identity of the Windows installer, derived from the one version in package.json (#550): the file name, the name and
+ * The identity of the Windows installer, derived from the one version in package.json: the file name, the name and
  * version Windows registers, and the check the Windows installer job runs against the installed server.
  *
  *   release  c123-server-setup-2.0.0.exe                  "C123 Server 2.0.0"          version 2.0.0

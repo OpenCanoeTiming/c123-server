@@ -37,3 +37,4 @@ A red `main` is reverted first and diagnosed second.
 - The `legacy/2026` branch takes fixes only, and only from the maintainer.
 - This repository is public. State how Canoe123 behaves, never how that was established.
 - Czech with the maintainer; English in code, commits, issues and documents.
+- A comment or a test name says why in words; a ruling (R-nn) or a section of `docs/arch` may be named where it is the reason; never an issue number, a pull request number or a review round.

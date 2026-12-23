@@ -2,7 +2,7 @@
  * R-30: the on-site process's saved settings, `settings.json` in the data dir, written atomically (temp file, rename) like the client
  * records: `{ version: 1, xml: { mode, path }, live?: { [eventId]: { url, apiKey, enabled } } }`. Without the file the legacy defaults hold: `auto-offline` on Windows, `manual` with no path
  * elsewhere. A file that is not this shape is set aside and the defaults hold until the operator saves again. The legacy server's own
- * `settings.json` is never read (choice 4).
+ * `settings.json` is never read: the on-site process keeps its own file in its own directory and starts from the defaults.
  *
  * `live` holds the bridge's entry per on-site event: a key belongs to one event on live, so it is saved under the event that was current
  * when it was entered. A file without `live` reads as no entries.
