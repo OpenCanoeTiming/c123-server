@@ -443,3 +443,46 @@ describe('fixture A with one per-Phase re-baseline on each side of a pair and on
     expect(g.exercised['13'], 'property 13 exercised').toBeGreaterThan(0)
   }, T)
 })
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe('a restart of the on-site process in place of the outage', () => {
+  // Upstream recorded a finish for K1M_BR2_19:67 (run time 9.16 s, nine seconds after the start), kept listing it for 12 s and withdrew it
+  // at 09:38:00.8, inside fixture A's first outage. After the reconnect the server first sees the stale 9.16 row in a results push and
+  // presents it as finished, rank 1, provisional, until the next on-course listing contradicts it (CONTRACTS §2.6, §3.2, INV-2d).
+  // A restart loses the core's memory, so it is the cold excerpt that begins at the reconnect (replay-direct `--from`: an empty state).
+  const BIB = 'K1M_BR2_19:67'
+  const LISTING_CYCLE_MS = 1000
+  const reconnectAt = (): string => new Date(recordedEvents().filter((e) => e.event === 'tcp-connected')[0]!.at).toISOString()
+
+  /** The status changes of one Attempt after `from`, each with the instant and the rank it was presented with. */
+  function statusRuns(file: string, from: number): { at: number; status: string; rank: unknown }[] {
+    const out: { at: number; status: string; rank: unknown }[] = []
+    for (const s of steps(file)) {
+      const t = instantOf(s)
+      if (t < from) continue
+      for (const d of s.deltas) {
+        const status = d.type === 'attempt.updated' && d.attemptId === BIB ? d.fields?.['status'] : undefined
+        if (status?.state !== 'known') continue
+        const placement = d.fields?.['placement']?.value as { rank?: unknown } | undefined
+        out.push({ at: t, status: String(status.value), rank: placement?.rank })
+      }
+    }
+    return out
+  }
+  const standing = (runs: { at: number; status: string }[]): number => {
+    const finished = runs.find((r) => r.status === 'finished')!
+    const back = runs.find((r) => r.at > finished.at && r.status === 'on-course')!
+    return back.at - finished.at
+  }
+
+  it('the withdrawn finish stands as long as after a reconnect, less than one listing cycle', () => {
+    const from = Date.parse(reconnectAt())
+    const afterReconnect = statusRuns(replay(A), from)
+    const afterRestart = statusRuns(replay(A, ['--from', reconnectAt()]), from)
+    expect(afterReconnect.map((r) => r.status).slice(0, 3)).toEqual(['on-course', 'finished', 'on-course'])
+    expect(afterRestart.map((r) => r.status).slice(0, 3)).toEqual(['on-course', 'finished', 'on-course'])
+    expect(afterRestart.find((r) => r.status === 'finished')!.rank, 'the withdrawn finish is presented with rank 1').toBe(1)
+    expect(standing(afterRestart)).toBeLessThan(LISTING_CYCLE_MS)
+    expect(standing(afterRestart)).toBe(standing(afterReconnect))
+  }, 2 * T)
+})
