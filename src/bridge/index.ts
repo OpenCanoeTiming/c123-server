@@ -24,6 +24,8 @@ export interface BridgeEntry {
 
 export interface BridgeOptions {
   clock: Clock;
+  /** Real time for the limit on a request to live; default `clock` (see `DeliveryOptions.requestClock`). */
+  requestClock?: Clock;
   fetch: typeof fetch;
   adminLog?: (entry: DeliveryLogEntry) => void;
   onChange?: () => void;
@@ -81,14 +83,16 @@ export function createBridge(opts: BridgeOptions): Bridge {
       later();
     }
   }) as typeof fetch;
-  const clock: Clock = {
-    ...opts.clock,
+  const checked = (base: Clock): Clock => ({
+    ...base,
     setTimeout: (fn, ms) =>
-      opts.clock.setTimeout(() => {
+      base.setTimeout(() => {
         fn();
         check();
       }, ms),
-  };
+  });
+  const clock = checked(opts.clock);
+  const requestClock = opts.requestClock === undefined ? clock : checked(opts.requestClock);
 
   const drop = (): void => {
     delivery?.stop();
@@ -97,6 +101,7 @@ export function createBridge(opts: BridgeOptions): Bridge {
   const start = (e: BridgeEntry, view: ColdView): void => {
     delivery = createDelivery({
       clock,
+      requestClock,
       fetch: fetchFn,
       config: { baseUrl: e.url, apiKey: e.apiKey },
       ...(opts.adminLog !== undefined ? { adminLog: opts.adminLog } : {}),

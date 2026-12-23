@@ -69,6 +69,8 @@ export interface OnsiteOptions {
   adminLog?: (entry: AdminLogEntry | IngestDiagnostic | DeliveryLogEntry) => void;
   port?: number;
   clock: Clock;
+  /** Real time when `clock` runs at a replay rate; the bridge's request limit reads it. Default `clock`. */
+  realClock?: Clock;
   fs: ChecksFs & XmlFs;
   dataDir: string;
   eventId?: string;
@@ -204,6 +206,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     port: 0,
     bridge: createBridge({
       clock,
+      ...(opts.realClock !== undefined ? { requestClock: opts.realClock } : {}),
       fetch: opts.fetch ?? ((input, init) => fetch(input, init)),
       adminLog: (en) => {
         b.adminLog(en);

@@ -118,6 +118,8 @@ process.on('unhandledRejection', crash('unhandled rejection'));
 const opts: OnsiteOptions = {
   port: num('--port') ?? DEFAULT_PORT,
   clock,
+  // The limit on a request to live is a network limit: real time at any replay rate
+  ...(scaled !== undefined ? { realClock: createRealClock() } : {}),
   logFile,
   fs: { ...createRealChecksFs(), ...createRealXmlFs() },
   dataDir: dataDir as string,

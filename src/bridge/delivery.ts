@@ -42,6 +42,8 @@ export type ColdView = CoreView & Pick<MergeCore, 'classIds' | 'courseIds' | 'en
 
 export interface DeliveryOptions {
   clock: Clock;
+  /** Real time, for the limit on one request to live; default `clock`. A replay runs `clock` faster than the network answers. */
+  requestClock?: Clock;
   fetch: typeof fetch;
   /** No configuration: nothing leaves, everything waits (`not-configured`). */
   config?: LiveConfig;
@@ -87,6 +89,7 @@ function onlyRunning(p: PushDescriptor): boolean {
 
 export function createDelivery(opts: DeliveryOptions): Delivery {
   const { clock, adminLog } = opts;
+  const requestClock = opts.requestClock ?? clock;
   let config = opts.config;
   let waiting = new Map<PushKey, Slot>();
   let inFlight: { key: PushKey; push: PushDescriptor } | null = null;
@@ -185,12 +188,12 @@ export function createDelivery(opts: DeliveryOptions): Delivery {
     const settle = (): boolean => {
       if (settled) return false;
       settled = true;
-      clock.clearTimeout(timer);
+      requestClock.clearTimeout(timer);
       abortInFlight = null;
       inFlight = null;
       return true;
     };
-    const timer = clock.setTimeout(() => {
+    const timer = requestClock.setTimeout(() => {
       if (!settle()) return;
       controller.abort();
       failed(key, push, 'timeout', gen);
