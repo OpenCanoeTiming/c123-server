@@ -449,40 +449,68 @@ describe('a restart of the on-site process in place of the outage', () => {
   // Upstream recorded a finish for K1M_BR2_19:67 (run time 9.16 s, nine seconds after the start), kept listing it for 12 s and withdrew it
   // at 09:38:00.8, inside fixture A's first outage. After the reconnect the server first sees the stale 9.16 row in a results push and
   // presents it as finished, rank 1, provisional, until the next on-course listing contradicts it (CONTRACTS §2.6, §3.2, INV-2d).
-  // A restart loses the core's memory, so it is the cold excerpt that begins at the reconnect (replay-direct `--from`: an empty state).
+  // A restart loses the core's memory: the cold excerpt that begins at the reconnect (replay-direct `--from`: an empty state).
+  // The file the timing software writes still carries the withdrawn row at 09:38:23.624, 23 s after the withdrawal, so a process that
+  // starts in that window reads it at start, before it has a TCP stream: the real restart is the same cold excerpt with that snapshot
+  // delivered as the start-up read, half a second before the TCP connection.
   const BIB = 'K1M_BR2_19:67'
   const LISTING_CYCLE_MS = 1000
-  const reconnectAt = (): string => new Date(recordedEvents().filter((e) => e.event === 'tcp-connected')[0]!.at).toISOString()
+  const STARTUP_BEFORE_CONNECT_MS = 500
+  const reconnectAt = (): number => recordedEvents().filter((e) => e.event === 'tcp-connected')[0]!.at
 
-  /** The status changes of one Attempt after `from`, each with the instant and the rank it was presented with. */
-  function statusRuns(file: string, from: number): { at: number; status: string; rank: unknown }[] {
-    const out: { at: number; status: string; rank: unknown }[] = []
+  /** Fixture A with the 09:38:23 XML snapshot moved to the start-up read, ahead of the reconnect. */
+  function restartRecording(): { dir: string; startAt: number } {
+    const lines = chunkTextA().split('\n')
+    const base = Date.parse(manifestA().chunks[0]!.startTime)
+    const at = lines.findIndex((l) => l.includes('"type":"XmlSnapshot"') && base + (JSON.parse(l) as { ts: number }).ts > reconnectAt())
+    const read = JSON.parse(lines[at]!) as { ts: number }
+    read.ts = reconnectAt() - STARTUP_BEFORE_CONNECT_MS - base
+    const dir = tmp()
+    writeFileSync(path.join(dir, 'manifest.json'), readFileSync(path.join(A_DIR, 'manifest.json')))
+    writeFileSync(path.join(dir, manifestA().chunks[0]!.file), [lines[0], JSON.stringify(read), ...lines.slice(1)].join('\n'))
+    return { dir, startAt: base + read.ts }
+  }
+
+  interface Run { at: number; status: string; rank: unknown; provisional: boolean | undefined }
+  /** The status changes of one Attempt from `from`, each with the instant, and the rank and provisional flag it was presented with. */
+  function statusRuns(file: string, from: number): Run[] {
+    const out: Run[] = []
     for (const s of steps(file)) {
       const t = instantOf(s)
       if (t < from) continue
       for (const d of s.deltas) {
         const status = d.type === 'attempt.updated' && d.attemptId === BIB ? d.fields?.['status'] : undefined
         if (status?.state !== 'known') continue
-        const placement = d.fields?.['placement']?.value as { rank?: unknown } | undefined
-        out.push({ at: t, status: String(status.value), rank: placement?.rank })
+        const placement = d.fields?.['placement']
+        out.push({ at: t, status: String(status.value), rank: (placement?.value as { rank?: unknown } | undefined)?.rank, provisional: placement?.provisional })
       }
     }
     return out
   }
-  const standing = (runs: { at: number; status: string }[]): number => {
+  const REAL_FINISH_AT = Date.parse('2026-09-19T09:39:11.000Z')
+  const stands = (runs: Run[]): { from: number; until: number } => {
     const finished = runs.find((r) => r.status === 'finished')!
-    const back = runs.find((r) => r.at > finished.at && r.status === 'on-course')!
-    return back.at - finished.at
+    return { from: finished.at, until: runs.find((r) => r.at > finished.at && r.status === 'on-course')!.at }
   }
 
-  it('the withdrawn finish stands as long as after a reconnect, less than one listing cycle', () => {
-    const from = Date.parse(reconnectAt())
-    const afterReconnect = statusRuns(replay(A), from)
-    const afterRestart = statusRuns(replay(A, ['--from', reconnectAt()]), from)
-    expect(afterReconnect.map((r) => r.status).slice(0, 3)).toEqual(['on-course', 'finished', 'on-course'])
-    expect(afterRestart.map((r) => r.status).slice(0, 3)).toEqual(['on-course', 'finished', 'on-course'])
-    expect(afterRestart.find((r) => r.status === 'finished')!.rank, 'the withdrawn finish is presented with rank 1').toBe(1)
-    expect(standing(afterRestart)).toBeLessThan(LISTING_CYCLE_MS)
-    expect(standing(afterRestart)).toBe(standing(afterReconnect))
-  }, 2 * T)
+  it('after a reconnect the withdrawn finish stands less than one listing cycle and is not presented again', () => {
+    const runs = statusRuns(replay(A), reconnectAt())
+    expect(runs.find((r) => r.status === 'finished')!.rank, 'the withdrawn finish is presented with rank 1').toBe(1)
+    const { from, until } = stands(runs)
+    expect(until - from).toBeLessThan(LISTING_CYCLE_MS)
+    expect(runs.filter((r) => r.at < REAL_FINISH_AT).map((r) => r.status), 'no second finished until the real result').toEqual(['on-course', 'finished', 'on-course'])
+  }, T)
+
+  it('after a restart that reads the withdrawn row from the file at start it stands until the first listing after the connection, then is refused from both sources', () => {
+    const { dir, startAt } = restartRecording()
+    const runs = statusRuns(replay(dir, ['--from', new Date(startAt).toISOString()]), startAt)
+    const first = runs.find((r) => r.status === 'finished')!
+    expect(first.at, 'presented by the start-up read, before the TCP connection').toBe(startAt)
+    expect(first.rank).toBe(1)
+    expect(first.provisional, 'presented as a provisional placement, not a result').toBe(true)
+    const { until } = stands(runs)
+    expect(until - reconnectAt(), 'contradicted by the first listing after the connection').toBeLessThan(LISTING_CYCLE_MS)
+    // the stale TCP results push (09:38:07) and the XML re-read (09:38:23) both carry the row again
+    expect(runs.filter((r) => r.at < REAL_FINISH_AT).map((r) => r.status), 'no second finished until the real result').toEqual(['finished', 'on-course'])
+  }, T)
 })
