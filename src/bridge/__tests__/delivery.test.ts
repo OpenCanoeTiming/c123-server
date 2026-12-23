@@ -327,3 +327,35 @@ describe('the request (http.ts): base address, X-API-Key, JSON', () => {
     expect(f.calls[0]!.body).toMatchObject({ classId: 'K1M', displayName: 'E1' });
   });
 });
+
+describe('the request timeout is a limit of real time, whatever the replay speed', () => {
+  it('at replay speed 15 a request answered after 2 s of real time is not timed out', async () => {
+    const replay = fakeClock();
+    const wall = fakeClock();
+    const f = scripted(replay);
+    const d = createDelivery({ clock: replay, requestClock: wall, fetch: f.fetchFn, config: CFG });
+    f.hold();
+    d.push([entry('E1')]);
+    await replay.advance(0);
+    expect(f.calls).toHaveLength(1);
+    // 2 s of real time are 30 s on the replay clock, three times the timeout
+    await replay.advance(2000 * 15);
+    await wall.advance(2000);
+    f.release();
+    await replay.advance(0);
+    expect(d.state().state).toBe('connected');
+    expect(d.state().lastError ?? null).toBeNull();
+    expect(f.calls, 'nothing was re-sent').toHaveLength(1);
+  });
+
+  it('a request that stays unanswered for the timeout in real time is timed out', async () => {
+    const replay = fakeClock();
+    const wall = fakeClock();
+    const f = scripted(replay, ['hang']);
+    const d = createDelivery({ clock: replay, requestClock: wall, fetch: f.fetchFn, config: CFG });
+    d.push([entry('E1')]);
+    await replay.advance(0);
+    await wall.advance(REQUEST_TIMEOUT_MS);
+    expect(d.state().lastError?.code).toBe('timeout');
+  });
+});
