@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 rows 6, 9, 12 (tier 1): messages are complete (CONTRACTS §7.2, §1.6 "Creation over the push"), `event.changed`, diagnostics.
+ * Messages are complete (CONTRACTS §7.2, §1.6 "Creation over the push"), `event.changed`, diagnostics.
  * Interface: onsite-harness.ts header.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,7 +21,7 @@ async function holdsAfterEachUnit(env: Env, ws: WsClient, units: Unit[]): Promis
   }
 }
 
-describe('row 6: messages are complete (CONTRACTS §7.2, §1.6 creation over the push; #258 O7)', () => {
+describe('messages are complete (CONTRACTS §7.2, §1.6 creation over the push)', () => {
   it('contract §1.6 + §7.2, jarni-so-odp with Phases, Attempts, Entries, Standings, a correction, oncourse-empty and a RaceConfig change: applying every message holds what hydration returns after each unit, ingest stamps included', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
@@ -31,7 +31,7 @@ describe('row 6: messages are complete (CONTRACTS §7.2, §1.6 creation over the
     ]);
   });
 
-  it('contract §7.2 creation rule (#258 O7): the creating message of an Attempt, Entry, Phase and Class carries the whole resource in fields, structural fields included, and no id key inside fields', async () => {
+  it('contract §7.2 creation rule: the creating message of an Attempt, Entry, Phase and Class carries the whole resource in fields, structural fields included, and no id key inside fields', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     for (const u of ODP.units()) await feed(env, u);
@@ -50,7 +50,7 @@ describe('row 6: messages are complete (CONTRACTS §7.2, §1.6 creation over the
     }
   });
 
-  it('contract §7.2 oncourse.updated (#258 O7): asOf moves at oncourse-empty, to the ingest time of that observation', async () => {
+  it('contract §7.2 oncourse.updated: asOf moves at oncourse-empty, to the ingest time of that observation', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     for (const u of ODP.listings(['1'], [31], [51])) await feed(env, u);
@@ -66,7 +66,7 @@ describe('row 6: messages are complete (CONTRACTS §7.2, §1.6 creation over the
     expect((await get(env, '/api/oncourse')).body.asOf).toBe(after.asOf);
   });
 
-  it('contract §7.2 (#258 O7): a RaceConfig that flips splitsArmed changes what is presented, so it is pushed: the client holds the hydration, not the stale splits', async () => {
+  it('contract §7.2: a RaceConfig that flips splitsArmed changes what is presented, so it is pushed: the client holds the hydration, not the stale splits', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     const units = ODP.units();
@@ -86,8 +86,8 @@ describe('row 6: messages are complete (CONTRACTS §7.2, §1.6 creation over the
   });
 });
 
-describe('round 27: deferred Phase creation, discipline at creation, oncourse.asOf (CONTRACTS §1.6, §2.4, §7.1, §7.2; DERIVATIONS §1, §2.1)', () => {
-  it('contract §1.6/§2.4 (round 27): the on-course listing that first names a Phase creates the Attempt and not the Phase; the Attempt is served by /api/oncourse and /api/phases/{id}/attempts (not 404), the Phase by no class', async () => {
+describe('deferred Phase creation, discipline at creation, oncourse.asOf (CONTRACTS §1.6, §2.4, §7.1, §7.2; DERIVATIONS §1, §2.1)', () => {
+  it('contract §1.6/§2.4: the on-course listing that first names a Phase creates the Attempt and not the Phase; the Attempt is served by /api/oncourse and /api/phases/{id}/attempts (not 404), the Phase by no class', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     await ws.barrier(); ws.take();
@@ -105,7 +105,7 @@ describe('round 27: deferred Phase creation, discipline at creation, oncourse.as
       expect((await get(env, `/api/classes/${c.classId}/phases`)).body.phases.map((p: J) => p.phaseId)).not.toContain(ODP.phaseId);
     }
     expect((await get(env, '/api/phases/NEVER_SEEN/attempts')).status, '404 is for a phaseId never observed').toBe(404);
-    // round 27b: hydration names the Phase as pending, and the checks of an observed but uncreated Phase are 200, an unknown id 404
+    // hydration names the Phase as pending, and the checks of an observed but uncreated Phase are 200, an unknown id 404
     expect(cur.body.pendingPhaseIds).toEqual([ODP.phaseId]);
     const ck = await get(env, `/api/phases/${ODP.phaseId}/checks`);
     expect(ck.status).toBe(200);
@@ -117,7 +117,7 @@ describe('round 27: deferred Phase creation, discipline at creation, oncourse.as
     expect(fresh.phases.has(ODP.phaseId)).toBe(false);
   });
 
-  it('contract §2.4 (round 27): the Phase\'s creating message comes at the first unit that states its classId (a Results row), whole, classId included; the Class\'s creating message carries discipline', async () => {
+  it('contract §2.4: the Phase\'s creating message comes at the first unit that states its classId (a Results row), whole, classId included; the Class\'s creating message carries discipline', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     await ws.barrier(); ws.take();
@@ -139,7 +139,7 @@ describe('round 27: deferred Phase creation, discipline at creation, oncourse.as
     expect(Object.keys(cls.fields)).toEqual(expect.arrayContaining([...WHOLE['class']!]));
   });
 
-  it('contract §7.1/§7.2 (round 27): oncourse.asOf is the ingest time of the unit at which the set last changed (listing, order, oncourse-empty, a derived leave); a listing that changes nothing moves nothing; REST equals the last message', async () => {
+  it('contract §7.1/§7.2: oncourse.asOf is the ingest time of the unit at which the set last changed (listing, order, oncourse-empty, a derived leave); a listing that changes nothing moves nothing; REST equals the last message', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
     await ws.barrier(); ws.take();
@@ -174,7 +174,7 @@ describe('round 27: deferred Phase creation, discipline at creation, oncourse.as
   });
 });
 
-describe('row 6, review B2 (#258 O7: a first run\'s §4.5 unavailable when its sibling arrives)', () => {
+describe('a first run\'s §4.5 unavailable when its sibling arrives', () => {
   it('contract §4.5 + §1.6 + §7.2, no XML configured: a BR1 start-list Attempt, then the BR2 result of the same bib: the client that applied every message equals a fresh hydration after each unit', async () => {
     const env = await boot({ startAt: NKZ.startAt, eventDate: NKZ.day, xml: undefined });
     const ws = await openWs(env);
@@ -196,7 +196,7 @@ describe('row 6, review B2 (#258 O7: a first run\'s §4.5 unavailable when its s
   });
 });
 
-describe('CQ2 (round 27d): Standing.classId is the Phase\'s classId, never the RaceId prefix; a Standing follows its Phase', () => {
+describe('Standing.classId is the Phase\'s classId, never the RaceId prefix; a Standing follows its Phase', () => {
   it('contract §2.7/§2.3: a class whose ClassId differs from its RaceId prefix (C1M-ST against C1M_BR2_18): standing.updated carries classId C1M-ST and /api/classes/C1M-ST/standings serves the Standings', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
@@ -211,13 +211,13 @@ describe('CQ2 (round 27d): Standing.classId is the Phase\'s classId, never the R
     expect((rest.body.standings as J[]).map((s) => s.standingKey).sort()).toEqual(pushed.map((m) => m.standing.standingKey).sort());
     expect((await get(env, '/api/classes/C1M/standings')).status, 'no class C1M was stated').toBe(404);
     expect(view(modelFrom(ws.messages))['standings']).toEqual(view((await hydrate(env)).model)['standings']);
-    // within the unit that creates the Phase, its message precedes the Standing's (round 27d-2)
+    // within the unit that creates the Phase, its message precedes the Standing's
     const phase = ws.messages.find((m) => m.type === 'phase.updated' && m.phaseId === ODP.phaseId)!;
     expect(phase.fields.classId).toBe('C1M-ST');
     expect(phase.seq).toBeLessThan(Math.min(...pushed.map((m) => m.seq)));
   });
 
-  it('contract §1.6 + round 27d: no standing.updated precedes the creating phase.updated of a Phase the Standing names (TCP-only nkz and the odp stream)', async () => {
+  it('contract §1.6: no standing.updated precedes the creating phase.updated of a Phase the Standing names (TCP-only nkz and the odp stream)', async () => {
     for (const [boot_, units] of [[{ startAt: NKZ.startAt, eventDate: NKZ.day }, NKZ.units()], [{ startAt: ODP.startAt, eventDate: ODP.day }, ODP.units()]] as const) {
       const env = await boot(boot_);
       const ws = await openWs(env);
@@ -240,7 +240,7 @@ describe('CQ2 (round 27d): Standing.classId is the Phase\'s classId, never the R
   });
 });
 
-describe('review B6 (CONTRACTS §5 step 1 "On site, no earlier than its Phase", §2.7): a Standing is held until its Phase is created', () => {
+describe('a Standing is held until its Phase is created (CONTRACTS §5 step 1 "On site, no earlier than its Phase", §2.7)', () => {
   it('contract §5 step 1 + §1.6: a ranked on-course listing before any Results message pushes no Standing and no Phase; at the Results unit the Phase\'s message comes first and the Standing follows whole with the row\'s classId', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
@@ -268,7 +268,7 @@ describe('review B6 (CONTRACTS §5 step 1 "On site, no earlier than its Phase", 
   });
 });
 
-describe('row 9: event.changed (CONTRACTS §7.2)', () => {
+describe('event.changed (CONTRACTS §7.2)', () => {
   it('contract §7.2: sent to a client on connect while an event is configured, carrying the whole OnsiteEvent', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);
@@ -304,7 +304,7 @@ describe('row 9: event.changed (CONTRACTS §7.2)', () => {
   });
 });
 
-describe('row 12: diagnostics (CONTRACTS §7.1, §7.2)', () => {
+describe('diagnostics (CONTRACTS §7.1, §7.2)', () => {
   const diag = async (env: Env): Promise<J[]> => (await get(env, '/api/diagnostics')).body.diagnostics as J[];
   const cells = (l: J[]): J[] => l.filter((d) => d.kind === 'unparseable-cell');
   const odp = async (): Promise<Env> => {

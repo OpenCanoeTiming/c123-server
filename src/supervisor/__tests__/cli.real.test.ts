@@ -1,5 +1,5 @@
 /**
- * #464 (tools project, real processes, Linux and windows-latest): `node dist/cli.js`, the way `npm start`, the bin and the installed launcher
+ * Real processes, Linux and windows-latest: `node dist/cli.js`, the way `npm start`, the bin and the installed launcher
  * start the server, runs the supervisor with the on-site process. Against a silent stub TCP source, with `--no-tray`, a temporary data dir and a
  * free port: `/api/discover` answers as c123-server, the admin page and its script are served, an event was minted, the legacy-only
  * `/api/status` is 404, `settings.json`, `event.json` and `onsite.log` are in the given data dir, a killed child is brought back, and the stop
@@ -92,7 +92,7 @@ const run = (args: string[]): { proc: ChildProcess; out: () => string; err: () =
   return { proc, out: () => out, err: () => err };
 };
 
-describe('the production entry dist/cli.js starts the supervisor and the on-site process (#464)', () => {
+describe('the production entry dist/cli.js starts the supervisor and the on-site process', () => {
   it('an unknown flag exits 2 with the usage', async () => {
     const r = run(['--bogus']);
     expect(await exitOf(r.proc)).toBe(2);

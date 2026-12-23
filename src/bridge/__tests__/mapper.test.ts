@@ -17,7 +17,7 @@ import type {
 } from '@opencanoetiming/c123-contract';
 import { boot as bootEnv, derived, disposeAll, feedTcp, feedXml, get, openWs, post, XML_PATH, type Env, type J, type BootOptions } from '../../onsite/__tests__/onsite-harness.js';
 import { feed, NKZ, ODP } from '../../onsite/__tests__/datasets.js';
-import { closedRun, write } from '../../onsite/__tests__/write-fixtures-300.js';
+import { closedRun, write } from '../../onsite/__tests__/write-fixtures.js';
 import { REC } from '../../core/__tests__/fixtures/real-excerpts.js';
 import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
 import { CLS } from '../../core/__tests__/fixtures/classification-excerpts.js';

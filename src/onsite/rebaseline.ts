@@ -1,4 +1,4 @@
-/** Re-baseline of the on-site process (#397; CONTRACTS §4, §7.1): one fresh read of the XML snapshot, applied as one unit inside the queue. */
+/** Re-baseline of the on-site process (CONTRACTS §4, §7.1): one fresh read of the XML snapshot, applied as one unit inside the queue. */
 import { XMLValidator } from 'fast-xml-parser';
 import { parseXmlSnapshot, type IngestContext, type IngestElement } from '../ingest/index.js';
 import type { RebaselineOutcome, RebaselineScope } from './app.js';
@@ -20,7 +20,7 @@ export async function rebaseline(cx: OnsiteContext, scope: RebaselineScope): Pro
         code: 'source-unavailable',
         reason,
       });
-      const path = cx.xmlSource.path(); // #457: the current file, not the boot one
+      const path = cx.xmlSource.path(); // the current file, not the boot one
       if (path === undefined) return unavailable('not-configured');
       let sig: { mtimeMs: number; size: number };
       let text: string;

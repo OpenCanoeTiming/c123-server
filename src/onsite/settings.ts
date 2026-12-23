@@ -1,10 +1,10 @@
 /**
- * #457 (R-30): the on-site process's saved settings, `settings.json` in the data dir, written atomically (temp file, rename) like the client
+ * R-30: the on-site process's saved settings, `settings.json` in the data dir, written atomically (temp file, rename) like the client
  * records: `{ version: 1, xml: { mode, path }, live?: { [eventId]: { url, apiKey, enabled } } }`. Without the file the legacy defaults hold: `auto-offline` on Windows, `manual` with no path
  * elsewhere. A file that is not this shape is set aside and the defaults hold until the operator saves again. The legacy server's own
- * `settings.json` is never read (#452, choice 4).
+ * `settings.json` is never read (choice 4).
  *
- * #494: `live` holds the bridge's entry per on-site event: a key belongs to one event on live, so it is saved under the event that was current
+ * `live` holds the bridge's entry per on-site event: a key belongs to one event on live, so it is saved under the event that was current
  * when it was entered. A file without `live` reads as no entries.
  */
 import type { ChecksFs } from '../store/checks.js';
@@ -18,7 +18,7 @@ export interface XmlSetting {
   path: string | null;
 }
 
-/** #494: where the bridge pushes for one event and the key live knows that event by. */
+/** Where the bridge pushes for one event and the key live knows that event by. */
 export interface LiveEntry {
   url: string;
   apiKey: string;

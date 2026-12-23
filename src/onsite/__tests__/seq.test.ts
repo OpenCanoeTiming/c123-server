@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #210 rows 4, 5, 7, 8 (tier 1): the one `seq` counter, its persistence across a restart, the handshake, the heartbeat (CONTRACTS §1.6, §7.2).
+ * The one `seq` counter, its persistence across a restart, the handshake, the heartbeat (CONTRACTS §1.6, §7.2).
  * Interface: onsite-harness.ts header.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { feed, ODP, NKZ } from './datasets.js';
 
 afterEach(disposeAll);
 
-describe('row 4: one seq counter (CONTRACTS §1.6)', () => {
+describe('one seq counter (CONTRACTS §1.6)', () => {
   it('contract §1.6: every message on every connection is stamped from one counter: strictly increasing per connection, the same seq and content on both connections', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const a = await openWs(env);
@@ -62,7 +62,7 @@ describe('row 4: one seq counter (CONTRACTS §1.6)', () => {
   });
 });
 
-describe('row 5: seq never regresses across a restart (CONTRACTS §1.6)', () => {
+describe('seq never regresses across a restart (CONTRACTS §1.6)', () => {
   async function run(kind: 'stop' | 'kill') {
     const fs = fakeOnsiteFs();
     const clock = virtualClock(Date.parse(NKZ.startAt));
@@ -90,7 +90,7 @@ describe('row 5: seq never regresses across a restart (CONTRACTS §1.6)', () => 
   }
   it('contract §1.6: stop, start over the same directory: the first new seq is above every seq sent before', () => run('stop'));
   it('contract §1.6: kill without stopping, start over the durable files: the first new seq is above every seq sent before', () => run('kill'));
-  it('contract §1.6 (as #211 row 10, review B1): kill INSIDE a seq write, between its temporary file and its rename, after the counter crossed a high-water block: the first new seq is above every seq sent', async () => {
+  it('contract §1.6 (as in the seq-file crash case): kill INSIDE a seq write, between its temporary file and its rename, after the counter crossed a high-water block: the first new seq is above every seq sent', async () => {
     const fs = fakeOnsiteFs();
     const clock = virtualClock(Date.parse(NKZ.startAt));
     const env1 = await boot({ startAt: NKZ.startAt, eventDate: NKZ.day, fs, clock });
@@ -113,7 +113,7 @@ describe('row 5: seq never regresses across a restart (CONTRACTS §1.6)', () => 
   }, 60_000);
 });
 
-describe('row 7: the handshake (CONTRACTS §1.6 steps 1-5)', () => {
+describe('the handshake (CONTRACTS §1.6 steps 1-5)', () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     it(`contract §1.6 handshake, seed ${seed}: open /ws at a random point of the ingest, buffer, hydrate with units arriving between the requests, drop seq <= min(asOfSeq), apply: equals a fresh hydration`, async () => {
       const rand = rng(seed);
@@ -138,7 +138,7 @@ describe('row 7: the handshake (CONTRACTS §1.6 steps 1-5)', () => {
   }
 });
 
-describe('row 8: heartbeat (CONTRACTS §7.2 liveness; INV-5)', () => {
+describe('heartbeat (CONTRACTS §7.2 liveness; INV-5)', () => {
   it('contract §7.2: with the injected clock and no input, sources.updated arrives at least every 10 s, each with its own increasing seq, and no other message is sent', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const ws = await openWs(env);

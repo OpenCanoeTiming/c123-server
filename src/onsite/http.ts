@@ -1,5 +1,5 @@
 /**
- * HTTP and `/ws` of the on-site process (#397): the REST app, the client registry (`clients.ts`), the upgrade router and the `/ws` push
+ * HTTP and `/ws` of the on-site process: the REST app, the client registry (`clients.ts`), the upgrade router and the `/ws` push
  * sockets on one port. Returns what closes them.
  */
 import { createServer, type Server } from 'node:http';

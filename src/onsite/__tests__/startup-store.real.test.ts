@@ -1,5 +1,5 @@
 /**
- * #273 row 12 (tier 1, real fs): startup on an invalid checks file over a real directory (CONTRACTS §2.10, DERIVATIONS §10 item 33).
+ * Real fs: startup on an invalid checks file over a real directory (CONTRACTS §2.10, DERIVATIONS §10 item 33).
  * The production seam is the real adapters (`createRealChecksFs`, `createRealXmlFs`) on a mkdtemp directory under os.tmpdir().
  * Time comes from the injected virtual clock.
  */

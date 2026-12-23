@@ -1,5 +1,5 @@
 /**
- * The detector of Canoe123's own user configuration (#457: moved from src/config/WindowsConfigDetector.ts with these tests). Its real-file test on
+ * The detector of Canoe123's own user configuration (moved from src/config/WindowsConfigDetector.ts with these tests). Its real-file test on
  * Windows is canoe123-config.real.test.ts.
  */
 

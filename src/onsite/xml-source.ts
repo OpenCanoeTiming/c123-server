@@ -1,5 +1,5 @@
 /**
- * #457 (R-30): which XML snapshot file the on-site process reads, and the operator-only routes that change it while it runs, in the legacy
+ * R-30: which XML snapshot file the on-site process reads, and the operator-only routes that change it while it runs, in the legacy
  * server's shapes (`GET` and `POST /api/config/xml`). Modes: `manual` (a path the operator gives), `auto-main` (the event file Canoe123 has
  * open) and `auto-offline` (Canoe123's automatic copy of it, else that file), the auto modes on Windows only and re-detected every 30 s.
  *

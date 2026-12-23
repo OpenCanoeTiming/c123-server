@@ -1,5 +1,5 @@
 /**
- * #464: the command line of `npm start` / the `c123-server` bin, mapped to the supervisor's flags (which pass through to the on-site entry).
+ * The command line of `npm start` / the `c123-server` bin, mapped to the supervisor's flags (which pass through to the on-site entry).
  * Each legacy flag gives its on-site flag; `--data-dir` and everything after `--` pass untouched; `--debug` and `--no-autodetect` are accepted
  * and ignored; an unknown flag or a missing value is an error (the entry prints the usage and exits 2).
  */
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCli, USAGE } from '../args.js';
 import { childArgs } from '../data-dir.js';
 
-describe('command line of the production entry (#464)', () => {
+describe('command line of the production entry', () => {
   it.each([
     [['--host', '192.168.1.5'], ['--tcp-host', '192.168.1.5']],
     [['--port', '27334'], ['--tcp-port', '27334']],

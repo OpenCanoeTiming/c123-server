@@ -1,5 +1,5 @@
 /**
- * Sources of the on-site process (#397): the TCP source and discovery, the XML reader, `SourceStatus` and its heartbeat.
+ * Sources of the on-site process: the TCP source and discovery, the XML reader, `SourceStatus` and its heartbeat.
  * What a source delivers goes to `unit`, the unit pipeline's entry, given by the caller.
  */
 import { createXmlReader, parseTcp, type IngestElement } from '../ingest/index.js';

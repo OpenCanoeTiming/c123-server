@@ -1,5 +1,5 @@
 /**
- * Recorded excerpts as ingest units for the #210 tests (cut from the recordings, fixtures under src/core/__tests__/fixtures; expected values are
+ * Recorded excerpts as ingest units for the on-site tests (cut from the recordings, fixtures under src/core/__tests__/fixtures; expected values are
  * read from the recorded text, never from an implementation). Every call builds fresh data.
  *
  *   odp:  2026-04-18 jarni-so-odp, C1M_BR2_18 bib 56 (RIHA Vitek): on-course listings, a finish, the result rows, the closing listing,

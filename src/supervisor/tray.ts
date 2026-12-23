@@ -1,9 +1,9 @@
 /**
- * Tray and notifications on the supervisor (#462), so they survive a restart of the on-site process.
+ * Tray and notifications on the supervisor, so they survive a restart of the on-site process.
  *
  * While the child is up, `GET /api/sources` is asked every 4 s (tray: green "Connected to C123" on `tcp.state` `connected`, yellow
  * "Disconnected from C123" otherwise; `not-configured` is green "No C123 TCP source configured", without a notification), with `GET /api/clients` (a client going from online to offline) and `GET /api/admin/xml-mismatch`
- * (#460, detected or not). While the child is down or restarting the tray is red "Server restarting"; the next `listening` clears it.
+ * (detected or not). While the child is down or restarting the tray is red "Server restarting"; the next `listening` clears it.
  * A notification is sent once per change, never per poll. A failed or non-200 answer is "no change". A tray or notifier that throws
  * is logged and ignored: nothing here stops the supervisor or the child.
  */

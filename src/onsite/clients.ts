@@ -1,5 +1,5 @@
 /**
- * #328, RULINGS R-26, ARCHITECTURE §8: client configuration of the on-site process. It is outside the contract: its own WebSocket path
+ * RULINGS R-26, ARCHITECTURE §8: client configuration of the on-site process. It is outside the contract: its own WebSocket path
  * `/ws/client` (ConfigPush, ClientState, ForceRefresh in the legacy server's shapes) and `/api/clients`, so the admin UI reuses today's editor.
  * `/ws` carries CONTRACTS §7 messages only.
  *
@@ -7,7 +7,7 @@
  * names a new `clientId` moves the record to that key and the connected sessions with it. Records are one file in the data dir, written
  * atomically (temp file, rename) when a record changes; ClientState stays in memory.
  *
- * #454, R-30: default assets (logo, partner logo, footer banner) live in the same file, under `defaultAssets` (a file without it has none), and are
+ * R-30: default assets (logo, partner logo, footer banner) live in the same file, under `defaultAssets` (a file without it has none), and are
  * served by `/api/config/assets*` in the legacy shapes. They reach a client only inside ConfigPush: the client's own value wins, else the default.
  */
 import { Router, type Request, type Response } from 'express';
@@ -264,7 +264,7 @@ export async function openClients(opts: {
     res.status(500).json({ error: 'could not store the client configuration' });
   };
 
-  // ---- #454, R-30: default assets, in the legacy shapes
+  // ---- R-30: default assets, in the legacy shapes
   const assetsBody = (): J => ({
     logoUrl: defaults.logoUrl ?? null,
     partnerLogoUrl: defaults.partnerLogoUrl ?? null,

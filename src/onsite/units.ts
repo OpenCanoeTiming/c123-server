@@ -1,5 +1,5 @@
 /**
- * The unit pipeline of the on-site process (#397): one ingest unit is merged whole, then its messages are stamped and pushed (§1.6);
+ * The unit pipeline of the on-site process: one ingest unit is merged whole, then its messages are stamped and pushed (§1.6);
  * the Event's facts, the writes beside their Attempts, the writes store, and the pending writes resumed from an earlier lifetime.
  */
 import type { IngestElement } from '../ingest/index.js';
@@ -17,12 +17,12 @@ const instanceOf = (text: unknown): 'main' | 'backup' | 'offline' | null => {
 };
 
 /**
- * CONTRACTS §2.2, §7.2 (#283): the Event's `details` and the default `name` off the unit's `{ eventFact }`
+ * CONTRACTS §2.2, §7.2: the Event's `details` and the default `name` off the unit's `{ eventFact }`
  * elements (ingest's `parseXmlSnapshot`). The core holds no Event at all, so this bridge-level state owns it
  * alone. `details` an equal re-delivery moves nothing (INV-5); `name` only takes the snapshot's title where
  * `nameFrom` is `'snapshot'` (§10 item 40 (a): no operator name was entered, at boot or by `startNewEvent`).
  *
- * #368 N3: computes the next Event without assigning it. The caller (`processUnit`) assigns it, and prepends
+ * Computes the next Event without assigning it. The caller (`processUnit`) assigns it, and prepends
  * `event.changed`, only after `core.applyUnit` returns: a throwing `applyUnit` (its programming-error guards)
  * then leaves the presented Event, and whether `event.changed` was sent, in step with each other.
  */
@@ -52,7 +52,7 @@ function nextEventFacts(
       };
       changed = true;
     } else if (field === 'name' && typeof value === 'string') {
-      // #459: the title is kept even while an entered name wins, so a cleared rename presents it at once
+      // The title is kept even while an entered name wins, so a cleared rename presents it at once
       if (value !== next.snapshotTitle) next = { ...next, snapshotTitle: value };
       if (next.nameFrom === 'snapshot' && value !== next.name) {
         next = { ...next, name: value };
@@ -78,7 +78,7 @@ export async function processUnit(
   }
   const { next: nextEvent, changed: eventChanged } = nextEventFacts(cx, elements);
   const before = cx.ev.liveAttempts;
-  const derived = cx.ev.core.applyUnit(elements); // throws: the Event stays unassigned, in step with event.changed never sent (#368 N3)
+  const derived = cx.ev.core.applyUnit(elements); // throws: the Event stays unassigned, in step with event.changed never sent
   if (nextEvent !== undefined) cx.ev.event = nextEvent; // unchanged on the wire when only `snapshotTitle` moved
   const nowAttempts = new Set(cx.ev.core.attempts());
   const createdIds = new Set([...nowAttempts].filter((id) => !before.has(id))); // §10 item 38 (m): a return after removal, or the first ever
@@ -130,7 +130,7 @@ export async function processUnit(
 }
 
 /**
- * #549: the Attempts whose checks a unit can have moved: those its `attempt.updated` and `attempt.deleted` name, every Attempt of a Phase in
+ * The Attempts whose checks a unit can have moved: those its `attempt.updated` and `attempt.deleted` name, every Attempt of a Phase in
  * its `scope.replaced` or `phase.deleted`, and the ones it created. A unit that sends `event.changed` or carries a re-baseline: every
  * Attempt (`undefined`).
  */
@@ -181,7 +181,7 @@ export const runOf = (cx: OnsiteContext, attemptId: string): number | undefined 
   return run.state === 'known' ? run.value : undefined;
 };
 /**
- * Pending writes the store holds from an earlier lifetime resume at load (round 28-3b, DERIVATIONS §6): each is put back into the core as
+ * Pending writes the store holds from an earlier lifetime resume at load (DERIVATIONS §6): each is put back into the core as
  * the operator's provisional value as soon as the core knows its Attempt (the restarted core starts empty), with no on-course condition.
  * Its record's `retainedCell` is the TCP source's retained value again (absent: none retained), so §6's ordinary comparison decides.
  * The core decides `superseded` where its generation has passed the stored one (DERIVATIONS §6); a write whose generation it does not

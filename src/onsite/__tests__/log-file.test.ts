@@ -1,5 +1,5 @@
 /**
- * #395 (tier 1, real fs): the on-site log file in the data dir, rotated by size, on a mkdtemp directory under os.tmpdir().
+ * The on-site log file in the data dir, rotated by size, on a mkdtemp directory under os.tmpdir().
  * Time comes from the injected virtual clock (TEST-ARCHITECTURE §5).
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,8 +20,8 @@ afterEach(async () => {
 const tmp = async (): Promise<string> => { const d = await mkdtemp(join(tmpdir(), 'onsite-log-')); dirs.push(d); return d; };
 const START = Date.parse('2026-09-15T10:00:00.000Z');
 
-describe('log file (#395)', () => {
-  it('issue #395: every line carries the timestamp of the injected clock', async () => {
+describe('log file', () => {
+  it('every line carries the timestamp of the injected clock', async () => {
     const dir = await tmp();
     const clock = virtualClock(START);
     const log = createLogFile({ dir, clock });
@@ -32,7 +32,7 @@ describe('log file (#395)', () => {
     expect((await readFile(log.path, 'utf8')).split('\n')).toEqual(['2026-09-15T10:00:00.000Z hello', '2026-09-15T10:00:01.500Z again', '']);
   });
 
-  it('issue #395: rotation by size keeps the newest lines, and the last-lines read spans the rotation', async () => {
+  it('rotation by size keeps the newest lines, and the last-lines read spans the rotation', async () => {
     const dir = await tmp();
     const log = createLogFile({ dir, clock: virtualClock(START), maxBytes: 600 });
     for (let i = 1; i <= 100; i++) log.write(`line ${String(i).padStart(3, '0')}`);
@@ -48,7 +48,7 @@ describe('log file (#395)', () => {
     expect(log.tail(3).map((l) => l.slice(25))).toEqual(['line 098', 'line 099', 'line 100']);
   });
 
-  it('issue #395: a restart appends to the existing file and reads its lines back', async () => {
+  it('a restart appends to the existing file and reads its lines back', async () => {
     const dir = await tmp();
     createLogFile({ dir, clock: virtualClock(START) }).write('first run');
     const again = createLogFile({ dir, clock: virtualClock(START + 1000) });
@@ -56,7 +56,7 @@ describe('log file (#395)', () => {
     expect(again.tail(10).map((l) => l.slice(25))).toEqual(['first run', 'second run']);
   });
 
-  it('issue #395: start, store set aside, source connect and disconnect, and stop go to the file; GET /api/logs returns the last lines', async () => {
+  it('start, store set aside, source connect and disconnect, and stop go to the file; GET /api/logs returns the last lines', async () => {
     const dir = await tmp();
     await (await import('node:fs/promises')).writeFile(join(dir, 'checks-ev-log.json'), '{"version":1,"checks":[{"attemptId"', 'utf8');
     const clock = virtualClock(START);
@@ -85,7 +85,7 @@ describe('log file (#395)', () => {
     handles.length = 0;
     expect(logFile.tail(1)[0]).toMatch(/ stop$/);
   });
-  it('issue #198: torn and abandoned XML reads go to the file with their running totals; GET /api/logs returns them', async () => {
+  it('torn and abandoned XML reads go to the file with their running totals; GET /api/logs returns them', async () => {
     const dir = await tmp();
     const clock = virtualClock(START);
     const fs = fakeOnsiteFs();

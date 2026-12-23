@@ -1,16 +1,16 @@
 /**
- * The command line of the production entry (#464): `npm start`, the `c123-server` bin and the installed launcher. The legacy flags keep
+ * The command line of the production entry: `npm start`, the `c123-server` bin and the installed launcher. The legacy flags keep
  * working and are mapped to the supervisor's flags, which pass through to the on-site entry (`--no-tray` stays with the supervisor):
  *
  *   --host <ip>        -> --tcp-host <ip>   (the on-site process then does not listen for discovery)
  *   --port <n>         -> --tcp-port <n>
  *   --server-port <n>  -> --port <n>
- *   --xml <path>       -> --xml <path>      (wins over the saved XML setting for this run, #457)
+ *   --xml <path>       -> --xml <path>      (wins over the saved XML setting for this run)
  *   --no-discovery, --no-tray, --data-dir <dir>  unchanged
  *   -- <flags>         handed to the on-site entry untouched
  *   --debug, -d, --no-autodetect   accepted and ignored (an old shortcut still starts)
  *
- * The port environment variables and the default data dir are the supervisor's (data-dir.ts, #461).
+ * The port environment variables and the default data dir are the supervisor's (data-dir.ts).
  */
 export type CliCommand =
   | { kind: 'run'; argv: string[]; ignored: string[] }

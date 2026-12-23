@@ -1,5 +1,5 @@
 /**
- * #461 (tier 3, fake spawn and clock): the supervisor of the on-site process. It refuses a second instance when `/api/discover` answers,
+ * The supervisor of the on-site process. It refuses a second instance when `/api/discover` answers,
  * restarts a child that exits unasked after 1 s, 2 s, 5 s, 10 s and then 30 s, resets the delay after a child that stayed up for 60 s,
  * never restarts after a requested stop, asks the child to stop over IPC and kills it after 10 s. Defaults for the data dir and port.
  */
@@ -88,7 +88,7 @@ const up = async (k: FakeChild): Promise<void> => {
   await flush();
 };
 
-describe('supervisor (#461, fake spawn and clock)', () => {
+describe('supervisor (fake spawn and clock)', () => {
   it('exits 1 without starting a child when /api/discover answers on the port', async () => {
     const r = rig(true);
     await r.sup.start();
@@ -97,7 +97,7 @@ describe('supervisor (#461, fake spawn and clock)', () => {
     expect(r.lines.join('\n')).toMatch(/already running/);
   });
 
-  it('#488: a child that exits before it is up while /api/discover answers means another instance won the port: exit 1, no restart', async () => {
+  it('a child that exits before it is up while /api/discover answers means another instance won the port: exit 1, no restart', async () => {
     const r = rig();
     let answers = false;
     r.probe = async () => answers;
@@ -112,7 +112,7 @@ describe('supervisor (#461, fake spawn and clock)', () => {
     expect(r.lines.join('\n')).toMatch(/already running/);
   });
 
-  it('#488: a child that exits before it is up while nothing answers is restarted as before', async () => {
+  it('a child that exits before it is up while nothing answers is restarted as before', async () => {
     const r = rig(false);
     await r.sup.start();
     r.kids[0]!.die(1);
@@ -122,7 +122,7 @@ describe('supervisor (#461, fake spawn and clock)', () => {
     expect(r.exits).toEqual([]);
   });
 
-  it('#537: a `listening` line that arrives split across two chunks is still seen', async () => {
+  it('a `listening` line that arrives split across two chunks is still seen', async () => {
     const r = rig(false);
     let ups = 0;
     await r.sup.start();
@@ -238,7 +238,7 @@ describe('supervisor (#461, fake spawn and clock)', () => {
   });
 });
 
-describe('supervisor defaults (#461)', () => {
+describe('supervisor defaults', () => {
   it('the data dir is %APPDATA%\\c123-server\\onsite on Windows, beside the legacy settings', () => {
     expect(defaultDataDir({ platform: 'win32', env: { APPDATA: 'C:\\Users\\op\\AppData\\Roaming' }, home: 'C:\\Users\\op' })).toBe(
       'C:\\Users\\op\\AppData\\Roaming\\c123-server\\onsite',

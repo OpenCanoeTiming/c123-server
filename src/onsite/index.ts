@@ -1,12 +1,12 @@
 /**
- * The on-site process (#210; CONTRACTS §1.6, §7.1, §7.2, §2.10; CONSTRAINTS §1.3): the production pieces behind REST and `/ws` on one port.
+ * The on-site process (CONTRACTS §1.6, §7.1, §7.2, §2.10; CONSTRAINTS §1.3): the production pieces behind REST and `/ws` on one port.
  * TCP messages and XML snapshots become ingest units (the parsers, `createXmlReader`), units go through one merge core, and what the core
  * says is stamped from one `seq` counter and pushed.
  *
  * One queue serialises everything that moves state or takes a `seq`: a unit is merged whole, then its messages are stamped and sent.
  * The core never sees a clock, a `seq` or an event id; this process stamps ingest times (the injected clock), `seq` and `eventId`.
  *
- * #397: the parts share one context object (`context.ts`): event state and stores (`event-state.ts`; one `EventState` per event, #536),
+ * The parts share one context object (`context.ts`): event state and stores (`event-state.ts`; one `EventState` per event),
  * the unit pipeline (`units.ts`), sources (`sources.ts`), re-baseline (`rebaseline.ts`), REST handlers (`rest.ts`), HTTP and `/ws`
  * (`http.ts`). This file wires them.
  */
@@ -45,7 +45,7 @@ export interface OnsiteDiscovery extends EventEmitter {
 }
 
 /**
- * #273: a store file that failed validation was renamed aside and the store opened empty. #300: a write of the writes store failed; what it
+ * A store file that failed validation was renamed aside and the store opened empty. A write of the writes store failed; what it
  * carried stays in memory until the next successful one (CONTRACTS §7.3). Admin log only; nothing goes on the wire.
  */
 export type AdminLogEntry =
@@ -74,19 +74,19 @@ export interface OnsiteOptions {
   eventId?: string;
   eventName?: string;
   /**
-   * #330: the process owns its current event in `event.json` of the data dir. At boot without `eventId` it reopens the persisted one, or mints
+   * The process owns its current event in `event.json` of the data dir. At boot without `eventId` it reopens the persisted one, or mints
    * and persists a new opaque id; an `eventId` given is persisted as current; an entered name is persisted with it. Off: no persistence, and
    * without `eventId` no event at all (the tests' default). `main.ts` always sets it.
    */
   persistEvent?: boolean;
   /**
    * The XML snapshot file for this run (`--xml`): it wins over the saved setting and is never saved. Absent: the file comes from `settings.json`
-   * in the data dir (#457), and the operator changes it through `/api/config/xml`.
+   * in the data dir, and the operator changes it through `/api/config/xml`.
    */
   xml?: { path: string; pollSeconds?: number };
-  /** #457: Canoe123's own configuration can be read, so the auto XML modes exist and are the default. `main.ts` sets it on Windows; default off. */
+  /** Canoe123's own configuration can be read, so the auto XML modes exist and are the default. `main.ts` sets it on Windows; default off. */
   windows?: boolean;
-  /** #457: Canoe123's configuration as read now (default: the real detector, `canoe123-config.ts`). Called only when `windows` is on. */
+  /** Canoe123's configuration as read now (default: the real detector, `canoe123-config.ts`). Called only when `windows` is on. */
   xmlDetect?: () => AvailableXmlPaths;
   tcp?: { source: Source } | { host?: string; port?: number; create?: (host: string, port: number) => Source };
   discovery?: OnsiteDiscovery | null;
@@ -95,13 +95,13 @@ export interface OnsiteOptions {
   externalIdScheme?: string;
   newId?: () => string;
   stepLog?: (line: string) => void;
-  /** #395: the log file (`main.ts` opens it in the data dir). Every admin log entry, source connect and disconnect, start and stop go to it. */
+  /** The log file (`main.ts` opens it in the data dir). Every admin log entry, source connect and disconnect, start and stop go to it. */
   logFile?: LogFile;
-  /** #494: the bridge's requests to live (default: the global `fetch`). */
+  /** The bridge's requests to live (default: the global `fetch`). */
   fetch?: typeof fetch;
-  /** #494 (`--live-url`, `--live-key`): saved at start as the current event's enabled entry. */
+  /** Saved at start as the current event's enabled entry. */
   live?: { url: string; apiKey: string };
-  /** #536: in-process listeners of this process's unit broadcasts (`UnitListener`), beside the bridge's own; none by default. */
+  /** In-process listeners of this process's unit broadcasts (`UnitListener`), beside the bridge's own; none by default. */
   unitListeners?: readonly UnitListener[];
 }
 
@@ -150,7 +150,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     },
   });
 
-  // ------------------------------------------------------------------------------------------------ the XML source (#457)
+  // ------------------------------------------------------------------------------------------------ the XML source
   const windows = opts.windows === true;
   const settings = await openSettings({
     fs,
@@ -215,7 +215,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       },
     }),
   };
-  // #494: the bridge hears every unit broadcast of this process, after the sockets
+  // The bridge hears every unit broadcast of this process, after the sockets
   cx.unitListeners.add((messages) => {
     cx.bridge.push(messages, cx.ev.core);
   });
@@ -248,7 +248,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
         throw new ValidationError([{ field: 'eventId', issue: 'is the event that is already current' }]);
       // §10 item 40 (a): a blank or whitespace-only name counts as none entered; `name` then awaits the snapshot's title.
       const entered = e.name.trim() !== '';
-      // #536: the whole new state first (both stores open), then the file, then the swap; a failure before the swap leaves the
+      // The whole new state first (both stores open), then the file, then the swap; a failure before the swap leaves the
       // previous event in memory, in the file and in the reader
       const next = await buildEventState(
         cx,
@@ -263,13 +263,13 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       if (opts.persistEvent === true) await writeEventFile(cx, eventId, entered ? e.name : undefined);
       const previous = cx.ev.event;
       cx.ev = next;
-      // #494: nothing of the previous event leaves or waits; the new event's own entry, if any, starts again
+      // Nothing of the previous event leaves or waits; the new event's own entry, if any, starts again
       cx.bridge.reset(settings.live(eventId), next.core);
       cx.stepLog?.reset();
       cx.reader.stop();
       startReader(cx, onUnit);
       const current = next.event as CurrentEvent;
-      // #486: the earlier id survives here for the operator who started this event by mistake (runbook section 3)
+      // The earlier id survives here for the operator who started this event by mistake (runbook section 3)
       cx.toFile(
         `new event id=${eventId} name=${JSON.stringify(current.name)}` +
           (previous === undefined
@@ -280,7 +280,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
     });
   };
   /**
-   * #459 (CONTRACTS §2.2, R-25, R-30): the operator renames the current event. A non-blank name is entered and wins; `null`, empty or
+   * CONTRACTS §2.2, R-25, R-30: the operator renames the current event. A non-blank name is entered and wins; `null`, empty or
    * whitespace-only hands the title back to the snapshot's own. Same `eventId`, stores and `seq`; `event.changed` when the name moves.
    * Resolves with the event, or undefined when there is none; throws ValidationError for a name that is not a string or null.
    */
@@ -301,7 +301,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       if (next.name !== was.name) await emit(cx, [{ type: 'event.changed', event: onsiteEvent(next) }]);
       return next;
     });
-  /** #494 (R-30): the current event's entry as the admin page sees it; the key never leaves. Undefined without an event. */
+  /** R-30: the current event's entry as the admin page sees it; the key never leaves. Undefined without an event. */
   const liveSetting = (): J | undefined => {
     if (cx.ev.event === undefined) return undefined;
     const e = settings.live(cx.ev.event.eventId);
@@ -312,7 +312,7 @@ export async function startOnsite(opts: OnsiteOptions): Promise<OnsiteHandle> {
       state: cx.bridge.state() as unknown as J,
     };
   };
-  /** #494: saves the current event's entry (an absent `apiKey` keeps the stored one) and applies it; throws ValidationError on a bad body. */
+  /** Saves the current event's entry (an absent `apiKey` keeps the stored one) and applies it; throws ValidationError on a bad body. */
   const saveLive = async (body: unknown): Promise<J | undefined> =>
     enqueue(cx, async () => {
       const event = cx.ev.event;

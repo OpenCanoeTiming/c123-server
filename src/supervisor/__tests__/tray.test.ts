@@ -1,8 +1,8 @@
 /**
- * #462 (tier 3, fake tray, notifier, fetch and clock): the tray and notifications driven by the supervisor. Status from `/api/sources`
+ * The tray and notifications driven by the supervisor. Status from `/api/sources`
  * every 4 s (`reconnecting` is not green), red while the child is down and cleared by the next `listening`, one notification per change,
  * a client going offline, XML mismatch and its end, "Server restarted" after a crash, a throwing tray or notifier changes nothing,
- * `--no-tray` polls nothing, a failing mismatch route (404 before #460) is "no change". Contract text: issue #462, choices 8 and 9 of #452.
+ * `--no-tray` polls nothing, a failing mismatch route (404 on a server without the mismatch route) is "no change".
  */
 import { describe, expect, it } from 'vitest';
 import { EventEmitter } from 'node:events';
@@ -87,7 +87,7 @@ function rig(opts: { trayThrows?: boolean; notifyThrows?: boolean } = {}) {
   return { a, clock, driver, urls, statuses, notes, logs, last: () => statuses.at(-1) };
 }
 
-describe('tray driver (#462)', () => {
+describe('tray driver', () => {
   it('shows green only for tcp.state connected; reconnecting is yellow', async () => {
     const r = rig();
     r.driver.up(false);
@@ -191,7 +191,7 @@ describe('tray driver (#462)', () => {
     ]);
   });
 
-  it('treats a failing mismatch route (404 before #460) as no change and keeps polling the others', async () => {
+  it('treats a failing mismatch route (404 on a server without the mismatch route) as no change and keeps polling the others', async () => {
     const r = rig();
     r.a.fail = new Set(['/api/admin/xml-mismatch']);
     r.driver.up(false);
@@ -238,7 +238,7 @@ describe('tray driver (#462)', () => {
   });
 });
 
-describe('openTray (#462)', () => {
+describe('openTray', () => {
   it('--no-tray builds nothing and polls nothing', async () => {
     const clock = fakeClock();
     let built = 0;
@@ -264,7 +264,7 @@ describe('openTray (#462)', () => {
     expect(asked).toBe(0);
   });
 
-  it('the builder is given the supervisor log (#558)', async () => {
+  it('the builder is given the supervisor log', async () => {
     const lines: string[] = [];
     let given: ((l: string) => void) | undefined;
     await openTray({
@@ -338,7 +338,7 @@ class FakeChild extends EventEmitter implements SupervisedChild {
   }
 }
 
-describe('supervisor hooks for the tray (#462)', () => {
+describe('supervisor hooks for the tray', () => {
   const build = (hooks: { onUp?: (restarted: boolean) => void; onDown?: () => void }) => {
     const clock = fakeClock();
     const kids: FakeChild[] = [];
@@ -391,7 +391,7 @@ describe('supervisor hooks for the tray (#462)', () => {
   });
 });
 
-describe('exitClosingTray (#462 review of PR #478: Quit removes the tray icon, as the legacy shutdown did)', () => {
+describe('exitClosingTray (Quit removes the tray icon, as the legacy shutdown did)', () => {
   it('closes the opened tray before the process exits, synchronously', async () => {
     const ev: string[] = [];
     const exit = exitClosingTray(Promise.resolve({ close: () => ev.push('close') }), (c) => ev.push(`exit ${c}`));

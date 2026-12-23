@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #212 rows 1-9 (tier 1): the penalty write path (CONTRACTS §7.3, §1.5, §2.9; ADR-010; EVIDENCE Exhibits 13 and 14).
+ * The penalty write path (CONTRACTS §7.3, §1.5, §2.9; ADR-010; EVIDENCE Exhibits 13 and 14).
  * Interface: onsite-harness.ts header ("The write path"). Data: datasets.ts (jarni-so-odp C1M_BR2_18 bib 56: gate 13 = 2 in the recorded snapshot).
  * The outbound side is the fake TCP sink `env.tcp.written`; the upstream side of the echo is a TCP Results row fed back (datasets `ODP.echo`).
  */
@@ -13,7 +13,7 @@ import {
   boot, derived, disposeAll, feedTcp, feedXml, get, hydrate, modelFrom, openWs, post, setInstance, view, virtualClock, type Env, type J,
 } from './onsite-harness.js';
 import { CROSS, JNE, ODP, feed } from './datasets.js';
-import { startListOnly } from './write-fixtures-300.js';
+import { startListOnly } from './write-fixtures.js';
 import { R19 } from '../../core/__tests__/fixtures/round19-excerpts.js';
 
 afterEach(disposeAll);
@@ -57,7 +57,7 @@ const cmd = (xml: string): { system: string; attrs: Record<string, string>; elem
   return { system: m![1]!, element: m![2]!, attrs: Object.fromEntries([...m![3]!.matchAll(/([A-Za-z]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])) };
 };
 
-describe('row 1: the route and its 202 (CONTRACTS §7.3)', () => {
+describe('the route and its 202 (CONTRACTS §7.3)', () => {
   it('contract §7.3: POST /api/attempts/{phaseId}/{bib}/penalty on a closed run: 202, Location /api/writes/{writeId}, WriteRequest pending targeting the current generation; GET returns it', async () => {
     const env = await closedRun();
     const gen = await run(env);
@@ -83,7 +83,7 @@ describe('row 1: the route and its 202 (CONTRACTS §7.3)', () => {
   });
 });
 
-describe('row 2: push in the same step (CONTRACTS §2.9)', () => {
+describe('push in the same step (CONTRACTS §2.9)', () => {
   it('contract §2.9: the optimistic value (attempt.updated, provisional, source operator-write) and the WriteRequest (write.updated) are one unit: adjacent seqs, nothing between; the stream equals hydration', async () => {
     const env = await closedRun();
     const ws = await openWs(env);
@@ -105,7 +105,7 @@ describe('row 2: push in the same step (CONTRACTS §2.9)', () => {
   });
 });
 
-describe('row 3: validation (CONTRACTS §7.3, §1.4)', () => {
+describe('validation (CONTRACTS §7.3, §1.4)', () => {
   it('contract §7.3: value outside {0, 2, 50}, a non-integer or mistyped gate, a gate outside the course, an unreadable body: 400 validation-failed with details [{field, issue}]; nothing is sent upstream', async () => {
     const env = await closedRun();
     const check = errorSchema();
@@ -160,7 +160,7 @@ describe('row 3: validation (CONTRACTS §7.3, §1.4)', () => {
   });
 });
 
-describe('row 4: refusals (CONTRACTS §7.3)', () => {
+describe('refusals (CONTRACTS §7.3)', () => {
   it('contract §7.3 run-not-closed: while the Attempt is in the on-course set, a finisher still listed included: 409 write-not-possible reason run-not-closed; no WriteRequest, no message, nothing sent, the key unbound; after the Attempt leaves the set the same key succeeds', async () => {
     const env = await boot({ startAt: ODP.startAt, eventDate: ODP.day });
     const units = ODP.unitsXmlFirst();
@@ -204,7 +204,7 @@ describe('row 4: refusals (CONTRACTS §7.3)', () => {
   });
 });
 
-describe('row 5: idempotency (CONTRACTS §1.5)', () => {
+describe('idempotency (CONTRACTS §1.5)', () => {
   it('contract §1.5: the same key returns 200 with the same WriteRequest at every status (pending, confirmed) and sends no second command', async () => {
     const env = await closedRun();
     const first = await write(env, GOOD, 'idem');
@@ -240,7 +240,7 @@ describe('row 5: idempotency (CONTRACTS §1.5)', () => {
     expect(sent(env)).toHaveLength(1);
   });
 
-  it('round 28 item 6: after 24 h the map may be dropped; a retry is then accepted, as the same write (kept) or as a new correction (dropped)', async () => {
+  it('after 24 h the map may be dropped; a retry is then accepted, as the same write (kept) or as a new correction (dropped)', async () => {
     const env = await closedRun();
     const first = await write(env, GOOD, 'long');
     env.clock.jump(env.clock.now() + 24 * 3600 * 1000 + 1000);
@@ -251,7 +251,7 @@ describe('row 5: idempotency (CONTRACTS §1.5)', () => {
   });
 });
 
-describe('row 6: the correction command (c123-protocol.md "PenaltyCorrection"; EVIDENCE Exhibits 13, 14)', () => {
+describe('the correction command (c123-protocol.md "PenaltyCorrection"; EVIDENCE Exhibits 13, 14)', () => {
   it('Exhibit 14 + protocol: the bytes sent are one compact PenaltyCorrection carrying RaceId, Bib, Gate and Value, | terminated; never the on-course scoring command', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
@@ -275,8 +275,8 @@ describe('row 6: the correction command (c123-protocol.md "PenaltyCorrection"; E
   });
 });
 
-describe('row 7: no TCP connection (CONTRACTS §7.3, §1.4, §2.8; round 28 items 1 and 3)', () => {
-  it('round 28: with TCP not connected the write is 409 write-not-possible reason upstream-disconnected (an error.schema.json envelope): no WriteRequest, no push, nothing sent, the key unbound; the same key succeeds after reconnect', async () => {
+describe('no TCP connection (CONTRACTS §7.3, §1.4, §2.8)', () => {
+  it('with TCP not connected the write is 409 write-not-possible reason upstream-disconnected (an error.schema.json envelope): no WriteRequest, no push, nothing sent, the key unbound; the same key succeeds after reconnect', async () => {
     const env = await closedRun();
     const ws = await openWs(env);
     env.tcp.disconnect();
@@ -294,7 +294,7 @@ describe('row 7: no TCP connection (CONTRACTS §7.3, §1.4, §2.8; round 28 item
     expect(ok.status).toBe(202);
   });
 
-  it('round 28 item 3: a socket write that is rejected is the same 409 upstream-disconnected: no WriteRequest and no optimistic value are left behind, the key is unbound', async () => {
+  it('a socket write that is rejected is the same 409 upstream-disconnected: no WriteRequest and no optimistic value are left behind, the key is unbound', async () => {
     const env = await closedRun();
     const before = JSON.stringify((await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts);
     env.tcp.failNextWrite();
@@ -306,7 +306,7 @@ describe('row 7: no TCP connection (CONTRACTS §7.3, §1.4, §2.8; round 28 item
   });
 });
 
-describe('validation order, most permanent first (round 28 item 4)', () => {
+describe('validation order, most permanent first', () => {
   const BAD = { gate: 99, value: 7 };
   it('404 attempt-not-found before everything else (bad body, no key)', async () => {
     const env = await closedRun();
@@ -356,7 +356,7 @@ describe('validation order, most permanent first (round 28 item 4)', () => {
   });
 });
 
-describe('row 8: lifecycle (CONTRACTS §2.9, ADR-010)', () => {
+describe('lifecycle (CONTRACTS §2.9, ADR-010)', () => {
   const status = async (env: Env, id: string): Promise<J> => (await get(env, `/api/writes/${id}`)).body;
   const lastWrite = (ws: { messages: J[] }): J => [...ws.messages].reverse().find((m) => m.type === 'write.updated')!.write;
 
@@ -422,7 +422,7 @@ describe('row 8: lifecycle (CONTRACTS §2.9, ADR-010)', () => {
   });
 });
 
-describe('row 9: a closed Phase (CONTRACTS §2.9, maintainer answer A2)', () => {
+describe('a closed Phase (CONTRACTS §2.9, maintainer answer A2)', () => {
   it('a write to a run of a Phase that is no longer running is accepted and tracked the same way (the recorded snapshot states the race as finished)', async () => {
     const env = await closedRun();
     const phase = (await get(env, `/api/classes/${ODP.classId}/phases`)).body.phases.find((p: J) => p.phaseId === ODP.phaseId);
@@ -434,7 +434,7 @@ describe('row 9: a closed Phase (CONTRACTS §2.9, maintainer answer A2)', () => 
   });
 });
 
-describe('round 28 item 8: the key map and the WriteRequests are durable (CONTRACTS §1.5 "at least 24 hours", §2.9, §2.10 discipline)', () => {
+describe('the key map and the WriteRequests are durable (CONTRACTS §1.5 "at least 24 hours", §2.9, §2.10 discipline)', () => {
   /** A pending write on a closed run, then the process is stopped (graceful) or killed; a new process starts over the same data directory. */
   async function restarted(kind: 'stop' | 'kill'): Promise<{ env1: Env; env2: Env; first: J }> {
     const env1 = await closedRun();
@@ -500,8 +500,8 @@ describe('round 28 item 8: the key map and the WriteRequests are durable (CONTRA
   });
 });
 
-describe('round 28-2: the key in flight, the creating step, key replay first, no instance (CONTRACTS §1.5, §2.9, §7.3)', () => {
-  it('B1: the key is reserved before the socket write: a same-key request during the write waits for the outcome or is answered from it, and never sends a second command; one WriteRequest, one push', async () => {
+describe('the key in flight, the creating step, key replay first, no instance (CONTRACTS §1.5, §2.9, §7.3)', () => {
+  it('the key is reserved before the socket write: a same-key request during the write waits for the outcome or is answered from it, and never sends a second command; one WriteRequest, one push', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const ws = await openWs(env);
@@ -522,7 +522,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
     expect(ws.take().filter((m) => m.type === 'write.updated'), 'one WriteRequest, one push').toHaveLength(1);
   });
 
-  it('B1: a same-key request that arrives while the first fails at the socket is answered from that outcome: 409 upstream-disconnected, no WriteRequest; the key is then free', async () => {
+  it('a same-key request that arrives while the first fails at the socket is answered from that outcome: 409 upstream-disconnected, no WriteRequest; the key is then free', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const hold = env.tcp.holdNextWrite();
@@ -540,7 +540,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
     expect((await write(env, GOOD, 'doomed')).status, 'the key was released').toBe(202);
   });
 
-  it('B1: no ingest unit is applied between the socket write and the WriteRequest\'s creation: an echo that arrives during the held write is not lost, the write resolves confirmed, and its push precedes the unit\'s', async () => {
+  it('no ingest unit is applied between the socket write and the WriteRequest\'s creation: an echo that arrives during the held write is not lost, the write resolves confirmed, and its push precedes the unit\'s', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const ws = await openWs(env);
@@ -563,7 +563,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
     expect(optimistic!.seq).toBeLessThan(pushes[1]!.seq);
   });
 
-  it('B2: a bound key is answered 200 with its WriteRequest before any refusal: after TCP has dropped', async () => {
+  it('a bound key is answered 200 with its WriteRequest before any refusal: after TCP has dropped', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const first = await write(env, GOOD, 'bound');
@@ -574,7 +574,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
     expect((await write(env, GOOD, 'fresh')).body.error.details.reason, 'a new key is refused').toBe('upstream-disconnected');
   });
 
-  it('B2: ... after a re-run has started (the run is on course again, the write superseded): 200 with the superseded WriteRequest, not run-not-closed', async () => {
+  it('... after a re-run has started (the run is on course again, the write superseded): 200 with the superseded WriteRequest, not run-not-closed', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const first = await write(env, GOOD, 'bound');
@@ -586,7 +586,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
     expect((await write(env, GOOD, 'fresh')).body.error.details.reason, 'a new key is refused').toBe('run-not-closed');
   });
 
-  it('B2: ... after a re-baseline (which keeps every WriteRequest, a pending one pending): 200, the same pending WriteRequest', async () => {
+  it('... after a re-baseline (which keeps every WriteRequest, a pending one pending): 200, the same pending WriteRequest', async () => {
     const env = await closedRun();
     await setInstance(env, 'Main');
     const first = await write(env, GOOD, 'bound');
@@ -619,7 +619,7 @@ describe('round 28-2: the key in flight, the creating step, key replay first, no
   });
 });
 
-describe('round 28-3d: a pending write resolves by DERIVATIONS §6 in every lifetime; the stored record carries the TCP source\'s retained value of the target cell at submission', () => {
+describe('a pending write resolves by DERIVATIONS §6 in every lifetime; the stored record carries the TCP source\'s retained value of the target cell at submission', () => {
   type Scenario = { env: Env; ws: Awaited<ReturnType<typeof openWs>>; first: J; row: (v: 0 | 2 | 50) => Unit };
   type Unit = ReturnType<typeof ODP.restate>;
   /**
@@ -736,7 +736,7 @@ describe('round 28-3d: a pending write resolves by DERIVATIONS §6 in every life
   });
 });
 
-describe('review B1 / DERIVATIONS §6 "After a restart" + round 28-3d: the TCP row that first names the Attempt arrives BEFORE the XML first read; the echo rule is the same in any lifetime', () => {
+describe('DERIVATIONS §6 "After a restart": the TCP row that first names the Attempt arrives BEFORE the XML first read; the echo rule is the same in any lifetime', () => {
   type Unit = ReturnType<typeof ODP.restate>;
   /**
    * `restart: true`: stop, start over the same data dir, instance Main, and the FIRST unit of the new lifetime is a TCP row (the XML first read comes after it, in each test).
@@ -821,7 +821,7 @@ describe('review B1 / DERIVATIONS §6 "After a restart" + round 28-3d: the TCP r
     });
   }
 
-  describe('review B2: restart with NO XML configured; an unavailable / not-configured slot is not an observation', () => {
+  describe('restart with NO XML configured; an unavailable / not-configured slot is not an observation', () => {
     async function noXml(): Promise<{ env: Env; id: string }> {
       const env1 = await closedRun();
       await setInstance(env1, 'Main');
@@ -852,7 +852,7 @@ describe('review B1 / DERIVATIONS §6 "After a restart" + round 28-3d: the TCP r
   });
 });
 
-describe('row 13 (#300 N4, DA ruling item 13): no "no run yet" refusal; an Attempt presents `run` from the observation that creates it (CONTRACTS §7.3, §2.6; property 10)', () => {
+describe('no "no run yet" refusal; an Attempt presents `run` from the observation that creates it (CONTRACTS §7.3, §2.6; property 10)', () => {
   const expectAdmitted = async (env: Env): Promise<void> => {
     const a = (await get(env, `/api/phases/${ODP.phaseId}/attempts`)).body.attempts.find((x: J) => x.attemptId === ODP.attemptId);
     expect(a, 'precondition: the Attempt exists').toBeDefined();

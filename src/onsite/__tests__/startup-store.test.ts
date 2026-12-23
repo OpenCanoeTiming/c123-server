@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * #273 M2 P2 (tier 1): startup on an invalid store file (CONTRACTS §2.10 durability bullets, §1.6 "seq never regresses across a restart",
+ * Startup on an invalid store file (CONTRACTS §2.10 durability bullets, §1.6 "seq never regresses across a restart",
  * DERIVATIONS §10 item 33). A store file that fails validation (checks and flags, writes, seq) is set aside under a new name in the same
  * directory, the store opens empty, the server starts, the admin log reports it; nothing goes on the wire. A missing file is a first start.
  * Interface: onsite-harness.ts header, plus `OnsiteOptions.adminLog` and `AdminLogEntry` (src/onsite/index.ts).
@@ -70,7 +70,7 @@ async function expectSilentWire(env: Env): Promise<void> {
   expect(JSON.stringify((await get(env, '/api/sources')).body)).not.toMatch(/set-aside|setAside/i);
 }
 
-describe('#273 checks store invalid at startup (CONTRACTS §2.10, DERIVATIONS §10 item 33)', () => {
+describe('checks store invalid at startup (CONTRACTS §2.10, DERIVATIONS §10 item 33)', () => {
   it('contract §2.10 + DERIVATIONS §10 item 33: a checks file that is not JSON is set aside and the event opens with no checks', async () => {
     const p = await prime();
     p.fs.files.set(p.checks, NOT_JSON);
@@ -127,7 +127,7 @@ describe('#273 checks store invalid at startup (CONTRACTS §2.10, DERIVATIONS §
   });
 });
 
-describe('#273 writes store invalid at startup (CONTRACTS §2.10, §1.5, DERIVATIONS §10 item 33)', () => {
+describe('writes store invalid at startup (CONTRACTS §2.10, §1.5, DERIVATIONS §10 item 33)', () => {
   it('contract §2.10 + item 33: a writes file that fails validation is set aside; no write request or key is held; a new write is accepted', async () => {
     const p = await prime();
     p.fs.files.set(p.writes, '{"version":1,"writes":[');
@@ -147,7 +147,7 @@ describe('#273 writes store invalid at startup (CONTRACTS §2.10, §1.5, DERIVAT
   });
 });
 
-describe('#273 seq file invalid at startup (CONTRACTS §1.6, DERIVATIONS §10 item 33)', () => {
+describe('seq file invalid at startup (CONTRACTS §1.6, DERIVATIONS §10 item 33)', () => {
   it('contract §1.6 + item 33: a seq file that fails validation is set aside; seq restarts above every seq sent before the restart, never at zero', async () => {
     const p = await prime();
     expect(p.sent).toBeGreaterThan(3);
@@ -191,7 +191,7 @@ describe('#273 seq file invalid at startup (CONTRACTS §1.6, DERIVATIONS §10 it
   });
 });
 
-describe('#273 combined, startNewEvent, repeats, first start, default log (DERIVATIONS §10 item 33)', () => {
+describe('combined, startNewEvent, repeats, first start, default log (DERIVATIONS §10 item 33)', () => {
   it('item 33: checks, writes and seq files all invalid: the server starts with three set-aside entries', async () => {
     const p = await prime();
     p.fs.files.set(p.checks, NOT_JSON);
@@ -279,7 +279,7 @@ describe('#273 combined, startNewEvent, repeats, first start, default log (DERIV
 /** A view of `fs` whose `fs.fs` goes through `wrap`; the files map is shared with `fs`. */
 const through = (fs: FakeOnsiteFs, wrap: (base: FakeOnsiteFs['fs']) => FakeOnsiteFs['fs']): FakeOnsiteFs => ({ ...fs, fs: wrap(fs.fs) });
 
-describe('#273 seq set-aside under I/O errors and crashes (review of PR #351)', () => {
+describe('seq set-aside under I/O errors and crashes', () => {
   for (const code of ['EACCES', 'EBUSY']) {
     it(`item 33: a seq file that cannot be read (${code}) is no failed validation: startup fails as before, nothing set aside`, async () => {
       const p = await prime();
