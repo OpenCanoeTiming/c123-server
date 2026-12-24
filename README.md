@@ -106,6 +106,7 @@ The `tools` test project (scripts, packing and replay tests) needs Linux. On Win
 - [docs/REST-API.md](docs/REST-API.md) - the operator routes outside the contract
 - [docs/CLIENT-CONFIG.md](docs/CLIENT-CONFIG.md) - remote scoreboard configuration (`/ws/client`)
 - [docs/XML-FORMAT.md](docs/XML-FORMAT.md), [docs/C123-PROTOCOL.md](docs/C123-PROTOCOL.md) - Canoe123 formats (being revised)
+- Documents of the legacy line, including the former client integration guides, stay readable under the tag `legacy-2026` and on the branch `legacy/2026`
 - [docs/discovery-client.ts](docs/discovery-client.ts) - example client of `GET /api/discover`
 
 ## Where this is going

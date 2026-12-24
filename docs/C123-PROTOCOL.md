@@ -446,23 +446,9 @@ Client reports its current configuration:
 
 ## Finish Detection
 
-There is no explicit "finish" event. Detect finish by watching `dtFinish`:
+There is no explicit "finish" event in this protocol, and a client of C123 Server does not detect a finish itself: the server publishes it as the `status` of the attempt in the contract (`docs/arch/CONTRACTS.md`, section 3.2).
 
-```typescript
-function detectFinish(prev: Competitor[], curr: Competitor[]) {
-  for (const c of curr) {
-    const p = prev.find(x => x.bib === c.bib);
-    if (p && !p.dtFinish && c.dtFinish) {
-      return c; // Just finished!
-    }
-  }
-  return null;
-}
-```
-
-Timeline:
-- `t=0`: `dtFinish` changes from `null` to timestamp
-- `t+4s`: Competitor disappears from OnCourse
+On the wire, `dtFinish` changes from `null` to a timestamp when the competitor finishes. How long the row then stays in OnCourse is not fixed: about 4 s was seen when the finish was closed by hand, and when it closes automatically the delay is a setting of the venue's Canoe123.
 
 ---
 
@@ -480,7 +466,7 @@ Timeline:
 - Use OnCourse `pen` for real-time BR2 data
 - Use REST API `?merged=true` for complete both-run data
 
-See [INTEGRATION.md](INTEGRATION.md#br1br2-merge-strategy) for details.
+The server resolves this itself; a client reads the paired run from the contract (`docs/arch/DERIVATIONS.md`, section 11.4, Pairing).
 
 ---
 
@@ -489,5 +475,5 @@ See [INTEGRATION.md](INTEGRATION.md#br1br2-merge-strategy) for details.
 - [REST-API.md](REST-API.md) - REST endpoints
 - [XML-FORMAT.md](XML-FORMAT.md) - XML file format with examples
 - [CLIENT-CONFIG.md](CLIENT-CONFIG.md) - Remote client configuration
-- [INTEGRATION.md](INTEGRATION.md) - Scoreboard integration guide
+- [CONTRACTS.md](arch/CONTRACTS.md) - what a client reads and writes (section 7)
 - `../c123-protocol-docs/c123-protocol.md` - Native C123 TCP/UDP protocol (detailed)
