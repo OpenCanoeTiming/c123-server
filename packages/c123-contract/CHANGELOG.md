@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.6.0...c123-contract-v0.6.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **contract:** root depends on the contract workspace by * ([#230](https://github.com/OpenCanoeTiming/c123-server/issues/230)) ([#573](https://github.com/OpenCanoeTiming/c123-server/issues/573)) ([a6cae8a](https://github.com/OpenCanoeTiming/c123-server/commit/a6cae8aaac34f6cb1ea078ab66dbd9c3439b58a2))
+* **onsite:** tcp.state not-configured for a process with no TCP source ([#593](https://github.com/OpenCanoeTiming/c123-server/issues/593)) ([5a4e5d1](https://github.com/OpenCanoeTiming/c123-server/commit/5a4e5d1641931fe4a64dd6796456b8e60329753a))
+
 ## [0.6.0](https://github.com/OpenCanoeTiming/c123-server/compare/c123-contract-v0.5.0...c123-contract-v0.6.0) (2026-12-16)
 
 
