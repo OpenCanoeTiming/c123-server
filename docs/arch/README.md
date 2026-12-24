@@ -169,12 +169,9 @@ as it is until each part is replaced.
 Recorded here rather than done now, because the design is merged on `main` but not yet
 implemented.
 
-- **Retire `docs/SCOREBOARD-REQUIREMENTS.md` and `docs/INTEGRATION.md`.** These are the documents
-  in which the server tells clients how to interpret its data — Exhibit 6 of `inputs/EVIDENCE.md`,
-  and the clearest statement of the problem this revision exists to remove. The design obsoletes
-  them, but they accurately describe the system that is actually running, and `main` still has no
-  replacement. Deprecate them when the contract they are superseded by is implemented, not before:
-  pointing readers at a contract nothing implements would be worse than leaving them standing.
+- **Retire the two documents in which the server told clients how to interpret its data.** Done:
+  they were removed from `main` and stay readable in git under the tag `legacy-2026` and on the
+  branch `legacy/2026`. Exhibit 6 of `inputs/EVIDENCE.md` describes them.
 - **An OpenAPI specification for §7 and §8.** Deliberately deferred as a derived artefact. If it is
   ever written it must *replace* the `CONTRACTS.md` §7/§8 tables as the normative source rather
   than sit alongside them — two sources of truth for one set of shapes is the disease this project

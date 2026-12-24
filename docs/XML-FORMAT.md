@@ -227,4 +227,4 @@ files.
 
 - [REST-API.md](REST-API.md) - XML data endpoints
 - [C123-PROTOCOL.md](C123-PROTOCOL.md) - WebSocket protocol
-- [INTEGRATION.md](INTEGRATION.md) - Scoreboard integration guide
+- [CONTRACTS.md](arch/CONTRACTS.md) - what a client reads and writes (section 7)
