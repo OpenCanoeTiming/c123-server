@@ -3,7 +3,7 @@
  * (asked of the running app: an unregistered route gets Express's own "Cannot METHOD /path" page, a registered one answers in JSON),
  * and no document names a deleted path: a `src/`, `scripts/`, `docs/`, `installer/` path that does not exist, or a deleted module.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -85,5 +85,31 @@ describe('the documents against the on-site process', () => {
       if (d !== null) bad.push(`${doc}: ${d[1]}`)
     }
     expect(bad).toEqual([])
+  })
+})
+
+/** Every Markdown file in the repository, except the folders that describe the past and may name what was retired. */
+function markdownFiles(dir = ''): string[] {
+  const out: string[] = []
+  for (const e of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = path.posix.join(dir, e.name)
+    if (e.isDirectory()) {
+      if (['node_modules', '.git', 'archive', 'dist'].includes(e.name)) continue
+      if (rel === 'docs/arch/inputs' || rel === 'docs/arch/DECISIONS') continue
+      out.push(...markdownFiles(rel))
+    } else if (e.name.endsWith('.md')) out.push(rel)
+  }
+  return out
+}
+
+describe('the retired client documents', () => {
+  it('the two documents that told clients how to interpret the data are gone', () => {
+    expect(existsSync(path.join(ROOT, 'docs/INTEGRATION.md'))).toBe(false)
+    expect(existsSync(path.join(ROOT, 'docs/SCOREBOARD-REQUIREMENTS.md'))).toBe(false)
+  })
+
+  it('no current document links them: a reader is sent to the contract instead', () => {
+    const linking = markdownFiles().filter((doc) => /INTEGRATION\.md|SCOREBOARD-REQUIREMENTS\.md/.test(read(doc)))
+    expect(linking).toEqual([])
   })
 })
