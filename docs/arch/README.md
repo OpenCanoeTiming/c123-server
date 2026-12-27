@@ -1,109 +1,91 @@
-# Architecture Revision — Working Folder
+# Design and contract of the 2.x line
 
-Tracking issue: [#161](https://github.com/OpenCanoeTiming/c123-server/issues/161)
+This folder is the design of the c123 line and the normative contract that its parts keep. It
+belongs to these versions, which work together:
 
-A design-phase workspace for rebuilding how responsibility is divided across the `c123-*`
-ecosystem. **This folder is temporary.** Once the rebuild is complete it is removed; nothing here
-is intended to become permanent documentation.
-
-## Layout
-
-| Path | Role |
+| Part | Version |
 |---|---|
-| `inputs/BRIEF.md` | The assignment: mission, method, the seven questions the design must answer, four scenarios it must survive, deliverables. A fifth scenario — the multi-day event — was added during review and appears in `ARCHITECTURE.md`, not here |
-| `inputs/EVIDENCE.md` | Eleven documented symptoms in the current code, with file and line references |
-| `inputs/DOMAIN-FACTS.md` | What Canoe123 is as a data source — unequal interfaces, cadences, known data loss |
-| `inputs/CURRENT-STATE.md` | Map of what the four components do today |
-| `inputs/CONSTRAINTS.md` | What is fixed, what is open, operating reality |
-| `ARCHITECTURE.md` | Target state — domain model, deployable boundaries, data flow, principles traced to `EVIDENCE.md`, nine scenario walkthroughs (A–I) |
-| `CONTRACTS.md` | The primary deliverable — domain entities, the observation envelope, merge invariants, ranking, the derivability ledger, the on-site and live-ingest contracts |
-| `DECISIONS/` | Seventeen ADRs, `ADR-001` through `ADR-017`. `ADR-004` and `ADR-008` are superseded by `ADR-011` and `ADR-012`; their original text is kept. `ADR-017` records what the M0 spike changed |
-| `RULINGS.md` | The maintainer's rulings on the contract, one row each, stated as rules, with the sections that apply them. The former decision log, with the defaults and the ruling history of every contract round, is in git under the tag `contract-archive-2026-11` |
-| `TEST-ARCHITECTURE.md` | Four test tiers, the fixture format, and the clock-control requirement that makes presentation-layer timing assertable |
-| `DERIVATIONS.md` | For every value `CONTRACTS.md` asserts: the exact upstream source field, transformation, conditionality, and resulting envelope. §9 lists every upstream field deliberately *not* modelled, and why; §10 is the table of cases left to a default, the questions answered and the few still open, each with what would reopen it |
-| `schemas/` | JSON Schema for the two wire shapes reused everywhere — the observation envelope and the error response — and for a fixture's admission block |
-| `CONFORMANCE-VECTORS.md` + `vectors/tier1-conformance.json` | The tier-1 hand-authored conformance vectors `TEST-ARCHITECTURE.md` §3.1 calls for — format, coverage map, and what could not be written |
-| `CLIENT-OBLIGATIONS.md` | Derived checklist of everything the design requires of each deployable other than the server, each line citing its source; the definition of done for a client's migration. `scripts/check-obligations.js` keeps it in step (see ground rules) |
+| `c123-server` | 2.x |
+| `c123-scoreboard` | 4.x |
+| `c123-penalty-check` | 2.x |
+| `c123-live-mini` | 1.x |
+
+The earlier line (server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to
+0.13.0) is not described here. It stays readable under the tag `legacy-2026` and on the branch
+`legacy/2026`, which takes `fix:` commits only.
+
+## What is normative
+
+| Document | Role |
+|---|---|
+| `CONTRACTS.md` | The contract: domain entities, the observation envelope, merge invariants, ranking, the derivability ledger, the on-site contract (§7) and the live-ingest contract (§8) |
+| `CLIENT-OBLIGATIONS.md` | What the design requires of each part other than the server, each line citing the section it comes from; the definition of done for a client |
+| `schemas/` | JSON Schema of the observation envelope, the error response and a fixture's admission block. The `@opencanoetiming/c123-contract` package is built from it |
+| `RULINGS.md` | The maintainer's rulings on the contract, one row each, with the sections that apply them |
+| `DERIVATIONS.md` | For every value `CONTRACTS.md` asserts: the upstream source field, the transformation, the conditions and the resulting envelope. §9 lists every upstream field deliberately not modelled; §10 lists the cases left to a default and the questions answered or still open |
+
+## What explains the contract
+
+| Document | Role |
+|---|---|
+| `ARCHITECTURE.md` | The domain model, the deployable boundaries, the data flow, the principles, and nine scenario walkthroughs (A–I) |
+| `DECISIONS/` | Seventeen ADRs, `ADR-001` to `ADR-017`, each with the alternatives considered and what the choice costs. `ADR-004` and `ADR-008` are superseded by `ADR-011` and `ADR-012`; their original text is kept |
+| `TEST-ARCHITECTURE.md` | The four test tiers, the fixture format and the clock-control requirement |
+| `CONFORMANCE-VECTORS.md` and `vectors/tier1-conformance.json` | The tier-1 conformance vectors: format, coverage map, and what could not be written |
+
+## Historical inputs
+
+The files in `inputs/` are the working material the design started from, written in 2026-09. They
+describe the legacy line, not the 2.x code, and each says so in its first line. They are kept as the
+reasons behind the design.
+
+| File | Content |
+|---|---|
+| `inputs/BRIEF.md` | The assignment: mission, method, the questions the design had to answer, the scenarios it had to survive |
+| `inputs/EVIDENCE.md` | Eleven documented symptoms in the legacy code, with file and line references |
+| `inputs/DOMAIN-FACTS.md` | What Canoe123 is as a data source: unequal interfaces, cadences, known data loss |
+| `inputs/CURRENT-STATE.md` | Map of what the four components did in the legacy line |
+| `inputs/CONSTRAINTS.md` | What was fixed, what was open, operating reality |
 
 ## Where to start
 
-The contract is about 2,500 lines and the test architecture about 1,200. Nobody should read this
-folder front to back. Depending on what you are here to judge:
+The contract is long. Nobody should read this folder front to back. Depending on what you are here
+for:
 
-| You are reviewing | Read, in order |
+| You are | Read, in order |
 |---|---|
-| **Whether the design is right at all** | `inputs/EVIDENCE.md` (the symptoms it answers) → `ARCHITECTURE.md` → `CONTRACTS.md` §1–§4 |
-| **Whether it can be built** | `CONTRACTS.md` §7–§8 (the wire contracts) → `DERIVATIONS.md` → `vectors/tier1-conformance.json` |
-| **A specific decision** | `RULINGS.md` (what the maintainer decided), then `DECISIONS/` — each ADR states the alternatives considered and what the choice costs |
-| **The test strategy** | `TEST-ARCHITECTURE.md`, then `CONFORMANCE-VECTORS.md` |
-| **In one hour** | `ARCHITECTURE.md`, then `CONTRACTS.md` §1.2 (the observation envelope) and §4 (the merge invariants). Those two sections are the design; everything else follows from them |
+| **Integrating a client or a feed** | `CONTRACTS.md` §7 (on-site) or §8 (live ingest) → `CLIENT-OBLIGATIONS.md` → `schemas/` |
+| **Judging whether the design is right** | `inputs/EVIDENCE.md` (the symptoms it answers) → `ARCHITECTURE.md` → `CONTRACTS.md` §1–§4 |
+| **Checking where a value comes from** | `DERIVATIONS.md` → `vectors/tier1-conformance.json` |
+| **Looking for a specific decision** | `RULINGS.md`, then `DECISIONS/` |
+| **Working on the tests** | `TEST-ARCHITECTURE.md`, then `CONFORMANCE-VECTORS.md` |
+| **Short on time** | `ARCHITECTURE.md`, then `CONTRACTS.md` §1.2 (the observation envelope) and §4 (the merge invariants). Those two sections are the design; everything else follows from them |
 
-**What has already been checked, so a reviewer need not repeat it.** The design went through these
-passes, and fifteen defects were found and fixed before anything was implemented:
-- an independent review pass;
-- an adversarial pass under an evidence standard;
-- a wire-precision pass;
-- a derivation pass that validated the ledger's own claims.
+## How the design came about
 
-**The consolidated revision** (2026-09-24, `DECISIONS/ADR-011`–`014`) then absorbed four inputs:
-- a reverse pass over every field Canoe123 emits on TCP, in the XML snapshot and on CIS;
-- a finish-to-result latency measurement;
-- the maintainer's answers to eight operational questions;
-- the gaps #165, #166 and #171.
-
-Its main outcomes:
-- CIS is no longer consumed;
-- standings relay Canoe123's own order;
-- re-runs are run generations;
-- `Category` is renamed `Class`, and age categories are first-class.
-
-**Revision round 2** (2026-09-24, `DECISIONS/ADR-015`) made retraction first-class: a TCP result push
-and an XML snapshot are complete statements of a race, their stated absence retracts, the on-course
-stream contradicts a stale finish, and an operator re-baseline rebuilds a race or event and pushes
-it everywhere as a replace.
-
-**Rounds 3–8** (2026-09-24 to 2026-10-14) added durable workflow state (`DECISIONS/ADR-016`), closed
-the client-side gaps, restated the tier-2 gate-2 checker as properties over the replay, and, in round
-8, made INV-2c a content-age rule across sources and the on-course set upstream's own list
-(`ADR-003` Revision 5, `ADR-009` addendum 2).
-
-**Round 9** (2026-10-14, `DECISIONS/ADR-017`) applied the M0 spike: running a merge core, the checker
-and the capture pipeline against five recorded windows filed 38 gaps, all adopted. The five decisions
-that carry them: a TCP result row has no finish time, so attribution and contradiction match by run
-time; `placement` is known only when upstream ranks the row; a standing is pushed only when its
-serialised form changes; `status` is never provisional; a fixture's identity and admission block are
-pinned. 94 vectors.
-
-Cross-references, section numbers, JSON validity and internal
-counts were mechanically verified. Hunting for internal inconsistency is largely spent ground.
-
-Where a human reviewer beats what has been done: whether the entity spine matches how officials
-and organisers actually think about a race; whether keying an `Attempt` by bib rather than by
-competitor is natural or treacherous in practice; whether the operational burden the design
-assumes is bearable by one maintainer; and whether "show a value stale for tens of seconds rather
-than let it flicker" is right for a judge as well as for a spectator.
+An independent review, an adversarial pass under an evidence standard, a wire-precision pass and a
+derivation pass came first. The consolidated revision (`DECISIONS/ADR-011` to `ADR-014`) then
+absorbed a reverse pass over every field Canoe123 emits, a finish-to-result latency measurement and
+the maintainer's answers to eight operational questions. Its outcomes: CIS is no longer consumed,
+standings relay Canoe123's own order, re-runs are run generations, and `Category` is renamed `Class`
+with age categories first-class. Later rounds made retraction first-class (`ADR-015`), added durable
+workflow state (`ADR-016`) and applied the spike run against recordings (`ADR-017`). The full
+record of the rounds is in git under the tag `contract-archive-2026-11`.
 
 ## Open questions, collected
 
-Scattered through the documents by design — each sits where it arose — and indexed here so a
-reader can see the whole set at once.
+Each question sits in the document where it arose; this table lists the places.
 
 | Question | Where |
 |---|---|
-| Cases left to a default, and the technical questions still open, each with what would reopen it. | `DERIVATIONS.md` §10 |
-| Every upstream field deliberately not modelled, and why. | `DERIVATIONS.md` §9 |
-| Whether `recordings-cli.js`'s versioning composes with the second axis a domain-state fixture needs. | `TEST-ARCHITECTURE.md` §10 |
-| Whether re-implementing the tier-3 harness driver in three client repos is cheaper than the mock-server porting it replaces, or relocates the same cost. | `TEST-ARCHITECTURE.md` §10 |
-| What the tier-1 vectors deliberately do not cover. | `CONFORMANCE-VECTORS.md` §3 |
-| What is deliberately not tested at all. | `TEST-ARCHITECTURE.md` §8 |
-| What could not be derived from today's sources. | `DERIVATIONS.md` §7 |
+| Cases left to a default, and the technical questions still open, each with what would reopen it | `DERIVATIONS.md` §10 |
+| Every upstream field deliberately not modelled, and why | `DERIVATIONS.md` §9 |
+| What the tier-1 vectors deliberately do not cover | `CONFORMANCE-VECTORS.md` §3 |
+| What is deliberately not tested at all | `TEST-ARCHITECTURE.md` §8 |
+| What could not be derived from the upstream sources | `DERIVATIONS.md` §7 |
 
-## Ground rules for this phase
+## Ground rules
 
-- **Legacy defects are not repaired piecemeal on `main`.** Venues run tag `legacy-2026`; branch
-  `legacy/2026` takes `fix:` commits only. On `main`, defects catalogued in `EVIDENCE.md` are left
-  standing until the part that answers them is rebuilt: several are questions the design must
-  answer, and repairing them piecemeal would destroy the evidence.
 - **Provenance of upstream behaviour stays in the private `c123-protocol-docs` repository.** This
   folder documents behaviour, not how it was established.
 - **Canoe123's results are the truth; the printed results come from there** (maintainer,
@@ -130,49 +112,6 @@ reader can see the whole set at once.
   the core and the gate-2 checker follow the row. A case nobody recorded gets no rule: it is
   recovered by re-baseline, restart or reload. A round is kept for a disagreement that moves what
   a client must do.
-
-## Implementation sequence
-
-Built from decisions already taken. It is not a migration plan: the running system keeps working
-as it is until each part is replaced.
-
-1. **Settle any open upstream question** (`DERIVATIONS.md` §10) that the part being built depends on.
-   **What M1 inherits from the spike** (`DECISIONS/ADR-017`, "What M1 must still prove on data",
-   eleven items in risk order after the opponent review): the Kayak Cross finals and XER hour first;
-   the leave rule under stalls and the real gap tail, with `onCourseLeaveAfterSeconds` set from the
-   whole distribution; both re-run paths in both arrival orders, including the recorded nkz-19so
-   episode; the jarni-ne-do outage after one recorded disconnect; a real process with sockets and the
-   poll timer fed by `player.js`; a gate-2 checker by a different author, mutation-tested; S5's run;
-   `duplicate-finish` on TCP; live bytes from the real core; a DST switch; and a whole-race fixture
-   admitted against published results. M1 diffs its presented state against the spike core on the same
-   excerpts (a differential oracle), and does not build on it. S1 is retired only when items 1–4 pass.
-2. **Server first, test-first.** Tier-1 conformance vectors (`vectors/tier1-conformance.json`) are
-   written as failing tests before the code that passes them. The server implements the contract
-   (`CONTRACTS.md` §7 on-site, §8 live ingest).
-3. **Test tooling, as the server needs it.** Build the pieces listed under "Needs rework, or does
-   not yet exist" in `TEST-ARCHITECTURE.md` §9: the capture and admission tooling, for which the
-   spike's 413-line pipeline is the prototype to rewrite, not to keep; the direct-injection ingest
-   path (the spike's replay driver is its prototype); the recorder writing TCP connection changes as
-   records; `extract-excerpt.js` writing an absolute start time instead of a 1970 epoch offset and
-   keeping the label out of the checksum; `recordings-cli.js` keyed `<fixtureId>@<contract>+<generator>`
-   with gzipped fixtures; write-echo emulation in `player.js`. Each gets its own issue when its turn
-   comes. End-to-end checks and demos run the whole line, `player.js` feeding
-   c123-server with the client connected normally (tier 4, §3.4). The tier-3 harness (§3.3) feeds
-   fixtures to a client without it.
-4. **Clients one at a time.** Each deployable other than the server migrates in its own issue. The
-   checklist for that issue is its section of `CLIENT-OBLIGATIONS.md`, together with the common
-   section. A client is migrated when every item is met and tested.
-5. **Retire the superseded documents** listed below once the contract replacing them is implemented.
-
-## Deferred to implementation
-
-Recorded here rather than done now, because the design is merged on `main` but not yet
-implemented.
-
-- **Retire the two documents in which the server told clients how to interpret its data.** Done:
-  they were removed from `main` and stay readable in git under the tag `legacy-2026` and on the
-  branch `legacy/2026`. Exhibit 6 of `inputs/EVIDENCE.md` describes them.
-- **An OpenAPI specification for §7 and §8.** Deliberately deferred as a derived artefact. If it is
-  ever written it must *replace* the `CONTRACTS.md` §7/§8 tables as the normative source rather
-  than sit alongside them — two sources of truth for one set of shapes is the disease this project
-  treats. The reasoning against writing it now is in git under the tag `contract-archive-2026-11`.
+- **There is no OpenAPI specification.** If one is ever written it must *replace* the
+  `CONTRACTS.md` §7 and §8 tables as the normative source rather than sit alongside them: two
+  sources of truth for one set of shapes is what this design avoids.

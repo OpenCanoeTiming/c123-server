@@ -1,3 +1,5 @@
+> Historical: the constraints of the design phase, written in 2026-09 and kept as an input to it. Where it differs from `../CONTRACTS.md`, the contract holds.
+
 # Constraints
 
 Two lists. The first is fixed and not open to redesign. The second is explicitly open —

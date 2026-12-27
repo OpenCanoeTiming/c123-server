@@ -1,3 +1,5 @@
+> Historical: the facts about Canoe123 as of 2026-09, kept as an input to the design. Where it differs from `../CONTRACTS.md` or `../DERIVATIONS.md`, those hold.
+
 # Domain Facts — Canoe123 as a Data Source
 
 Compiled for the architecture rebuild. Sources: `c123-protocol-docs/c123-protocol.md`,
