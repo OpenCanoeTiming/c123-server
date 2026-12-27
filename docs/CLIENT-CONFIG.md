@@ -63,7 +63,7 @@ Messages are `{ "type", "timestamp", "data" }`.
 
 ## REST routes
 
-Errors are `{ "error": "<text>" }`. A body over 1 MB is refused, except the two that carry images (`PUT /api/config/assets` and `PUT /api/clients/:ip/config`), which take 50 MB.
+Errors are `{ "error": "<text>" }`, except `403`, `413` and an invalid JSON body (`400`), which use the contract's error envelope. A page from another origin is refused with `403 forbidden` on these routes (see [REST-API.md](REST-API.md)). A body over 1 MB is refused, except the two that carry images (`PUT /api/config/assets` and `PUT /api/clients/:ip/config`), which take 50 MB.
 
 | Route | Body | Answer |
 |-------|------|--------|

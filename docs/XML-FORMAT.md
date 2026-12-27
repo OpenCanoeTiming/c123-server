@@ -1,14 +1,14 @@
 # Canoe123 XML Format
 
-This document describes the XML export format from Canoe123 (Siwidata) that C123 Server can read and serve via REST API.
+This document describes the XML export format from Canoe123 (Siwidata) that C123 Server reads.
 
-> **Complete documentation:** For exhaustive XML format documentation, see `../c123-protocol-docs/c123-xml-format.md`.
+> **Complete documentation:** the private repository c123-protocol-docs holds the exhaustive XML format description (maintainers only).
 
 ---
 
 ## Overview
 
-Canoe123 exports race data to an XML file that is continuously updated during the competition. C123 Server monitors this file and provides parsed data through REST API endpoints.
+Canoe123 exports race data to an XML file that is continuously updated during the competition. C123 Server monitors this file and merges it with the live TCP feed into the model it serves to its clients; what a client reads is the on-site contract, [CONTRACTS.md](arch/CONTRACTS.md) section 7.
 
 **Namespace:** `http://siwidata.com/Canoe123/Data.xsd`
 
@@ -16,18 +16,14 @@ Canoe123 exports race data to an XML file that is continuously updated during th
 
 ## Main Sections
 
-| Section | Description | REST Endpoint |
-|---------|-------------|---------------|
-| `Events` | Competition metadata (title, location, dates) | *not exposed directly* — event name via `/api/event` |
-| `Participants` | Competitors and teams | `/api/xml/participants` |
-| `Classes` | Race categories | *not exposed directly* — `classId` appears in `/api/xml/schedule` and `/api/xml/races` |
-| `Schedule` | Race schedule | `/api/xml/schedule` |
-| `Results` | Race results | `/api/xml/races/:id/results` |
-| `CourseData` | Course configuration (gates) | `/api/xml/courses` |
-
-> The endpoint list above is a convenience index, not the API reference.
-> [REST-API.md](REST-API.md) is authoritative for routes, parameters and
-> response shapes.
+| Section | Description |
+|---------|-------------|
+| `Events` | Competition metadata (title, location, dates) |
+| `Participants` | Competitors and teams |
+| `Classes` | Race categories |
+| `Schedule` | Race schedule |
+| `Results` | Race results |
+| `CourseData` | Course configuration (gates) |
 
 ---
 
@@ -143,8 +139,7 @@ other value as unknown rather than assuming the list is exhaustive.
 | `XT` / `X4` / `XS` / `XF` / `XER` | Kayak cross phases (time trial, heats, semi, final, elimination) |
 
 `FIN`, `SEM` and `QUA` exist in Canoe123 for international formats but do not
-appear in any sample we hold. See `../c123-protocol-docs/c123-xml-format.md`
-for the full source-verified list.
+appear in any sample we hold.
 
 ### Results
 
@@ -208,23 +203,17 @@ The trailing number is the day of month, not a gate count: in
 `2024-LODM-fin.xml` race `K1M-ZS_BR1_25` starts `2024-06-25`. Do not parse it
 for anything else — use the `Gates` field width to count gates.
 
-**Important:** BR2 Results may contain BR1 values when BR1 was better. See [C123-PROTOCOL.md](C123-PROTOCOL.md#br1br2-two-run-handling) for details.
+How the server pairs a second run with its first: [DERIVATIONS.md](arch/DERIVATIONS.md) section 11.4.
 
 ---
 
 ## Sample Files
 
-For complete sample XML files, see:
-- `../c123-protocol-docs/samples/xboardtest02_jarni_v1.xml` - Test data with multiple categories
-- `../c123-protocol-docs/samples/2024-LODM-fin.xml` - Real competition data (incl. kayak cross and teams)
-
-Every example and value list in this document was checked against those two
-files.
+The two sample files every example and value list in this document was checked against, `xboardtest02_jarni_v1.xml` (test data with multiple categories) and `2024-LODM-fin.xml` (a real competition, including kayak cross and teams), are kept in the private c123-protocol-docs repository.
 
 ---
 
 ## See Also
 
-- [REST-API.md](REST-API.md) - XML data endpoints
-- [C123-PROTOCOL.md](C123-PROTOCOL.md) - WebSocket protocol
 - [CONTRACTS.md](arch/CONTRACTS.md) - what a client reads and writes (section 7)
+- [DERIVATIONS.md](arch/DERIVATIONS.md) - how the server maps Canoe123 data into the contract

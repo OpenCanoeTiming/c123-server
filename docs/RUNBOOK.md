@@ -2,7 +2,7 @@
 
 # c123-server operator runbook
 
-First version, for the operator on the laptop at the venue. Every situation has three parts: **what you see**, **what you do**, **how you know it worked**. Button and field names stay in English, as the admin page (dashboard) shows them.
+For the operator on the laptop at the venue. Every situation has three parts: **what you see**, **what you do**, **how you know it worked**. Button and field names stay in English, as the admin page (dashboard) shows them.
 
 Dashboard address: `http://localhost:27123` (from another device `http://<laptop IP>:27123`).
 
@@ -20,6 +20,8 @@ Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML sou
 
 The installer never changes the settings in `%APPDATA%\c123-server\`. **The old server's settings are not taken over**: the new line reads only `%APPDATA%\c123-server\onsite` (see 2 and 5).
 
+**The installer does not install the scoreboard or the penalty tablet**; how they get to the venue is in 5. It puts this runbook, in both languages, into the `docs` folder of the installation, because the venue network has no internet.
+
 **The `preview` release** on GitHub (`releases/tag/preview`) is the latest `main`, that is, the new line. It is not a way back to the legacy line (see 8).
 
 **Windows may block the installer.** It is not signed: SmartScreen blocks it until you choose **More info**. This is expected.
@@ -33,7 +35,8 @@ The installer never changes the settings in `%APPDATA%\c123-server\`. **The old 
 | Icon colour | Text | Meaning |
 |---|---|---|
 | green | Connected to C123 | the TCP connection to Canoe123 is up |
-| yellow | Disconnected from C123 | the server is running, Canoe123 is not (also right after start, before it connects) |
+| green | No C123 TCP source configured | started with `--no-discovery` and no `--host`: there is nothing to connect to and nothing is wrong |
+| yellow | Disconnected from C123 | not connected to Canoe123: it is not running (also right after start, before it connects), or it runs and its UDP broadcast on port 27333 does not reach the laptop (6) |
 | red | Server restarting | the server process crashed and the supervisor will start it again shortly (6) |
 
 Icon menu (right click): **Open Dashboard**, **Quit**. Windows also shows notifications (connection, board disconnected, XML mismatch, server restart); after a restart "Connected to C123" may be announced again.
@@ -57,8 +60,8 @@ Data directory: `%APPDATA%\c123-server\onsite` (paste this path, including `%APP
 | File | What is in it |
 |---|---|
 | `event.json` | the current event (`eventId`, and the name entered by the operator if any) |
-| `settings.json` | the saved XML source (**Sources**, 4) |
-| `clients.json` | boards and tablets: labels, configuration, default and custom images (5) |
+| `settings.json` | the saved XML source (**Sources**, 4) and, per event, the live address and key (**the key is in clear**) |
+| `clients.json` | boards: labels, configuration, default and custom images (5); penalty tablets are not recorded |
 | `checks-<eventId>.json` | checks and flags of one event |
 | `writes-<eventId>.json` | penalty writes and their keys, one file per event |
 | `seq.json` | message-order safeguard, do not delete |
@@ -68,7 +71,7 @@ Data directory: `%APPDATA%\c123-server\onsite` (paste this path, including `%APP
 
 `<eventId>` is encoded in the file name (characters such as `:` become `%3A`); an ordinary UUID is unchanged.
 
-**When asked after a report**: copy the whole `onsite` directory (or at least `onsite.log*`, `supervisor.log*`, `event.json`, `settings.json`) and say what you did and at what time.
+**When asked after a report**: copy the `onsite` directory (or at least `onsite.log*`, `supervisor.log*`, `event.json`, `settings.json`) and say what you did and at what time. **`settings.json` holds the live key in clear: remove every `apiKey` value before you send or attach it, and never post it publicly as it is.**
 
 ---
 
@@ -85,7 +88,7 @@ It is never created by itself. A change of the XML file, of the day or of the ra
 **What you do.** Type a name into the *Name of the new event* field, **Start a new event**.
 **How you know:** the message `New event started: <name>` with a new **Event id**; the **Event** card shows the new event. The server rebuilds its state from Canoe123; the checks and flags of the old event stay in its files, nothing is merged.
 
-**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back.
+**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. The address of the live service and the event's key come from whoever runs the live service: the holder of its master credential creates the live event and hands them out (see the [c123-live-mini runbook](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md)). On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back.
 A new timing file for the next race day needs a new live event and its key (see "Next race day" below): create them on the live service ahead, so that they are at hand when you start the new event.
 
 ### Next race day (new file)
@@ -161,21 +164,23 @@ Known limit: after switching to an unreadable file the banner stays until the ri
 
 ## 5. Boards and tablets
 
+**How the clients get to the venue.** The installer does not install them. Each client release carries a ready zip of static files: `c123-scoreboard-vX.Y.Z.zip` on the [scoreboard releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` on the [penalty-check releases](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). This server (2.x) needs scoreboard 4.x and penalty-check 2.x. Before the race day, on a computer with internet: download the zip, unpack it, serve the folder with any static web server on the venue network, and open its address on the board or the tablet with `?server=<laptop>:27123` added (the laptop runs C123 Server). The venue network has no internet, so this cannot be done at the venue.
+
 At the **first** start of the new line the board configurations and images are empty: the old `settings.json` is not taken over. They are entered once and saved in `clients.json`.
 
-**What you see.** The **Clients** card: `N online`, `N total` and tiles: label (or `(unnamed)`), `Online`/`Offline`, IP (or ID), and Layout, Rows, Title where set. A client appears when it connects.
+**What you see.** The **Clients** card: `N online`, `N total` and tiles: label (or `(unnamed)`), `Online`/`Offline`, IP (or ID), and Layout, Rows, Title where set. A board appears when it connects. **Penalty tablets are not listed here**: a tablet never shows on this card, so do not take its absence for an offline tablet; check it on the tablet itself (below).
 
-**Client settings.** **Edit** on the tile: **Label** (e.g. "Finish"), **Client ID** (empty = by IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, two behaviour options, **Assets** (Logo, Partner logo, Footer banner: image, **Clear**, **Use default**). **Save Configuration**. **How you know:** `Config saved and pushed to N session(s)`; the board reconfigures. **Delete** removes the client.
+**Client settings.** **Edit** on the tile: **Label** (e.g. "Finish"), **Client ID** (empty = by IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, four options (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: image, **Clear**, **Use default**). **Save Configuration**. **How you know:** `Config saved and pushed to N session(s)`; the board reconfigures. **Delete** removes the client.
 
 **Default images** for all boards: the **Default assets** card (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Drag an image in, paste it (Ctrl+V on the focused area) or click; the upload is saved at once. **Clear** deletes the default. A client's own image takes precedence; **Use default** returns to the default.
 
 Recommendation: **upload images as files**. An address (**Load**) is checked only in the browser and a foreign server must allow CORS; a wrong address is not checked on the server.
 
-On **LED Wall** do not set **Rows** to 10: it overflows. Lower it.
+On **LED Wall**, **Rows** (3 to 20) is the number of result rows the layout is scaled to; the board scales itself from its measured height, so any allowed number fits.
 
 **Refresh.** On the tile (online client only) **Refresh** reloads one board; **Refresh all** (card header) reloads all. **How you know:** the board reloads for a moment and returns (the board stays `Online`).
 
-A board without `?server=` in its address whose server lookup failed stays on the error screen until you reload it (F5 on the device).
+A board without `?server=` in its address that cannot find the server looks again by itself, with pauses growing from 5 s to at most a minute; nobody has to reload it. A reload (F5 on the device) or `?server=` only speeds it up.
 
 Penalty tablet: if it keeps showing `connecting`, check the server address and that the laptop is running (green icon), then reload the page. A "send again" that does nothing, or a flag that returns as the earlier one after a failed send: reload the tablet.
 
@@ -192,6 +197,7 @@ Always from the lightest.
 | a board shows something different from the others, or does not respond | **reload** the board |
 | the dashboard does not offer a new race in the **Scope** choice | **reload** the dashboard (F5) or scope **The whole event** |
 | the server does not respond, `Sources` shows nothing, or the icon is red for more than a minute | **restart** |
+| Canoe123 runs but the icon stays yellow | check that both computers are on the same network and that Windows Firewall lets UDP 27333 in for `node.exe`; or quit the server and start it from a command prompt with the Canoe123 address: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <Canoe123 IP>` |
 
 ### Re-baseline
 
@@ -227,18 +233,15 @@ Each line: **a known limit, how to recover.** Nothing is added as a new rule.
 - **Run order (`run`) after a restart.** It is not stored, the server derives it again from Canoe123 (item 25). A repeated run (re-run) may show run `1` after a restart. Do not restart in the middle of a re-run.
 - **A set-aside `*.invalid-<number>` file.** A store file that failed validation is set aside and the server starts empty (item 33). The server sends nothing to clients. The checks and flags from that file are gone and pending penalty writes are resolved by hand (in Canoe123); keep the file for the report.
 - **Doubled penalty correction.** With a lost key a correction may be sent a second time (item 44 (a)). Check the penalty in Canoe123 and correct by hand.
-- **Removal of a race (Phase) that is still being read** (#392): an edge case when a race (Phase) is removed from the schedule in Canoe123; a board may show a wrong race state. A **reload** of the board helps.
 - **Event name after going back** and **the race list in Scope**: see 3 and 6.
-- **Supervisor and wrong parameters.** The installed shortcut passes none; anyone starting by hand with wrong parameters sees only a help printout in `supervisor.log` and restarts every 30 s. Start again without them.
+- **Supervisor and wrong parameters.** The installed shortcut passes none. An unknown parameter ends with a message in the console and nothing starts. A bad value (for example a port that is not a number) makes the server process restart, with the reason in `supervisor.log`, after 30 s again and again. Start again without them.
 - **An orphaned process holds the port** after a hard kill: see 6, Restart.
-- **A board without `?server=`**: an error screen until you reload it (5).
-- **LED Wall with Rows 10 overflows**: lower Rows (5).
 - **A penalty write still pending on a tablet when a new event starts** is dropped without a message. Start the new event before the race, not during a run; if it happened, **reload** the tablet and check the penalty in Canoe123.
 - **A live update refused with a 400** (a replace sent after a re-baseline) no longer carries the Attempt changes it had absorbed; live may miss them. **Re-baseline** the same scope.
 - **A title typed by hand into a board's address** (`?customTitle=`) disappears at the next configuration push to a client with a record. Set the title in **Custom Title** on the client's tile (5).
 - **A long Canoe123 outage fills the log.** It writes three lines per connection attempt and the 512 KB file rotates in about a day; `onsite.log.1` keeps only the one before. After a long outage copy the logs before they rotate (2).
 
-The other notes from #394 and from the milestone `Hardening (after Jarní slalom)` do not concern the operator (the list is in the PR description).
+The other notes from the milestone `Hardening (after Jarní slalom)` do not concern the operator.
 
 ---
 
@@ -257,6 +260,7 @@ A checklist for when the new line fails during the race and the maintainer decid
 3. Run `c123-server-setup-0.12.2.exe` (administrator rights). It replaces the new line.
 4. **How you know:** Settings → Apps lists **C123 Server 0.12.2**.
 5. Start the legacy server and the legacy clients as the legacy documents say, and open the boards and the penalty tablet on them.
+   **Ignore the new-version banner of the legacy admin page.** After a fallback it offers the new line (2.0.0) again; do not install it during the race. In the legacy `settings.json` the banner is switched off with `"updateCheck": false`.
 6. **How you know it worked:** the boards show the current race and results from the same Canoe123.
 7. Check in Canoe123 the penalties written in the last minutes before the switch.
 
@@ -268,7 +272,7 @@ The new data directory stays; the legacy line does not read it and changes nothi
 
 ## 9. Recording the day
 
-The recorder runs beside the new line on the same laptop: it holds its own connection to Canoe123, and both read the same XML file. It is in `c123-protocol-docs` (its `tools` directory; run `npm ci` there once, the tool needs `ws`). From `c123-protocol-docs/`:
+The recorder runs beside the new line on the same laptop: it holds its own connection to Canoe123, and both read the same XML file. It is in `c123-protocol-docs` (a private repository, maintainers only; other venues skip this section; its `tools` directory; run `npm ci` there once, the tool needs `ws`). From `c123-protocol-docs/`:
 
 ```bash
 node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<path to the event .xml>"
@@ -283,8 +287,8 @@ node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<path to the
 
 ---
 
-## 10. Not in the first version
+## 10. Not in this version
 
-- **New-version notice (update banner)**: comes with the release.
+- **New-version notice (update banner)**: there is none in this version. Look at the [Releases page](https://github.com/OpenCanoeTiming/c123-server/releases/latest) before an event.
 - **Going back to an earlier event on the admin page**: only the command from 3.
 - **Log over WebSocket**: the **Logs** card refreshes by reading every few seconds.
