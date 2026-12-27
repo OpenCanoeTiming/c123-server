@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dirname, resolve } from 'node:path';
@@ -138,10 +138,12 @@ describe('expected-red ledger and modes', () => {
 
   it('the ledger is read from the file it is given, not from a constant', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
-    const file = join(dir, 'red.json');
-    writeFileSync(file, JSON.stringify(['only-this']));
-    expect(loadExpectedRed(file)).toEqual(['only-this']);
-    expect(loadExpectedRed()).toEqual(JSON.parse(readFileSync(resolve(here, 'expected-red.json'), 'utf8')));
+    try {
+      const file = join(dir, 'red.json');
+      writeFileSync(file, JSON.stringify(['only-this']));
+      expect(loadExpectedRed(file)).toEqual(['only-this']);
+      expect(loadExpectedRed()).toEqual(JSON.parse(readFileSync(resolve(here, 'expected-red.json'), 'utf8')));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('modes: a listed id runs as it.fails, an unlisted one as a plain it', () => {
