@@ -107,9 +107,9 @@ INV-2 ranks by source alone, such a reply would still displace a correct, freshe
 the same class of defect Revision 1 fixed, recurring one layer down, inside the fix itself. This is
 E3 by itself (the contradiction is with INV-1's own promise, and with the reason `eventTime` exists in
 the envelope at all — §1.2 built it to answer exactly "as of when," then §4 never consulted it). It is
-also now E1: CIS's actual response was checked, not assumed — `GetResult` carries genuine per-
-competitor upstream timestamps (`FinishDayTime`, `StartDayTime`, `GateTimes`), confirmed both in the
-protocol documentation and in live SOAP traffic from a real recorded race, which is what makes the fix
+also now E1: CIS's actual response was checked, not assumed — the CIS result query carries genuine per-
+competitor upstream timestamps (finish and start time of day, gate stamps), confirmed both in the
+protocol documentation and in live traffic from a real recorded race, which is what makes the fix
 below implementable rather than aspirational. **Fix: INV-2c** — where both the presented value and a
 candidate carry an `eventTime`, a candidate with a strictly earlier `eventTime` never supersedes,
 regardless of rank. A floor beneath the table, not a replacement for it.

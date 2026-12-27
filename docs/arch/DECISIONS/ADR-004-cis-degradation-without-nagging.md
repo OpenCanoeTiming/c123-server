@@ -64,7 +64,7 @@ silently degrades to a wrong number when CIS doesn't answer; it degrades to an h
 ## One more source, addressed explicitly rather than left silent
 
 `DOMAIN-FACTS.md` §1 lists a fourth interface this ADR had not named: Canoe123's own UDP broadcast of
-`VIEWER_MAIN` (UDP:27333), carrying the same content as the TCP push, guaranteed present. Distinct
+the viewer feed (UDP:27333), carrying the same content as the TCP push, guaranteed present. Distinct
 from our own UDP autodiscovery (`CONSTRAINTS.md` §1.3, a different protocol, unrelated purpose) — this
 is Canoe123 broadcasting the same feed a second way. Today's code already answers whether to use it:
 `UdpDiscovery.ts` treats it as discovery-only and never parses its payload into state
@@ -118,6 +118,6 @@ behaviour:
 - **The on-course rank claim is false.** CIS leaves rank blank while a competitor is running, exactly
   as TCP does.
 
-CIS also accepts unauthenticated overwrites from the LAN, and cannot show whether it is serving the
+CIS asks for no authentication, and it cannot show whether it is serving the
 current event. The Decision is superseded by `ADR-011`. The option-A/B/C analysis above is kept only
 as history.

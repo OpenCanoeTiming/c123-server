@@ -15,12 +15,12 @@ below is a constraint to be absorbed, not a defect to be fixed upstream.
 
 | # | Interface | Transport | Direction | Delivery | Guaranteed present? |
 |---|-----------|-----------|-----------|----------|---------------------|
-| 1 | VIEWER_MAIN | TCP :27333 | C123 → us | Push | Yes |
-| 2 | VIEWER_MAIN | UDP :27333 | C123 → broadcast | Push | Yes |
-| 3 | TERMINAL_MAIN | UDP :27334 | us → C123 | Command | Yes |
+| 1 | Viewer feed | TCP :27333 | C123 → us | Push | Yes |
+| 2 | Viewer feed | UDP :27333 | C123 → broadcast | Push | Yes |
+| 3 | Terminal command channel | UDP :27334 | us → C123 | Command | Yes |
 | 4 | CIS | HTTP :80 (configurable) | us → C123 | Poll | **Licensed — and we hold the licence** |
-| 5 | Mobile/Android | UDP :10600 | bidirectional | AES+Base64 | Not used by us |
-| 6 | CanoeLiveInterface | WS :8081 | C123 → us | Push (JSON) | Legacy; transform only |
+| 5 | Mobile app | UDP :10600 | bidirectional | Encrypted | Not used by us |
+| 6 | Live-results JSON feed | WS :8081 | C123 → us | Push (JSON) | Legacy; transform only |
 | 7 | XML snapshot file | filesystem | C123 → us | Continuous rewrite | Yes, if path known |
 
 The current c123-server uses TCP:27333 bidirectionally (reads *and* writes commands through it),
@@ -34,22 +34,21 @@ it at the same fidelity, and are not all available at every venue.
 > **Correction, consolidated revision (2026-09-24).** The table below overstates CIS. A field-by-field
 > reverse pass found that CIS re-renders Canoe123's own results table and on-course record, with nothing
 > unique. It does **not** pre-compute rank for running competitors: rank is blank while running, as on
-> TCP. It is not faster than TCP's event-driven result push. It also accepts unauthenticated overwrites
-> from the LAN. Athlete directory and event metadata are both in the XML snapshot. **CIS is no longer
+> TCP. It is not faster than TCP's event-driven result push. It also asks for no authentication. Athlete directory and event metadata are both in the XML snapshot. **CIS is no longer
 > consumed** (`DECISIONS/ADR-011`). The table is kept as the dossier originally stated it.
 
-| Fact | TCP :27333 | CIS `/live` | Consequence |
+| Fact | TCP :27333 | CIS live page | Consequence |
 |------|-----------|-------------|-------------|
 | On-course competitors | push ~2/s | poll | CIS adds pre-computed Rank, TTBDiff, split diffs |
 | Results | push, **rotating ~30 s** — *corrected: plus an immediate event-driven push on every ranking recalculation, see §3* | on demand per RaceId | TCP gives a category's results only once per rotation — *corrected: the event-driven push arrives a median 0.14–0.41 s after the finish* |
-| **Both runs of a two-run race** | **best run only** | **Time1+Pen1+Total1 and Time2+Pen2+Total2** | CIS solves the BR2 loss described in §4 — **but §4 itself is corrected below: so does the XML snapshot, without CIS** |
+| **Both runs of a two-run race** | **best run only** | **Time, penalty and total of both runs** | CIS solves the BR2 loss described in §4 — **but §4 itself is corrected below: so does the XML snapshot, without CIS** |
 | **Gate passage times** | absent | `GateTimes` per gate | **Correction, made during the design engagement:** not CIS-only. A real two-day event's XML snapshot carried its own `Gates`/`GateTimes` on a completed run's frozen `<Results>` row — checked directly, not inferred, against 738 finished Attempts across one weekend, with CIS unreachable throughout |
-| Athlete directory | names embedded in messages | `GetAthletes` standalone | CIS-only |
-| Event metadata (venue, discipline, logos) | absent | `GetEvent` | CIS-only |
+| Athlete directory | names embedded in messages | Separate athlete query | CIS-only |
+| Event metadata (venue, discipline, logos) | absent | Separate event query | CIS-only |
 | Schedule | push ~40 s | on demand, adds GateConfig `S` markers | different shape |
-| Race config | push ~20 s | `GetStatus.RaceConfig` | same data |
-| Time of day | push 1/s | `GetStatus.OfficialTime` | both |
-| Write penalties | Scoring via TCP/UDP | `SetScores` via HTTP | both |
+| Race config | push ~20 s | Status query, race configuration | same data |
+| Time of day | push 1/s | Status query, official time | both |
+| Write penalties | Scoring command via TCP/UDP | Score write via HTTP | both |
 
 **We hold the CIS licence.** It is therefore a source this project may genuinely depend on.
 **Correction, made during the design engagement:** it is not "the only interface" carrying both runs
@@ -135,7 +134,7 @@ detail on this row. `IRM` on this row is run 2's own.)*
 licence, no live observation, no history, just a file read, since Canoe123 keeps run 1's own record
 independently of whichever run's TCP message is currently rotating past; caching BR1's TCP results
 when they were live, now a redundant second copy of the same fact rather than the only way to get it;
-or reading CIS `GetResult`, which carries both runs explicitly and can be asked on demand rather than
+or reading the CIS result query, which carries both runs explicitly and can be asked on demand rather than
 waited for. The earlier version of this section named only the last two, and called caching a
 statefulness requirement "not a convenience" — true of caching in isolation, but no longer a
 requirement at all once the XML snapshot is understood to carry the same fact without needing to have
@@ -224,9 +223,9 @@ as *the* domain model will need structural change to admit Cross, not merely new
 
 ## 9. Writing back to C123
 
-We do not only read. Terminal commands exist for: Scoring (penalty entry), Timing (manual
-impulse), RemoveFromCourse (status change such as DNS/DNF/DSQ), AddBibOnCourse, EditBibOnCourse,
-PenaltyCorrection, BackupScoring, TVS (TV overlay). The penalty-check application writes through
+We do not only read. Terminal commands exist for: penalty entry on course, a manual timing
+impulse, a status change such as DNS/DNF/DSQ, adding and editing a boat on course, penalty
+correction of a finished boat, a scoring backup and the TV overlay. The penalty-check application writes through
 these. Writes therefore race with reads: a value we just wrote will be echoed back later through
 a push whose cadence we do not control.
 

@@ -86,13 +86,13 @@
 Zápis penalizací do C123 nefungoval. Server logoval "Sending penalty" ale v C123 se nic nedělo.
 
 ### Investigation
-1. Původní terminálová aplikace (její zdroj je privátní) používá dva různé XML formáty:
-   - `<Scoring>` - pro závodníky **na trati** (gridOnCourse)
-   - `<PenaltyCorrection>` - pro **dojeté** závodníky (gridControl)
+1. Původní terminálová aplikace používá dva různé XML formáty:
+   - `<Scoring>` - pro závodníky **na trati**
+   - `<PenaltyCorrection>` - pro **dojeté** závodníky
 
 2. c123-scoring je reimplementace terminálu pro kontrolu penalizací DOJETÝCH závodníků - tedy potřebuje `PenaltyCorrection`, ne `Scoring`.
 
-3. Originální terminál posílá kompaktní XML (bez whitespace/newlines) - `XmlDocument.OuterXml`.
+3. Originální terminál posílá kompaktní XML (bez whitespace/newlines).
 
 ### Solution
 1. **Kompaktní XML formát** - odstraněny newlines a whitespace
