@@ -3,7 +3,7 @@
  * %LOCALAPPDATA%\SIWIDATA\Canoe123.exe_Url_<id>\<version>\user.config, with
  * - CurrentEventFile: the event file Canoe123 has open (the `auto-main` XML mode);
  * - AutoCopyFolder: where it keeps its automatic copy of that file (the `auto-offline` mode, recommended: Canoe123 does not hold it locked).
- * The on-site process repeats the detection itself (`xml-source.ts`); the legacy server imports it from here until the legacy server is deleted.
+ * The on-site process repeats the detection itself (`xml-source.ts`).
  */
 
 import * as fs from 'fs';
