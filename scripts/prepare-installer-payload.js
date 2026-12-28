@@ -6,11 +6,13 @@
  * Creates build-output/ with a deterministic layout matching the final install:
  *   build-output/
  *   ├── runtime/
- *   │   └── node.exe              # portable Node.js runtime (Win x64)
+ *   │   ├── node.exe              # portable Node.js runtime (Win x64)
+ *   │   └── LICENSE               # the Node.js licence, which must travel with every copy of node.exe
  *   ├── app/
  *   │   ├── dist/                 # compiled TypeScript + copied admin-ui
  *   │   ├── node_modules/         # production dependencies only
  *   │   └── package.json
+ *   ├── docs/                     # the operator runbook in both languages (the venue network has no internet)
  *   ├── LICENSE
  *   └── README.txt
  *
@@ -64,6 +66,7 @@ const APP_DIR = join(BUILD_OUTPUT, 'app');
 const RUNTIME_DIR = join(BUILD_OUTPUT, 'runtime');
 const CACHE_ROOT = join(projectRoot, '.cache', 'node-runtime');
 const CACHED_NODE_EXE = join(CACHE_ROOT, NODE_FOLDER, 'node.exe');
+const CACHED_NODE_LICENSE = join(CACHE_ROOT, NODE_FOLDER, 'LICENSE');
 
 function log(msg) {
   console.log(`[payload] ${msg}`);
@@ -88,13 +91,13 @@ function stageApp() {
   cpSync(join(projectRoot, 'dist'), join(APP_DIR, 'dist'), { recursive: true });
 
   // package.json MUST be shipped — "type": "module" is required for ESM resolution at runtime,
-  // and the version field drives the update-check banner.
+  // and the version field is the installer's version.
   cpSync(join(projectRoot, 'package.json'), join(APP_DIR, 'package.json'));
   cpSync(join(projectRoot, 'package-lock.json'), join(APP_DIR, 'package-lock.json'));
 
   // Install prod deps only. --ignore-scripts skips the sync-design-system postinstall: the design
   // system is a devDependency, and its CSS and fonts are already in dist/admin-ui/vendor from the build.
-  // Optional deps (node-windows, systray2) are kept because npm defaults to including them.
+  // The optional dependency (systray2) is kept because npm defaults to including it.
   log('Installing production dependencies in app/');
   execSync('npm ci --omit=dev --ignore-scripts --no-audit --no-fund', {
     cwd: APP_DIR,
@@ -128,7 +131,7 @@ function pruneEmptyDirs(dir) {
 }
 
 async function ensureNodeRuntime() {
-  if (existsSync(CACHED_NODE_EXE)) {
+  if (existsSync(CACHED_NODE_EXE) && existsSync(CACHED_NODE_LICENSE)) {
     log(`Using cached Node.js runtime: ${CACHED_NODE_EXE}`);
     return;
   }
@@ -155,19 +158,31 @@ async function ensureNodeRuntime() {
   if (!existsSync(CACHED_NODE_EXE)) {
     throw new Error(`node.exe not found after extraction: ${CACHED_NODE_EXE}`);
   }
+  if (!existsSync(CACHED_NODE_LICENSE)) {
+    throw new Error(`Node.js LICENSE not found after extraction: ${CACHED_NODE_LICENSE}`);
+  }
 }
 
 function stageRuntime() {
   log('Staging runtime/');
   mkdirSync(RUNTIME_DIR, { recursive: true });
   cpSync(CACHED_NODE_EXE, join(RUNTIME_DIR, 'node.exe'));
+  // Node's MIT licence and those of the libraries built into it require the notice to go with every copy
+  cpSync(CACHED_NODE_LICENSE, join(RUNTIME_DIR, 'LICENSE'));
 }
 
 function stageDocs() {
-  log('Staging LICENSE + README.txt');
+  log('Staging LICENSE + docs/ + README.txt');
   const licenseSrc = join(projectRoot, 'LICENSE');
   if (existsSync(licenseSrc)) {
     cpSync(licenseSrc, join(BUILD_OUTPUT, 'LICENSE'));
+  }
+
+  // The venue network is isolated, so the runbook is installed next to the program.
+  const docsDir = join(BUILD_OUTPUT, 'docs');
+  mkdirSync(docsDir, { recursive: true });
+  for (const name of ['RUNBOOK.md', 'RUNBOOK.cs.md']) {
+    cpSync(join(projectRoot, 'docs', name), join(docsDir, name));
   }
 
   const readmeText = [
@@ -190,8 +205,8 @@ function stageDocs() {
     '  onsite.log       the on-site process',
     '  supervisor.log   the supervisor (starts, restarts, tray)',
     '',
-    'Runbook (operation on site, what to do when something fails):',
-    '  the docs folder of https://github.com/OpenCanoeTiming/c123-server',
+    'Runbook (operation on site, what to do when something fails, going back to the legacy line):',
+    '  the docs folder next to this file: RUNBOOK.md (English), RUNBOOK.cs.md (Czech); open with Notepad',
     '',
     'Uninstall:',
     '  Settings -> Apps -> "C123 Server" -> Uninstall',

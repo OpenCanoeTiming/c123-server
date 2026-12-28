@@ -94,7 +94,8 @@ try {
   # ---------------------------------------------------------------- 1
   Step 1 'install silently'
   Invoke-Setup 'installer-1' @()
-  foreach ($f in 'launcher.vbs', 'runtime\node.exe', 'app\dist\cli.js', 'README.txt') {
+  # runtime\LICENSE is the Node.js licence that must travel with node.exe; docs\ is the runbook, because the venue network has no internet
+  foreach ($f in 'launcher.vbs', 'runtime\node.exe', 'runtime\LICENSE', 'app\dist\cli.js', 'README.txt', 'docs\RUNBOOK.md', 'docs\RUNBOOK.cs.md') {
     if (-not (Test-Path (Join-Path $installDir $f))) { Fail "$f missing after install" }
   }
   if (-not (Test-Firewall)) { Fail 'firewall rule missing after install' }

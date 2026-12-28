@@ -86,6 +86,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "..\build-output\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build-output\app\*";     DestDir: "{app}\app";     Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build-output\docs\*";  DestDir: "{app}\docs";    Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build-output\LICENSE";   DestDir: "{app}";         Flags: ignoreversion
 Source: "..\build-output\README.txt"; DestDir: "{app}";        Flags: ignoreversion
 Source: "launcher.vbs";               DestDir: "{app}";        Flags: ignoreversion
