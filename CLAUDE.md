@@ -4,14 +4,14 @@
 
 C123 Server — smart middleware layer between Canoe123 and web clients for canoe slalom races. Provides WebSocket bridge, REST API, and Admin UI on a single port.
 
-**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** 2.x on `main`; the legacy line (0.12.x) is the tag `legacy-2026`
+**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** 2.x on `main`; the legacy line (0.12.x) is the tag `v0.12.2`
 
 ---
 
 ## Read first
 
 - **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
-- **Legacy line:** tag `legacy-2026`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
+- **Legacy line:** tag `v0.12.2`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
 - **Compatible versions:** server 2.x works with scoreboard 4.x, penalty-check 2.x and live-mini 1.x. The legacy line is server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to 0.13.0.
 - **Releases:** Release Please owns versions (see Versioning & Releases). The one version in `package.json` is carried by the installer and by `/api/discover`.
 - **Scope:** slalom only; Kayak Cross is a later goal.
@@ -39,7 +39,7 @@ src/
 └── __tests__/   # Conformance suite
 ```
 
-The legacy server (`src/server.ts`, `unified/`, `ws/`, `live/` and the rest) was deleted by #466; it lives on tag `legacy-2026`.
+The legacy server (`src/server.ts`, `unified/`, `ws/`, `live/` and the rest) was deleted by #466; it lives on tag `v0.12.2`.
 
 The target structure is `docs/arch/ARCHITECTURE.md` §3; the contract package `@opencanoetiming/c123-contract` lives in `packages/c123-contract/` (npm workspace; hand-written `index.d.ts`, schemas copied from `docs/arch/schemas/` on `prepack`; types only, devDependency of the server).
 
@@ -82,7 +82,7 @@ Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 2. **Design system mandatory** — use `@opencanoetiming/timing-design-system` for all UI, no inline styles for things the design system covers
 3. **Cross-platform** — Windows primary, but must run on Linux/macOS
 4. **Ingest per the design** — TCP push and the XML snapshot (a complete statement of a race; absence retracts), UDP for discovery only, CIS not consumed (ARCHITECTURE §3, ADR-011, ADR-015). c123-server's domain layer is the only interpreter of upstream data (ADR-002).
-5. **docs/arch changes** — `CLIENT-OBLIGATIONS.md` changes in the same PR as the sections it cites; `scripts/check-obligations.js` fails the PR otherwise. Label `obligations-unchanged` when no obligation is affected. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
+5. **docs/arch changes** — `CLIENT-OBLIGATIONS.md` changes in the same PR as the sections it cites; `scripts/check-obligations.js` fails the PR otherwise. A pull request that affects no obligation is opened with `gh pr create --label obligations-unchanged`; the label is not added afterwards, because the first run then fails. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
 6. **Comments and test names say why** — a comment or a test name says why in words; a ruling (R-nn) or a section of `docs/arch` may be named where it is the reason; never an issue number, a pull request number or a review round.
 
 ---

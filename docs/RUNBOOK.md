@@ -28,7 +28,7 @@ The installer never changes the settings in `%APPDATA%\c123-server\`. **The old 
 
 **Installing over a running legacy server replaces it.** The installer stops the old server and takes its place; afterwards no legacy server is left on the laptop. The way back (8) therefore needs the legacy installer and the legacy clients on the laptop **before** the race day, as files.
 
-**Which line is installed:** Windows Settings → Apps lists **C123 Server 2.0.0** (a release) or **C123 Server 2.0.0 preview** (a `preview` build) for the new line, **C123 Server 0.12.2** for the legacy line. The installer's file name carries the same number. `http://localhost:27123/api/discover` answers the same version number.
+**Which line is installed:** Windows Settings → Apps lists **C123 Server 2.0.0** (a release) or **C123 Server 2.0.0 preview** (a `preview` build) for the new line, **C123 Server 0.12.2** for the legacy line. The installer's file name carries the same number. The new line's `/api/discover` answers the same version number, but the legacy server 0.12.2 also answers 2.0.0 there, so the address does not tell the lines apart; Settings → Apps or the installer's file name does.
 
 **Start.** Start Menu, **C123 Server**. No window opens; an icon appears in the notification area (tray).
 
@@ -264,7 +264,7 @@ A checklist for when the new line fails during the race and the maintainer decid
 6. **How you know it worked:** the boards show the current race and results from the same Canoe123.
 7. Check in Canoe123 the penalties written in the last minutes before the switch.
 
-**What is lost by the switch.** The checks and flags of the new line stay in `%APPDATA%\c123-server\onsite` and the legacy line does not read them; pending penalty writes stay there too. The live event of the new line gets no more data. Where legacy live runs on race day, and that it receives data, is written in by the maintainer (#401); until then it is not stated here.
+**What is lost by the switch.** The checks and flags of the new line stay in `%APPDATA%\c123-server\onsite` and the legacy line does not read them; pending penalty writes stay there too. The live event of the new line gets no more data, and legacy 0.12.x cannot send to live-mini 1.x: live results return only with a live service of the previous line (v0.13.0). Where legacy live runs on race day, and that it receives data, is written in by the maintainer (#401); until then it is not stated here.
 
 The new data directory stays; the legacy line does not read it and changes nothing in it.
 
