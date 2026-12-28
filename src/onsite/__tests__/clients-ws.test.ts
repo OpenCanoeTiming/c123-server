@@ -36,15 +36,15 @@ const isPush = (m: J): boolean => m['type'] === 'ConfigPush';
 const rows = async (env: Env): Promise<J[]> => (await get(env, '/api/clients')).body.clients as J[];
 
 describe('/ws/client and /api/clients', () => {
-  it('R-26: a ConfigPush is sent on connect when a record exists for the client, none when there is no record', async () => {
+  it('R-26: a ConfigPush is sent on connect, with the record when there is one and only the three asset keys when there is none', async () => {
     const env = await boot({ startAt: ODP.startAt });
     expect((await put(env, '/api/clients/scoreboard-a/config', { type: 'ledwall', displayRows: 8 })).status).toBe(200);
     const known = await openClient(env, 'scoreboard-a');
     const push = await known.until(isPush);
-    expect(push['data']).toEqual({ type: 'ledwall', displayRows: 8 });
+    const unset = { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null };
+    expect(push['data']).toEqual({ type: 'ledwall', displayRows: 8, assets: unset });
     const unknown = await openClient(env, 'scoreboard-b');
-    await unknown.barrier();
-    expect(unknown.messages.filter(isPush)).toEqual([]);
+    expect((await unknown.until(isPush))['data']).toEqual({ assets: unset });
   });
 
   it('R-26: a change through PUT /api/clients/:key/config is pushed to the connected client; the record is kept for the next connect', async () => {
@@ -53,7 +53,7 @@ describe('/ws/client and /api/clients', () => {
     await cli.barrier();
     const r = await put(env, '/api/clients/scoreboard-a/config', { customTitle: 'Finals' });
     expect(r.body).toMatchObject({ success: true, ip: 'scoreboard-a', pushedToSessions: 1 });
-    expect((await cli.until(isPush))['data']).toMatchObject({ customTitle: 'Finals' });
+    expect((await cli.until((m) => isPush(m) && (m['data'] as J)['customTitle'] === 'Finals'))['data']).toMatchObject({ customTitle: 'Finals' });
     expect((await put(env, '/api/clients/scoreboard-a/config', { type: 'sideways' })).status).toBe(400);
   });
 

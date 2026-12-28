@@ -76,16 +76,26 @@ describe('requests and results (R-30)', () => {
     });
   });
 
-  it('Clear for a cleared key is the DELETE route, never a PUT of an empty value', () => {
+  it('Clear puts "none" (nothing shown there); Use default is the DELETE route, never a PUT of an empty value', () => {
     for (const key of ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']) {
-      expect(ui.assetClearRequest(key)).toEqual({ method: 'DELETE', path: `/api/config/assets/${key}` });
+      expect(ui.assetClearRequest(key)).toEqual({ method: 'PUT', path: '/api/config/assets', body: { [key]: 'none' } });
+      expect(ui.assetDefaultRequest(key)).toEqual({ method: 'DELETE', path: `/api/config/assets/${key}` });
     }
+  });
+
+  it('a key shows its default graphic when not set, nothing when "none", and its image otherwise', () => {
+    expect(ui.assetView('logoUrl', null)).toEqual({ kind: 'default', src: '/admin-ui/default-logo.svg', text: 'Default graphic' });
+    expect(ui.assetView('partnerLogoUrl', undefined)).toEqual({ kind: 'default', src: '/admin-ui/default-partner.svg', text: 'Default graphic' });
+    expect(ui.assetView('footerImageUrl', null).src).toBe('/admin-ui/default-footer.svg');
+    expect(ui.assetView('logoUrl', 'none')).toEqual({ kind: 'none', src: null, text: 'Nothing shown' });
+    expect(ui.assetView('logoUrl', 'https://x/y.png')).toEqual({ kind: 'image', src: 'https://x/y.png', text: null });
   });
 
   it('the result is shown: "Logo saved (WxH)", "Logo cleared", or the error', () => {
     expect(ui.assetResult('save', 'logoUrl', 200, { success: true, assets: {} }, { width: 200, height: 50 })).toEqual({ ok: true, message: 'Logo saved (200×50)' });
     expect(ui.assetResult('save', 'footerImageUrl', 200, { success: true }, { width: null, height: null }).message).toBe('Footer banner saved (SVG)');
     expect(ui.assetResult('clear', 'partnerLogoUrl', 200, { success: true })).toEqual({ ok: true, message: 'Partner logo cleared' });
+    expect(ui.assetResult('default', 'logoUrl', 200, { success: true })).toEqual({ ok: true, message: 'Logo set to the default graphic' });
     expect(ui.assetResult('save', 'logoUrl', 400, { error: 'logoUrl must be a URL' }, { width: 1, height: 1 })).toEqual({ ok: false, message: 'logoUrl must be a URL' });
     expect(ui.assetResult('clear', 'logoUrl', 500, null).message).toContain('500');
   });
@@ -101,6 +111,10 @@ describe('the section is on the page served by the on-site process', () => {
     expect(at('Default assets')).toBeLessThan(at('id="logsTitle"'));
     for (const key of ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']) expect(html).toContain(`data-key="${key}"`);
     for (const hint of ['max 200×80', 'max 300×80', 'max 1920×200']) expect(html).toContain(hint);
+    for (const key of ['logoUrl', 'partnerLogoUrl', 'footerImageUrl']) {
+      expect(html).toContain(`data-action="asset-clear" data-key="${key}"`);
+      expect(html).toContain(`data-action="asset-default" data-key="${key}"`);
+    }
     expect(html).not.toContain('role="tab"');
   });
 });
@@ -116,11 +130,11 @@ describe('the client dialog sends only the asset keys the operator changed', () 
     expect(ui.clientConfigRequest('own', FORM, {}).body).not.toHaveProperty('assets');
   });
 
-  it('a new image is sent as its data URI; Clear and Use default are sent as null; untouched keys are absent', () => {
+  it('a new image is sent as its data URI; Clear is "none", Use default is null; untouched keys are absent', () => {
     const changes = ui.clientAssetChange({}, 'logoUrl', { dataUri: 'data:image/png;base64,AAAA', width: 10, height: 5 });
     const second = ui.clientAssetChange(changes, 'partnerLogoUrl', { clear: true });
     const third = ui.clientAssetChange(second, 'footerImageUrl', { useDefault: true });
-    expect(ui.clientConfigRequest('own', FORM, third).body['assets']).toEqual({ logoUrl: 'data:image/png;base64,AAAA', partnerLogoUrl: null, footerImageUrl: null });
+    expect(ui.clientConfigRequest('own', FORM, third).body['assets']).toEqual({ logoUrl: 'data:image/png;base64,AAAA', partnerLogoUrl: 'none', footerImageUrl: null });
     expect(ui.clientConfigRequest('own', FORM, changes).body['assets']).toEqual({ logoUrl: 'data:image/png;base64,AAAA' });
   });
 
@@ -129,9 +143,10 @@ describe('the client dialog sends only the asset keys the operator changed', () 
     expect(ui.clientAssetText({ dataUri: uri, width: 200, height: 80 })).toEqual({ text: '200x80 (2 KB) - will be saved with config', warning: false });
     const big = 'data:image/png;base64,' + 'A'.repeat(150 * 1024);
     expect(ui.clientAssetText({ dataUri: big, width: 1920, height: 192 })).toMatchObject({ warning: true });
-    expect(ui.clientAssetText({ clear: true })).toEqual({ text: 'Cleared - will use global default', warning: false });
-    expect(ui.clientAssetText({ useDefault: true })).toEqual({ text: 'Using global default', warning: false });
-    expect(ui.clientAssetText(undefined)).toEqual({ text: 'Using global default', warning: false });
+    expect(ui.clientAssetText({ clear: true })).toEqual({ text: 'Cleared - nothing will be shown on this board', warning: false });
+    expect(ui.clientAssetText({ useDefault: true })).toEqual({ text: 'Will use the server-wide setting', warning: false });
+    expect(ui.clientAssetText(undefined)).toEqual({ text: 'Using the server-wide setting', warning: false });
+    expect(ui.clientAssetText({ stored: 'none' })).toEqual({ text: 'Nothing shown on this board', warning: false });
   });
 
   it('the dialog carries the three zones with Clear and Use default buttons', async () => {
@@ -161,14 +176,29 @@ describe('round trip: the dialog request reaches the connected client', () => {
       return pushes[n]!;
     };
     const assets = (m: J): unknown => (m['data'] as J)['assets'];
-    expect(assets(await waitFor(0))).toEqual({ logoUrl: DEFAULT });
+    expect(assets(await waitFor(0))).toMatchObject({ logoUrl: DEFAULT });
 
     const set = ui.clientConfigRequest('own', FORM, ui.clientAssetChange({}, 'logoUrl', { dataUri: OWN, width: 1, height: 1 }));
     expect((await put(env, set.path, set.body)).status).toBe(200);
-    expect(assets(await waitFor(1))).toEqual({ logoUrl: OWN });
+    expect(assets(await waitFor(1))).toMatchObject({ logoUrl: OWN });
+
+    const none = ui.clientConfigRequest('own', FORM, ui.clientAssetChange({}, 'logoUrl', { clear: true }));
+    expect((await put(env, none.path, none.body)).status).toBe(200);
+    expect(assets(await waitFor(2))).toMatchObject({ logoUrl: 'none' });
 
     const back = ui.clientConfigRequest('own', FORM, ui.clientAssetChange({}, 'logoUrl', { useDefault: true }));
     expect((await put(env, back.path, back.body)).status).toBe(200);
-    expect(assets(await waitFor(2))).toEqual({ logoUrl: DEFAULT });
+    expect(assets(await waitFor(3))).toMatchObject({ logoUrl: DEFAULT });
+  });
+});
+
+describe('the default graphics ship with the admin page', () => {
+  it('the three drawings are served beside the page, so the preview of a key that is not set has something to show', async () => {
+    const env = await boot({ startAt: ODP.startAt });
+    for (const name of ['default-logo', 'default-partner', 'default-footer']) {
+      const r = await fetch(`http://127.0.0.1:${env.h.port}/admin-ui/${name}.svg`);
+      expect(r.status).toBe(200);
+      expect(r.headers.get('content-type')).toContain('image/svg+xml');
+    }
   });
 });

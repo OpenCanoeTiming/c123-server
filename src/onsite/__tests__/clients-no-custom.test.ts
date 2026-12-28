@@ -4,6 +4,9 @@ import { WebSocket } from 'ws';
 import { boot, disposeAll, fakeOnsiteFs, get, put, DATA_DIR, type J } from './onsite-harness.js';
 import { ODP } from './datasets.js';
 
+/** Every ConfigPush carries the three asset keys; none set means the board's default graphic. */
+const UNSET = { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null };
+
 afterEach(disposeAll);
 
 const firstPush = (port: number, clientId: string): Promise<J> =>
@@ -23,7 +26,7 @@ describe('no custom parameter map', () => {
     const stored = { version: 1, clients: { 'board-a': { type: 'ledwall', customTitle: 'Finals', custom: { theme: 'dark' } } } };
     const env = await boot({ startAt: ODP.startAt, fs: fakeOnsiteFs({ [file]: JSON.stringify(stored) }) });
     const push = await firstPush(env.h.port, 'board-a');
-    expect(push['data']).toEqual({ type: 'ledwall', customTitle: 'Finals' });
+    expect(push['data']).toEqual({ type: 'ledwall', customTitle: 'Finals', assets: UNSET });
     const row = ((await get(env, '/api/clients')).body['clients'] as J[]).find((c) => c['ip'] === 'board-a');
     expect(row?.['serverConfig']).not.toHaveProperty('custom');
   });
@@ -33,7 +36,7 @@ describe('no custom parameter map', () => {
     const fs = fakeOnsiteFs();
     const env = await boot({ startAt: ODP.startAt, fs });
     expect((await put(env, '/api/clients/board-b/config', { customTitle: 'X', custom: { theme: 'dark' } })).status).toBe(200);
-    expect((await firstPush(env.h.port, 'board-b'))['data']).toEqual({ customTitle: 'X' });
+    expect((await firstPush(env.h.port, 'board-b'))['data']).toEqual({ customTitle: 'X', assets: UNSET });
     await new Promise((r) => setTimeout(r, 50));
     expect(fs.files.get(file) ?? '').not.toContain('theme');
   });

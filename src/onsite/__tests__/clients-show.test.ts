@@ -4,6 +4,9 @@ import { WebSocket } from 'ws';
 import { boot, disposeAll, get, put, type J } from './onsite-harness.js';
 import { ODP } from './datasets.js';
 
+/** Every ConfigPush carries the three asset keys; none set means the board's default graphic. */
+const UNSET = { logoUrl: null, partnerLogoUrl: null, footerImageUrl: null };
+
 afterEach(disposeAll);
 
 const firstPush = (port: number, clientId: string): Promise<J> =>
@@ -21,12 +24,12 @@ describe('showClub and showNation', () => {
   it('stored through the admin route, listed, pushed, and kept over a restart', async () => {
     const env = await boot({ startAt: ODP.startAt });
     expect((await put(env, '/api/clients/board-a/config', { showClub: true, showNation: false })).status).toBe(200);
-    expect((await firstPush(env.h.port, 'board-a'))['data']).toEqual({ showClub: true, showNation: false });
+    expect((await firstPush(env.h.port, 'board-a'))['data']).toEqual({ showClub: true, showNation: false, assets: UNSET });
     env.h.kill();
     const again = await boot({ startAt: ODP.startAt, fs: env.fs.afterKill() });
     const row = ((await get(again, '/api/clients')).body['clients'] as J[]).find((c) => c['configKey'] === 'board-a');
     expect(row?.['serverConfig']).toMatchObject({ showClub: true, showNation: false });
-    expect((await firstPush(again.h.port, 'board-a'))['data']).toEqual({ showClub: true, showNation: false });
+    expect((await firstPush(again.h.port, 'board-a'))['data']).toEqual({ showClub: true, showNation: false, assets: UNSET });
   });
 
   it('a value that is not a boolean is refused with 400 naming the field', async () => {
@@ -43,7 +46,7 @@ describe('showClub and showNation', () => {
     const env = await boot({ startAt: ODP.startAt });
     expect((await put(env, '/api/clients/board-c/config', { customTitle: 'T' })).status).toBe(200);
     const data = (await firstPush(env.h.port, 'board-c'))['data'] as J;
-    expect(data).toEqual({ customTitle: 'T' });
+    expect(data).toEqual({ customTitle: 'T', assets: UNSET });
     expect(data).not.toHaveProperty('showClub');
     expect(data).not.toHaveProperty('showNation');
   });
