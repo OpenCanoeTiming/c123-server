@@ -1,3 +1,5 @@
+> Historical: the legacy line (server 0.12.x and its clients) as of 2026-09, kept as the input to the design. It does not describe the 2.x code.
+
 # Current State — What the Four Components Do Today
 
 A factual map. Judgements about it are in `EVIDENCE.md`; this file is the terrain.

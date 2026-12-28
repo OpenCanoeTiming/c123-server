@@ -1,3 +1,5 @@
+> Historical: the assignment that opened the design, written in 2026-09 and kept as an input to it. The design and the contract are in `../README.md`.
+
 # Brief — Target Architecture for the c123 Ecosystem
 
 You are being brought in as a specialist for one thing: **design judgement on a hard problem.**

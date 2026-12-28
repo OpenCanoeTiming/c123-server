@@ -1,6 +1,8 @@
+> Historical: symptoms in the legacy line (server 0.12.x and its clients) as of 2026-09, kept as the input to the design. File and line references are to the code of that date.
+
 # Evidence — Where Interpretation Lives Today, and Where It Disagrees With Itself
 
-Eleven exhibits from the current code. Each is a concrete, cited symptom. The design being
+Fourteen exhibits from the current code. Each is a concrete, cited symptom. The design being
 commissioned will be judged on whether it makes these impossible, not merely fixed.
 
 Every claim carries a `file:line` reference, valid as of 2026-09-15. The most load-bearing ones

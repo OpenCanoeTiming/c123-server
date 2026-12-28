@@ -94,7 +94,7 @@ function markdownFiles(dir = ''): string[] {
   for (const e of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
     const rel = path.posix.join(dir, e.name)
     if (e.isDirectory()) {
-      if (['node_modules', '.git', 'archive', 'dist'].includes(e.name)) continue
+      if (['node_modules', '.git', 'dist'].includes(e.name)) continue
       if (rel === 'docs/arch/inputs' || rel === 'docs/arch/DECISIONS') continue
       out.push(...markdownFiles(rel))
     } else if (e.name.endsWith('.md')) out.push(rel)
