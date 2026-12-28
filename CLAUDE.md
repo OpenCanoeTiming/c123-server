@@ -10,7 +10,7 @@ C123 Server — smart middleware layer between Canoe123 and web clients for cano
 
 ## Read first
 
-- **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order, implementation sequence); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
+- **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
 - **Legacy line:** tag `legacy-2026`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
 - **Compatible versions:** server 2.x works with scoreboard 4.x, penalty-check 2.x and live-mini 1.x. The legacy line is server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to 0.13.0.
 - **Releases:** Release Please owns versions (see Versioning & Releases). The one version in `package.json` is carried by the installer and by `/api/discover`.

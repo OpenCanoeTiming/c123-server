@@ -1108,8 +1108,8 @@ type PhaseStatus =
 
 | Closed value | Canoe123 race status values mapped |
 |---|---|
-| `scheduled` | 0 Scheduled, 1 StartList, 8 GettingReady, 12 Rescheduled |
-| `running` | 3 InProgress |
+| `scheduled` | 0 Scheduled, 1 Start list, 8 Getting ready, 12 Rescheduled |
+| `running` | 3 In progress |
 | `paused` | 2 Delayed, 11 Interrupted |
 | `unofficial` | 4 Unofficial, 9 Unconfirmed |
 | `official` | 5 Official |

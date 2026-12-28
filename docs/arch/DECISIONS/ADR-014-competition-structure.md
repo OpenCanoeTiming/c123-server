@@ -41,8 +41,7 @@ live results do not implement it yet. The implementation priority is:
 3. **Formats are open.** `Phase.format` carries upstream's token verbatim. A table of known tokens
    (`CONTRACTS.md` §2.4) maps the structural properties:
    - **Pairing.** First and second run of a pair. A second run combines as *best* for `BR2`, `HT2`,
-     `NHT2`, `EL2` and `TR2`, and as *sum* for every other second-run format. This is E1, from the
-     source.
+     `NHT2`, `EL2` and `TR2`, and as *sum* for every other second-run format (E1).
    - **Scoring kind.** Ordinal for Cross head-to-head rounds.
    - **Phase kind.** `race` or `classification`.
    - **Heats.**
