@@ -429,6 +429,11 @@ export function assetView(key, value) {
   return { kind: 'image', src: value, text: null };
 }
 
+/** Only a real image is enlarged; the default graphic lets the click through to the zone, which opens the file chooser. */
+export function previewEnlarges(key, src) {
+  return src !== DEFAULT_GRAPHICS[key];
+}
+
 export function assetLabel(key) {
   return ASSET_LABELS[key] || key;
 }
@@ -994,6 +999,7 @@ function startPage() {
       if (e.dataTransfer.files && e.dataTransfer.files[0]) processAssetFile(key, e.dataTransfer.files[0]);
     });
     $(`${key}Preview`).addEventListener('click', (e) => {
+      if (!previewEnlarges(key, new URL($(`${key}Preview`).src, location.href).pathname)) return;
       e.stopPropagation();
       $('assetLightboxTitle').textContent = assetLabel(key);
       $('assetLightboxImg').src = $(`${key}Preview`).src;
