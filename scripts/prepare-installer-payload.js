@@ -206,7 +206,7 @@ function stageDocs() {
     '  supervisor.log   the supervisor (starts, restarts, tray)',
     '',
     'Runbook (operation on site, what to do when something fails, going back to the legacy line):',
-    '  the docs folder next to this file: RUNBOOK.md (English), RUNBOOK.cs.md (Czech)',
+    '  the docs folder next to this file: RUNBOOK.md (English), RUNBOOK.cs.md (Czech); open with Notepad',
     '',
     'Uninstall:',
     '  Settings -> Apps -> "C123 Server" -> Uninstall',
