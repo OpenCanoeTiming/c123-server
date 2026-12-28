@@ -164,7 +164,7 @@ Known limit: after switching to an unreadable file the banner stays until the ri
 
 ## 5. Boards and tablets
 
-**How the clients get to the venue.** The installer does not install them. Each client release carries a ready zip of static files: `c123-scoreboard-vX.Y.Z.zip` on the [scoreboard releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` on the [penalty-check releases](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). This server (2.x) needs scoreboard 4.x and penalty-check 2.x. Before the race day, on a computer with internet: download the zip, unpack it, serve the folder with any static web server on the venue network, and open its address on the board or the tablet with `?server=<laptop>:27123` added (the laptop runs C123 Server). The venue network has no internet, so this cannot be done at the venue.
+**How the clients get to the venue.** The installer does not install them. Each client release carries a ready zip of static files: `c123-scoreboard-vX.Y.Z.zip` on the [scoreboard releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` on the [penalty-check releases](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). This server (2.x) needs scoreboard 4.x and penalty-check 2.x. Before the race day, on a computer with internet: download the zip, unpack it, serve the folder with any static web server on the venue network, and open its address on the board or the tablet with `?server=<laptop>:27123` added (the laptop runs C123 Server). Without `?server=` a client searches only the subnet of the address its page was opened from, so a page opened by a host name, or a server in another subnet, needs it. The venue network has no internet, so this cannot be done at the venue.
 
 At the **first** start of the new line the board configurations and images are empty: the old `settings.json` is not taken over. They are entered once and saved in `clients.json`.
 
@@ -180,7 +180,7 @@ On **LED Wall**, **Rows** (3 to 20) is the number of result rows the layout is s
 
 **Refresh.** On the tile (online client only) **Refresh** reloads one board; **Refresh all** (card header) reloads all. **How you know:** the board reloads for a moment and returns (the board stays `Online`).
 
-A board without `?server=` in its address that cannot find the server looks again by itself, with pauses growing from 5 s to at most a minute; nobody has to reload it. A reload (F5 on the device) or `?server=` only speeds it up.
+A board without `?server=` in its address searches only the subnet of the address its page was opened from; a page opened by a host name searches nothing. One that cannot find the server looks again by itself, with pauses growing from 5 s to at most a minute; nobody has to reload it. A reload (F5 on the device) or `?server=` only speeds it up.
 
 Penalty tablet: if it keeps showing `connecting`, check the server address and that the laptop is running (green icon), then reload the page. A "send again" that does nothing, or a flag that returns as the earlier one after a failed send: reload the tablet.
 

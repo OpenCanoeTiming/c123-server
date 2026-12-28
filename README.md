@@ -110,7 +110,7 @@ The `tools` test project (scripts, packing and replay tests) needs Linux. On Win
 - [docs/CLIENT-CONFIG.md](docs/CLIENT-CONFIG.md) - remote scoreboard configuration (`/ws/client`)
 - [docs/XML-FORMAT.md](docs/XML-FORMAT.md) - the Canoe123 XML file the server reads
 - Documents of the legacy line, including the former client integration guides, stay readable under the tag `legacy-2026` and on the branch `legacy/2026`
-- [docs/discovery-client.ts](docs/discovery-client.ts) - example client of `GET /api/discover`
+- `GET /api/discover` is described in [docs/REST-API.md](docs/REST-API.md#discovery); the clients' own discovery code is in [c123-scoreboard](https://github.com/OpenCanoeTiming/c123-scoreboard/blob/main/src/config/discovery-client.ts) and [c123-penalty-check](https://github.com/OpenCanoeTiming/c123-penalty-check/blob/main/src/services/discovery-client.ts)
 
 ## Live results
 
