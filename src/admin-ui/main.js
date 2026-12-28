@@ -356,19 +356,21 @@ export function renderDiagnostics(list) {
 
 // ---- clients (/api/clients*, same shapes as the legacy server) -------------------------------------------------------
 
-/** The dialog's asset changes, key by key: a new image { dataUri, width, height }, { clear: true } or { useDefault: true }. */
+/** The dialog's asset changes, key by key: a new image { dataUri, width, height }, { clear: true } (nothing on this board) or { useDefault: true } (the server-wide setting). */
 export function clientAssetChange(changes, key, change) {
   return { ...changes, [key]: change };
 }
 
-/** The text under a zone: what Save will do with this asset. */
+/** The text under a zone: what Save will do with this asset; `{ stored: 'none' }` is a "none" the record already holds. */
 export function clientAssetText(change) {
   if (change && change.dataUri) {
     const size = dataUriSizeText(change.dataUri, change.width, change.height);
     return { text: `${size.text} - will be saved with config`, warning: size.warning };
   }
-  if (change && change.clear) return { text: 'Cleared - will use global default', warning: false };
-  return { text: 'Using global default', warning: false };
+  if (change && change.clear) return { text: 'Cleared - nothing will be shown on this board', warning: false };
+  if (change && change.stored === 'none') return { text: 'Nothing shown on this board', warning: false };
+  if (change && change.useDefault) return { text: 'Will use the server-wide setting', warning: false };
+  return { text: 'Using the server-wide setting', warning: false };
 }
 
 export function clientConfigRequest(key, form, assetChanges) {
@@ -381,9 +383,9 @@ export function clientConfigRequest(key, form, assetChanges) {
   config.browseAfterHighlight = form.browseAfterHighlight;
   config.showClub = form.showClub;
   config.showNation = form.showNation;
-  // Only the changed keys; a new image is its data URI, Clear and Use default are null (the server keeps no per-client null).
+  // Only the changed keys; a new image is its data URI, Clear is "none" and Use default is null (the key is dropped from the record).
   const changed = Object.entries(assetChanges || {});
-  if (changed.length > 0) config.assets = Object.fromEntries(changed.map(([k, c]) => [k, c.dataUri ? c.dataUri : null]));
+  if (changed.length > 0) config.assets = Object.fromEntries(changed.map(([k, c]) => [k, c.dataUri ? c.dataUri : c.clear ? 'none' : null]));
   return { method: 'PUT', path: `/api/clients/${encodeURIComponent(key)}/config`, body: config };
 }
 
@@ -401,7 +403,8 @@ export function renderClientCard(client) {
     (client.online ? `<button class="btn btn-sm" data-action="refresh-client" data-key="${escapeHtml(key)}">Refresh</button>` : '') + '</div></div>';
 }
 
-// ---- default assets (R-30: GET/PUT /api/config/assets, DELETE /api/config/assets/{key}) ---------------------------------
+// ---- default assets (R-30, R-40: GET/PUT /api/config/assets, DELETE /api/config/assets/{key}) -----------------------------
+// A key is not set (null: the boards show their default graphic), "none" (nothing is shown there) or an image.
 // The image functions are pure and exported: the per-client overrides use the same steps.
 
 export const ASSET_KEYS = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
@@ -411,6 +414,20 @@ export const ASSET_LIMITS = {
   footerImageUrl: { maxWidth: 1920, maxHeight: 200 },
 };
 const ASSET_LABELS = { logoUrl: 'Logo', partnerLogoUrl: 'Partner logo', footerImageUrl: 'Footer banner' };
+
+/** The default graphics shipped beside the page, the preview of a key that is not set. */
+const DEFAULT_GRAPHICS = {
+  logoUrl: '/admin-ui/default-logo.svg',
+  partnerLogoUrl: '/admin-ui/default-partner.svg',
+  footerImageUrl: '/admin-ui/default-footer.svg',
+};
+
+/** What the zone of a default asset shows for the value the server holds. */
+export function assetView(key, value) {
+  if (value === 'none') return { kind: 'none', src: null, text: 'Nothing shown' };
+  if (!value) return { kind: 'default', src: DEFAULT_GRAPHICS[key], text: 'Default graphic' };
+  return { kind: 'image', src: value, text: null };
+}
 
 export function assetLabel(key) {
   return ASSET_LABELS[key] || key;
@@ -455,17 +472,23 @@ export function assetSaveRequest(key, dataUri) {
   return { method: 'PUT', path: '/api/config/assets', body: { [key]: dataUri } };
 }
 
-/** A key is cleared by the DELETE route; the server refuses an empty value. */
+/** Clear: the place stays empty on every board, which is the value "none"; the server refuses an empty value. */
 export function assetClearRequest(key) {
+  return { method: 'PUT', path: '/api/config/assets', body: { [key]: 'none' } };
+}
+
+/** Use default: the key is not set again and the boards show their default graphic. */
+export function assetDefaultRequest(key) {
   return { method: 'DELETE', path: `/api/config/assets/${key}` };
 }
 
-/** What the operator is told: "Logo saved (200×50)" (SVG: "(SVG)"), "Logo cleared", or the error. */
+/** What the operator is told: "Logo saved (200×50)" (SVG: "(SVG)"), "Logo cleared", "Logo set to the default graphic", or the error. */
 export function assetResult(action, key, status, body, size) {
   if (status !== 200 || (body && body.error)) {
     return { ok: false, message: messageOf(body) ?? `Unexpected response ${status}` };
   }
   if (action === 'clear') return { ok: true, message: `${assetLabel(key)} cleared` };
+  if (action === 'default') return { ok: true, message: `${assetLabel(key)} set to the default graphic` };
   const dims = size && size.width !== null && size.width !== undefined ? `${size.width}×${size.height}` : 'SVG';
   return { ok: true, message: `${assetLabel(key)} saved (${dims})` };
 }
@@ -740,8 +763,10 @@ function startPage() {
   // clients
   const dialog = $('clientModal');
   let assetChanges = {};
-  // The zones of the dialog: an existing override shows its preview; Clear and Use default both end in the default (no preview).
-  const showClientAsset = (key, dataUri, change) => {
+  // The zones of the dialog: an existing override shows its preview; Clear (nothing on this board) and Use default (the server-wide setting) show none.
+  const showClientAsset = (key, value, change) => {
+    const dataUri = value === 'none' ? null : value;
+    if (value === 'none' && !change) change = { stored: 'none' };
     const img = $(`modal-${key}-preview`);
     if (dataUri) { img.src = dataUri; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.removeAttribute('src'); }
     $(`modal-${key}-placeholder`).classList.toggle('hidden', Boolean(dataUri));
@@ -869,19 +894,22 @@ function startPage() {
     $(`${key}Info`).textContent = size.text;
     $(`${key}Info`).classList.toggle('text-warning', size.warning);
   };
-  const hideAsset = (key) => {
-    $(`${key}Preview`).classList.add('hidden');
-    $(`${key}Preview`).removeAttribute('src');
-    $(`${key}Placeholder`).classList.remove('hidden');
+  /** A key that is not set shows the default graphic as it appears on the boards; "none" shows an empty zone. */
+  const showDefaultOrNone = (key, value) => {
+    const view = assetView(key, value);
+    const img = $(`${key}Preview`);
+    if (view.src) { img.src = view.src; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.removeAttribute('src'); }
+    $(`${key}Placeholder`).classList.toggle('hidden', Boolean(view.src));
     $(`${key}Zone`).classList.remove('has-file');
-    $(`${key}Info`).textContent = '';
+    $(`${key}Info`).textContent = view.text;
+    $(`${key}Info`).classList.remove('text-warning');
   };
   async function loadAssets() {
     try {
       const { body } = await call(assetsLoadRequest());
       const assets = (body && body.assets) || {};
       for (const key of ASSET_KEYS) {
-        if (!assets[key]) { hideAsset(key); continue; }
+        if (!assets[key] || assets[key] === 'none') { showDefaultOrNone(key, assets[key]); continue; }
         const img = await loadImage(assets[key]).catch(() => null);
         showAsset(key, assets[key], img && !assets[key].startsWith('data:image/svg') ? img.naturalWidth : null, img ? img.naturalHeight : null);
       }
@@ -936,9 +964,19 @@ function startPage() {
       const { status, body } = await call(assetClearRequest(key));
       const res = assetResult('clear', key, status, body);
       assetResultBox(res);
-      if (res.ok) hideAsset(key);
+      if (res.ok) showDefaultOrNone(key, 'none');
     } catch (e) {
       assetResultBox({ ok: false, message: `Failed to clear: ${e.message}` });
+    }
+  }
+  async function useDefaultAsset(key) {
+    try {
+      const { status, body } = await call(assetDefaultRequest(key));
+      const res = assetResult('default', key, status, body);
+      assetResultBox(res);
+      if (res.ok) showDefaultOrNone(key, null);
+    } catch (e) {
+      assetResultBox({ ok: false, message: `Failed to restore the default: ${e.message}` });
     }
   }
   for (const key of ASSET_KEYS) {
@@ -975,6 +1013,7 @@ function startPage() {
     if (!button) return;
     if (button.dataset.action === 'asset-load') loadAssetFromUrl(button.dataset.key);
     else if (button.dataset.action === 'asset-clear') clearAsset(button.dataset.key);
+    else if (button.dataset.action === 'asset-default') useDefaultAsset(button.dataset.key);
   });
   $('assetLightboxClose').addEventListener('click', () => $('assetLightbox').close());
   $('assetLightbox').addEventListener('click', (e) => { if (e.target === $('assetLightbox')) $('assetLightbox').close(); });

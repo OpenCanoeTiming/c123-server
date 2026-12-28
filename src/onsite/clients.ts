@@ -9,6 +9,8 @@
  *
  * R-30: default assets (logo, partner logo, footer banner) live in the same file, under `defaultAssets` (a file without it has none), and are
  * served by `/api/config/assets*` in the legacy shapes. They reach a client only inside ConfigPush: the client's own value wins, else the default.
+ * R-40: each image, server-wide and per client, is not set (the board's default graphic, or the server-wide setting), `none` (the board shows
+ * nothing in that place) or an image. ConfigPush always carries all three keys, a key that is not set as `null`.
  */
 import { Router, type Request, type Response } from 'express';
 import type { IncomingMessage } from 'node:http';
@@ -20,8 +22,11 @@ import type { J } from '../utils/json.js';
 
 type AssetKey = 'logoUrl' | 'partnerLogoUrl' | 'footerImageUrl';
 const ASSET_KEYS: readonly AssetKey[] = ['logoUrl', 'partnerLogoUrl', 'footerImageUrl'];
+/** The literal that means "show nothing in this place"; stored and pushed as it is. */
+const NONE = 'none';
 const isAssetValue = (v: unknown): v is string =>
-  typeof v === 'string' && (v.startsWith('http://') || v.startsWith('https://') || v.startsWith('data:image/'));
+  typeof v === 'string' &&
+  (v === NONE || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('data:image/'));
 /** The record: every field the scoreboard knows, plus the server-managed `label`, `lastSeen` and the `clientId` it adopts. */
 interface Record_ extends J {
   type?: 'vertical' | 'ledwall';
@@ -133,25 +138,20 @@ export async function openClients(opts: {
   const online = (key: string): Session[] =>
     [...sessions].filter((s) => s.key === key && s.ws.readyState === s.ws.OPEN);
 
-  const configOf = (rec: Record_ | undefined, clearedAssets?: readonly AssetKey[]): J => {
+  const configOf = (rec: Record_ | undefined): J => {
     const out: J = {};
     if (rec !== undefined)
       for (const k of PUSHED)
         if (rec[k] != null) out[k] = k === 'raceFilter' ? [...(rec.raceFilter as string[])] : rec[k];
-    // the client's own value wins, else the default
+    // the client's own value (`none` included) wins, else the server-wide one; a key that is not set is null, the board's default graphic
     const assets: Record<string, string | null> = {};
-    for (const k of ASSET_KEYS) {
-      const v = rec?.assets?.[k] || defaults[k];
-      if (v) assets[k] = v;
-    }
-    for (const k of clearedAssets ?? []) if (!assets[k]) assets[k] = null;
-    if (Object.keys(assets).length > 0) out['assets'] = assets;
+    for (const k of ASSET_KEYS) assets[k] = rec?.assets?.[k] || defaults[k] || null;
+    out['assets'] = assets;
     return out;
   };
-  const push = (s: Session, clearedAssets?: readonly AssetKey[]): void => {
-    const data = configOf(records.get(s.key), clearedAssets);
-    if (Object.keys(data).length > 0)
-      s.ws.send(JSON.stringify({ type: 'ConfigPush', timestamp: new Date(now()).toISOString(), data }));
+  const push = (s: Session): void => {
+    const data = configOf(records.get(s.key));
+    s.ws.send(JSON.stringify({ type: 'ConfigPush', timestamp: new Date(now()).toISOString(), data }));
   };
   const refresh = (list: Session[], reason?: string): void => {
     const json = JSON.stringify({
@@ -270,12 +270,8 @@ export async function openClients(opts: {
     partnerLogoUrl: defaults.partnerLogoUrl ?? null,
     footerImageUrl: defaults.footerImageUrl ?? null,
   });
-  /** Stores the new defaults; on success pushes every connected client its effective configuration, a cleared key as null. */
-  const setDefaults = async (
-    res: Response,
-    next: Partial<Record<AssetKey, string>>,
-    cleared: readonly AssetKey[],
-  ): Promise<void> => {
+  /** Stores the new defaults; on success pushes every connected client its effective configuration. */
+  const setDefaults = async (res: Response, next: Partial<Record<AssetKey, string>>): Promise<void> => {
     const previous = defaults;
     defaults = next;
     try {
@@ -286,7 +282,7 @@ export async function openClients(opts: {
       res.status(500).json({ error: 'could not store the default assets' });
       return;
     }
-    for (const s of sessions) if (s.ws.readyState === s.ws.OPEN) push(s, cleared.length > 0 ? cleared : undefined);
+    for (const s of sessions) if (s.ws.readyState === s.ws.OPEN) push(s);
     res.json({ success: true, assets: assetsBody() });
   };
 
@@ -299,20 +295,17 @@ export async function openClients(opts: {
     for (const k of ASSET_KEYS) {
       const v = body[k];
       if (v !== undefined && v !== null && !isAssetValue(v)) {
-        res.status(400).json({ error: `${k} must be a URL (http/https), a data URI (data:image/...) or null` });
+        res.status(400).json({ error: `${k} must be "none", a URL (http/https), a data URI (data:image/...) or null` });
         return;
       }
     }
     const next = { ...defaults };
-    const cleared: AssetKey[] = [];
     for (const k of ASSET_KEYS) {
       const v = body[k];
-      if (v === null) {
-        delete next[k];
-        cleared.push(k);
-      } else if (typeof v === 'string') next[k] = v;
+      if (v === null) delete next[k];
+      else if (typeof v === 'string') next[k] = v;
     }
-    await setDefaults(res, next, cleared);
+    await setDefaults(res, next);
   });
 
   router.delete('/config/assets/:key', async (req, res) => {
@@ -323,7 +316,7 @@ export async function openClients(opts: {
     }
     const next = { ...defaults };
     delete next[key];
-    await setDefaults(res, next, [key]);
+    await setDefaults(res, next);
   });
 
   router.get('/clients', (_req, res) => {
@@ -351,6 +344,13 @@ export async function openClients(opts: {
       body.displayRows = rows;
     }
     if (body.raceFilter !== undefined && !Array.isArray(body.raceFilter)) return bad('raceFilter must be an array');
+    if (body.assets !== undefined) {
+      const a = body.assets as Record<string, unknown> | null;
+      if (typeof a !== 'object' || a === null || Array.isArray(a)) return bad('assets must be an object');
+      for (const k of ASSET_KEYS)
+        if (a[k] !== undefined && a[k] !== null && !isAssetValue(a[k]))
+          return bad(`${k} must be "none", a URL (http/https), a data URI (data:image/...) or null`);
+    }
     for (const f of [
       'showOnCourse',
       'showResults',
@@ -370,7 +370,6 @@ export async function openClients(opts: {
     const patch: Record_ = { ...body };
     delete patch.label;
     delete patch.lastSeen;
-    const cleared = ASSET_KEYS.filter((k) => (patch.assets as Record<string, unknown> | undefined)?.[k] === null);
     const saved = merge(records.get(key), patch);
     // a new clientId moves the record, and the sessions that were on the old key, to the new one
     const newKey = patch.clientId !== undefined && patch.clientId !== key ? patch.clientId : key;
@@ -394,7 +393,7 @@ export async function openClients(opts: {
       failed(res, e);
       return;
     }
-    for (const s of targets) push(s, cleared.length > 0 ? cleared : undefined);
+    for (const s of targets) push(s);
     res.json({ success: true, ip: newKey, config: records.get(newKey), pushedToSessions: targets.length });
   });
 
