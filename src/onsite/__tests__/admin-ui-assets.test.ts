@@ -91,6 +91,14 @@ describe('requests and results (R-30)', () => {
     expect(ui.assetView('logoUrl', 'https://x/y.png')).toEqual({ kind: 'image', src: 'https://x/y.png', text: null });
   });
 
+  it('a click on an unset zone reaches the zone (the file chooser); only a real image is enlarged', () => {
+    expect(ui.previewEnlarges('logoUrl', '/admin-ui/default-logo.svg')).toBe(false);
+    expect(ui.previewEnlarges('partnerLogoUrl', '/admin-ui/default-partner.svg')).toBe(false);
+    expect(ui.previewEnlarges('footerImageUrl', '/admin-ui/default-footer.svg')).toBe(false);
+    expect(ui.previewEnlarges('logoUrl', 'https://x/y.png')).toBe(true);
+    expect(ui.previewEnlarges('logoUrl', 'data:image/png;base64,AAAA')).toBe(true);
+  });
+
   it('the result is shown: "Logo saved (WxH)", "Logo cleared", or the error', () => {
     expect(ui.assetResult('save', 'logoUrl', 200, { success: true, assets: {} }, { width: 200, height: 50 })).toEqual({ ok: true, message: 'Logo saved (200×50)' });
     expect(ui.assetResult('save', 'footerImageUrl', 200, { success: true }, { width: null, height: null }).message).toBe('Footer banner saved (SVG)');
