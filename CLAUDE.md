@@ -4,14 +4,14 @@
 
 C123 Server — smart middleware layer between Canoe123 and web clients for canoe slalom races. Provides WebSocket bridge, REST API, and Admin UI on a single port.
 
-**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** 2.x on `main`; the legacy line (0.12.x) is the tag `legacy-2026`
+**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** 2.x on `main`; the legacy line (0.12.x) is the tag `v0.12.2`
 
 ---
 
 ## Read first
 
 - **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
-- **Legacy line:** tag `legacy-2026`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
+- **Legacy line:** tag `v0.12.2`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
 - **Compatible versions:** server 2.x works with scoreboard 4.x, penalty-check 2.x and live-mini 1.x. The legacy line is server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to 0.13.0.
 - **Releases:** Release Please owns versions (see Versioning & Releases). The one version in `package.json` is carried by the installer and by `/api/discover`.
 - **Scope:** slalom only; Kayak Cross is a later goal.
@@ -39,7 +39,7 @@ src/
 └── __tests__/   # Conformance suite
 ```
 
-The legacy server (`src/server.ts`, `unified/`, `ws/`, `live/` and the rest) was deleted by #466; it lives on tag `legacy-2026`.
+The legacy server (`src/server.ts`, `unified/`, `ws/`, `live/` and the rest) was deleted by #466; it lives on tag `v0.12.2`.
 
 The target structure is `docs/arch/ARCHITECTURE.md` §3; the contract package `@opencanoetiming/c123-contract` lives in `packages/c123-contract/` (npm workspace; hand-written `index.d.ts`, schemas copied from `docs/arch/schemas/` on `prepack`; types only, devDependency of the server).
 

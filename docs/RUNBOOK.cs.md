@@ -264,7 +264,7 @@ Kontrolní listina pro případ, že nová řada při závodě selže a správce
 6. **Jak poznáte, že to zabralo:** tabule ukazují aktuální závod a výsledky ze stejného Canoe123.
 7. V Canoe123 zkontrolujte penalizace zapsané v posledních minutách před přepnutím.
 
-**Co se přepnutím ztratí.** Kontroly a příznaky nové řady zůstanou v `%APPDATA%\c123-server\onsite` a stará řada je nečte; čekající zápisy penalizací tam zůstanou také. Živý event nové řady už nedostává data. Kde živý web staré řady v den závodu běží a že data dostává, zapíše správce (#401); do té doby to tu není uvedeno.
+**Co se přepnutím ztratí.** Kontroly a příznaky nové řady zůstanou v `%APPDATA%\c123-server\onsite` a stará řada je nečte; čekající zápisy penalizací tam zůstanou také. Živý event nové řady už nedostává data a stará řada 0.12.x neumí posílat do live-mini 1.x: živé výsledky se vrátí jen se živým webem staré řady (v0.13.0). Kde živý web staré řady v den závodu běží a že data dostává, zapíše správce (#401); do té doby to tu není uvedeno.
 
 Nový datový adresář zůstane; stará řada ho nečte a nic v něm nemění.
 

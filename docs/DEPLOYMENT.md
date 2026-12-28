@@ -112,7 +112,7 @@ To install a newer version over an existing installation:
 2. Run the new installer. It will overwrite the old files.
 3. Your data directory is untouched.
 
-No need to uninstall first. There is no update check; look at the [Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest) page.
+No need to uninstall first. There is no update check or notice; look at the [Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest) page.
 
 > **Upgrading from the service-based version (pre-v0.2):** The installer automatically detects and removes the old Windows service. No manual steps needed.
 
@@ -121,7 +121,7 @@ No need to uninstall first. There is no update check; look at the [Releases](htt
 This is not an ordinary upgrade. Version 2.x is a rebuilt server and is installed over the legacy one, which it replaces: the installer stops the old server and takes its place.
 
 - **Not taken over:** the legacy settings, the board configurations and images, the XML source, the live settings, the penalty checks and flags and the custom parameters. The new line reads only `%APPDATA%\c123-server\onsite`; the legacy `settings.json` and `server.log` in `%APPDATA%\c123-server` stay untouched and unread. Enter the XML source, the board configurations and images, and the live address and key (per event) again on the admin page.
-- **Clients:** the legacy scoreboards and penalty tablets stop working with the new server. It needs scoreboard 4.x and penalty-check 2.x (see above), and the live service needs c123-live-mini 1.x. The new line gives no update notice.
+- **Clients:** the legacy scoreboards and penalty tablets stop working with the new server. It needs scoreboard 4.x and penalty-check 2.x (see above), and the live service needs c123-live-mini 1.x.
 - **The way back:** the new installer leaves no legacy server on the laptop. Before the race day keep the legacy installer (`c123-server-setup-0.12.2.exe` of release `v0.12.2`) and the legacy clients (scoreboard up to 3.5.x, penalty-check up to 1.6.0) on the laptop as files. Server 0.12.x cannot send to c123-live-mini 1.x, so once the live service runs 1.x the way back does not bring live results back: they return only with a live service of the previous line (live-mini v0.13.0); until then the boards on site work without live. The steps are in [RUNBOOK.md](RUNBOOK.md) section 8; the legacy installer is built from the tag `v0.12.2` (the tag `legacy-2026` holds 0.12.1).
 
 ## Uninstalling

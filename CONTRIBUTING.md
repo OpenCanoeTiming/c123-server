@@ -1,6 +1,6 @@
 # Contributing
 
-c123-server 2.x is the current line on `main`; the legacy line (0.12.x) is the tag `legacy-2026` and the branch `legacy/2026`. The design is in [`docs/arch`](docs/arch/README.md); it is normative.
+c123-server 2.x is the current line on `main`; the legacy line (0.12.x) is the tag `v0.12.2` and the branch `legacy/2026`. The design is in [`docs/arch`](docs/arch/README.md); it is normative.
 
 ## How a change is made
 
