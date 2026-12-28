@@ -11,15 +11,14 @@ belongs to these versions, which work together:
 | `c123-live-mini` | 1.x |
 
 The earlier line (server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to
-0.13.0) is not described here. It stays readable under the tag `legacy-2026` and on the branch
-`legacy/2026`, which takes `fix:` commits only.
+0.13.0) is not described here. Its releases are the tags of each repository; the branch `legacy/2026`
+is where its fixes go.
 
 ## What is normative
 
 | Document | Role |
 |---|---|
 | `CONTRACTS.md` | The contract: domain entities, the observation envelope, merge invariants, ranking, the derivability ledger, the on-site contract (§7) and the live-ingest contract (§8) |
-| `CLIENT-OBLIGATIONS.md` | What the design requires of each part other than the server, each line citing the section it comes from; the definition of done for a client |
 | `schemas/` | JSON Schema of the observation envelope, the error response and a fixture's admission block. The `@opencanoetiming/c123-contract` package is built from it |
 | `RULINGS.md` | The maintainer's rulings on the contract, one row each, with the sections that apply them |
 | `DERIVATIONS.md` | For every value `CONTRACTS.md` asserts: the upstream source field, the transformation, the conditions and the resulting envelope. §9 lists every upstream field deliberately not modelled; §10 lists the cases left to a default and the questions answered or still open |
@@ -28,6 +27,7 @@ The earlier line (server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6
 
 | Document | Role |
 |---|---|
+| `CLIENT-OBLIGATIONS.md` | A checklist derived from the contract: what each part other than the server must do, each line citing the section it comes from. Where it differs from `CONTRACTS.md`, the contract holds |
 | `ARCHITECTURE.md` | The domain model, the deployable boundaries, the data flow, the principles, and nine scenario walkthroughs (A–I) |
 | `DECISIONS/` | Seventeen ADRs, `ADR-001` to `ADR-017`, each with the alternatives considered and what the choice costs. `ADR-004` and `ADR-008` are superseded by `ADR-011` and `ADR-012`; their original text is kept |
 | `TEST-ARCHITECTURE.md` | The four test tiers, the fixture format and the clock-control requirement |
@@ -35,15 +35,14 @@ The earlier line (server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6
 
 ## Historical inputs
 
-The files in `inputs/` are the working material the design started from, written in 2026-09. They
-describe the legacy line, not the 2.x code, and each says so in its first line. They are kept as the
-reasons behind the design.
+The files in `inputs/` are the working material the design started from, written in 2026-09. Each says in its first line that it is
+historical. They are kept as the reasons behind the design.
 
 | File | Content |
 |---|---|
 | `inputs/BRIEF.md` | The assignment: mission, method, the questions the design had to answer, the scenarios it had to survive |
-| `inputs/EVIDENCE.md` | Eleven documented symptoms in the legacy code, with file and line references |
-| `inputs/DOMAIN-FACTS.md` | What Canoe123 is as a data source: unequal interfaces, cadences, known data loss |
+| `inputs/EVIDENCE.md` | Fourteen documented symptoms in the legacy code, with file and line references |
+| `inputs/DOMAIN-FACTS.md` | What Canoe123 is as a data source, as known in 2026-09: unequal interfaces, cadences, known data loss |
 | `inputs/CURRENT-STATE.md` | Map of what the four components did in the legacy line |
 | `inputs/CONSTRAINTS.md` | What was fixed, what was open, operating reality |
 
