@@ -238,7 +238,8 @@ Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nov
 - **Osiřelý proces drží port** po tvrdém ukončení: viz 6, Restart.
 - **Zápis penalizace, který na tabletu při založení nového eventu ještě čeká,** se bez hlášení zahodí. Nový event zakládejte před závodem, ne za jízdy; stalo-li se to, tablet **přenačtěte** (reload) a penalizaci zkontrolujte v Canoe123.
 - **Živá aktualizace odmítnutá s 400** (nahrazení poslané po re-baseline) už nenese změny Attempt, které pohltila; na živém webu mohou chybět. Udělejte **Re-baseline** téhož rozsahu.
-- **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace klientovi se záznamem. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
+- **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace, která nese i jiná nastavení (klient se záznamem, nebo **Save** v dialogu klienta). Poslání jen se třemi obrázky, které dostane každá tabule při připojení, ji nechá být. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
+- **Ztracený nebo nečitelný `clients.json`, nebo nový datový adresář** vrátí obrázky uložené v tabulích při připojení na výchozí grafiku. Výchozí obrázky i vlastní obrázky klientů zadejte znovu (5).
 - **Dlouhý výpadek Canoe123 zaplní log.** Zapisuje tři řádky na pokus o spojení a soubor 512 KB se přetočí zhruba za den; `onsite.log.1` drží jen předchozí část. Po dlouhém výpadku logy zkopírujte dřív, než se přetočí (2).
 
 Ostatní poznámky z milníku `Hardening (after Jarní slalom)` se operátora netýkají.
