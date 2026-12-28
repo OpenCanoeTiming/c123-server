@@ -5,7 +5,12 @@ on:
     paths:
       - 'docs/arch/**'
       - 'scripts/check-obligations.js'
+      - '.github/workflows/docs-arch.yml'
     types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   obligations:
@@ -22,7 +27,14 @@ jobs:
         with:
           node-version: '20'
 
+      # The label is read when the job runs, not from the event: a label given
+      # with `gh pr create --label` arrives just after the "opened" event.
       - name: CLIENT-OBLIGATIONS.md is in step with its sources
-        run: node scripts/check-obligations.js "origin/${{ github.base_ref }}"
+        run: |
+          OBLIGATIONS_ACK=$(gh pr view "$PR" --json labels --jq 'if any(.labels[]; .name == "obligations-unchanged") then 1 else 0 end')
+          export OBLIGATIONS_ACK
+          node scripts/check-obligations.js "origin/$BASE"
         env:
-          OBLIGATIONS_ACK: ${{ contains(github.event.pull_request.labels.*.name, 'obligations-unchanged') && '1' || '0' }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
