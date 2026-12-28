@@ -164,7 +164,7 @@ Známý limit: po přepnutí na nečitelný soubor zůstane banner, dokud se nen
 
 ## 5. Tabule a tablety
 
-**Jak se klienti dostanou do areálu.** Instalátor je neinstaluje. Každé vydání klienta nese hotový zip statických souborů: `c123-scoreboard-vX.Y.Z.zip` na [vydáních tabule](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` na [vydáních penalty-check](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). Tento server (2.x) potřebuje tabuli 4.x a penalty-check 2.x. Před dnem závodu, na počítači s internetem: stáhněte zip, rozbalte ho, složku zpřístupněte libovolným statickým webovým serverem v síti areálu a jeho adresu otevřete na tabuli nebo tabletu s přidaným `?server=<notebook>:27123` (notebook je ten, na kterém běží C123 Server). Síť v areálu internet nemá, v areálu to udělat nejde.
+**Jak se klienti dostanou do areálu.** Instalátor je neinstaluje. Každé vydání klienta nese hotový zip statických souborů: `c123-scoreboard-vX.Y.Z.zip` na [vydáních tabule](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` na [vydáních penalty-check](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). Tento server (2.x) potřebuje tabuli 4.x a penalty-check 2.x. Před dnem závodu, na počítači s internetem: stáhněte zip, rozbalte ho, složku zpřístupněte libovolným statickým webovým serverem v síti areálu a jeho adresu otevřete na tabuli nebo tabletu s přidaným `?server=<notebook>:27123` (notebook je ten, na kterém běží C123 Server). Bez `?server=` klient hledá jen v podsíti adresy, ze které byla stránka otevřena, takže stránka otevřená jménem počítače nebo server v jiné podsíti `?server=` potřebuje. Síť v areálu internet nemá, v areálu to udělat nejde.
 
 Při **prvním** spuštění nové řady jsou konfigurace tabulí a obrázky prázdné: starý `settings.json` se nepřebírá. Zadají se jednou a uloží do `clients.json`.
 
@@ -180,7 +180,7 @@ Na **LED Wall** je **Rows** (3 až 20) počet řádků výsledků, na který se 
 
 **Refresh.** Na dlaždici (jen online klient) **Refresh** přenačte jednu tabuli; **Refresh all** (hlavička karty) všechny. **Jak poznáte:** tabule se na okamžik přenačte a vrátí se (tabule zůstane `Online`).
 
-Tabule bez `?server=` v adrese, která server nenajde, hledá znovu sama, s pauzami rostoucími z 5 s nejvýše na minutu; nikdo ji nemusí přenačítat. Přenačtení (F5 na zařízení) nebo `?server=` to jen urychlí.
+Tabule bez `?server=` v adrese hledá jen v podsíti adresy, ze které byla stránka otevřena; stránka otevřená jménem počítače nehledá nic (`localhost` hledá jen na samotném počítači). Je-li server v té podsíti, ale ještě neběží, tabule hledá znovu sama, s pauzami rostoucími z 5 s nejvýše na minutu; nikdo ji nemusí přenačítat a přenačtení (F5 na zařízení) nebo `?server=` to jen urychlí. Byla-li stránka otevřena jménem počítače, nebo je server v jiné podsíti, hledáním ho tabule nikdy nenajde: přidejte do její adresy `?server=`.
 
 Tablet s penalizacemi: pokud se točí `connecting`, ověřte adresu serveru a že notebook běží (zelená ikona), potom stránku přenačtěte. Odeslání „send again", které nic neudělá, nebo příznak, který se po neúspěšném odeslání vrací jako dřívější: přenačtěte tablet.
 

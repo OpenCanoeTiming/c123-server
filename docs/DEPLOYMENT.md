@@ -24,7 +24,7 @@ Each client release carries a ready zip of static files: `c123-scoreboard-vX.Y.Z
 
 1. Download the zip, on a computer with internet, **before** the race day: the venue network has none.
 2. Unpack it and serve the folder with any static web server on the venue network.
-3. Open the address of that web server on the board or the tablet, adding `?server=<laptop>:27123` (the laptop is the one that runs C123 Server), for example `http://<web server>/?server=192.168.1.5:27123`. A board without `?server=` looks for the server by itself.
+3. Open the address of that web server on the board or the tablet, adding `?server=<laptop>:27123` (the laptop is the one that runs C123 Server), for example `http://<web server>/?server=192.168.1.5:27123`. A board without `?server=` looks for the server by itself, but only in the subnet (the /24, for example `192.168.1.x`) of the address its page was opened from. A page opened by a host name, or a server in another subnet than the web server, needs `?server=`.
 
 The clients do not need the server's installer, and the server does not serve them.
 
