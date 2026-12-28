@@ -1,6 +1,6 @@
 # Contributing
 
-c123-server is being rebuilt in place on `main`. Venues run the legacy line (tag `legacy-2026`) until release 1.0. The design is in [`docs/arch`](docs/arch/README.md); it is normative.
+c123-server 2.x is the current line on `main`; the legacy line (0.12.x) is the tag `legacy-2026` and the branch `legacy/2026`. The design is in [`docs/arch`](docs/arch/README.md); it is normative.
 
 ## How a change is made
 
@@ -17,7 +17,7 @@ There is no rule, test or special case for a situation nobody recorded. An unkno
 
 | Check | Where | What |
 |---|---|---|
-| CI | every pull request | lint, typecheck, build, tests, the Windows installer build |
+| CI | every pull request | lint, format check (`npm run format:check`; `npm run format` fixes it), typecheck, build, tests, the Windows installer build |
 | Obligations | pull requests touching `docs/arch` | `node scripts/check-obligations.js` |
 | Gates on real recordings | `main`, by the maintainers' gate runner | `npm run gates`: data tests, a replay of seven recordings through an independent checker, and the final state against Canoe123's last XML. The result is the commit status `gates/recordings`. |
 
@@ -28,8 +28,8 @@ A red `main` is reverted first and diagnosed second.
 ## Where things are
 
 - **Contract and design:** `docs/arch`, starting at its `README.md`. Maintainer rulings: `docs/arch/RULINGS.md`.
-- **Work:** the project board [Rebuild 2026/27](https://github.com/orgs/OpenCanoeTiming/projects/3), milestones M2 Server shell to M6 Release 1.0.
-- **Parked hardening:** milestone `Hardening (after Jarní slalom)`. Nobody works on it before the first race.
+- **Work:** the [issues](https://github.com/OpenCanoeTiming/c123-server/issues) and [milestones](https://github.com/OpenCanoeTiming/c123-server/milestones).
+- **Parked hardening:** milestone `Hardening (after Jarní slalom)`; it is not planned work.
 
 ## Rules
 

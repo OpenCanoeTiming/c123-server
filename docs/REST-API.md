@@ -4,7 +4,7 @@
 
 This page covers what is **outside the contract**: routes for the operator and the admin page. Each is **operator-only, outside the contract (R-26, R-29)**; no client may depend on one, and the contract never changes because of them. Rulings: [`docs/arch/RULINGS.md`](arch/RULINGS.md) R-26 (client configuration), R-30 (the admin page).
 
-All routes are on port 27123, carry no authentication (the venue LAN is trusted), answer JSON, and send `Access-Control-Allow-Origin: *`. These routes report errors as `{ "error": "<text>" }` (not the contract's envelope), except the admin routes (Event, XML mismatch), which use the contract's envelope.
+All routes are on port 27123, carry no authentication (the venue LAN is trusted) and answer JSON. Only `GET /api/discover` and `GET /health` on this page answer a page from another origin; every other HTTP route answers the server's own origin only and refuses another with `403 forbidden` (CONTRACTS section 7). The routes of the Event, XML mismatch and Live sections report errors in the contract's error envelope; the other routes on this page report `{ "error": "<text>" }`, except that `403`, `413` and an invalid JSON body (`400`) use the envelope on every route.
 
 | Route | What | Section |
 |-------|------|---------|
@@ -16,6 +16,7 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
 | `GET /api/config/xml`, `POST /api/config/xml` | The XML source | [XML source](#xml-source) |
 | `GET /api/admin/events/current`, `PATCH /api/admin/events/current`, `POST /api/admin/events` | Name, rename, start an event | [Event](#event) |
 | `GET /api/admin/xml-mismatch` | XML file of another event than Canoe123 runs | [XML mismatch](#xml-mismatch) |
+| `GET /api/admin/live`, `PUT /api/admin/live` | Live address, key and switch of the current event | [Live](#live) |
 | `/ws/client` | ConfigPush, ClientState, ForceRefresh | [CLIENT-CONFIG.md](CLIENT-CONFIG.md#websocket-wsclient) |
 
 `GET /health` answers `{ "status": "ok" }`.
@@ -57,3 +58,9 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
 ## XML mismatch
 
 `GET /api/admin/xml-mismatch` returns `{ "detected": false }`, or `{ "detected": true, "detectedAt": "<ISO time>", "unmatchedRaceIds": [ ... ], "message": "<text>" }` while the races Canoe123 sends differ from those in the XML file for longer than 10 seconds. The server only reports it; nothing it serves to clients changes.
+
+## Live
+
+`GET /api/admin/live` returns the live entry of the current event: `{ "url": "<address>" | null, "enabled": <boolean>, "keySet": <boolean>, "state": { "state": "<state>", "pendingResources": <n>, "lastAcceptedAt": ..., "lastError": ... } }`. `state.state` is `not-configured`, `connected`, `retrying`, `unreachable` or `rejected`. The key is write-only: it is never returned, only `keySet` says whether one is stored. 404 `event-not-found` when no event is configured.
+
+`PUT /api/admin/live` with `{ "url": "<http or https address>", "apiKey"?: "<key>", "enabled": <boolean> }` saves the entry and applies it at once; it answers like the GET. An absent `apiKey` keeps the stored one; it is required while none is stored. A bad body is `400 validation-failed` with the refused fields in `details`. The entry belongs to the event: a new event starts without one, and going back to an earlier event brings its entry back. The entry, key included, is kept in `settings.json` of the data directory.

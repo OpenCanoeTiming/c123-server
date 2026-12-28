@@ -13,7 +13,7 @@ import { boot, disposeAll } from '../../src/onsite/__tests__/onsite-harness.js'
 afterEach(disposeAll)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const DOCS = ['README.md', 'docs/DEPLOYMENT.md', 'docs/REST-API.md', 'docs/CLIENT-CONFIG.md', 'docs/RUNBOOK.md', 'docs/RUNBOOK.cs.md']
+const DOCS = ['README.md', 'docs/DEPLOYMENT.md', 'docs/REST-API.md', 'docs/CLIENT-CONFIG.md', 'docs/XML-FORMAT.md', 'docs/RUNBOOK.md', 'docs/RUNBOOK.cs.md']
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 const LATER: string[] = []
 const DELETED = /\b(FileWatcher|XmlFileSource|ws-capture2?|UnifiedServer|AdminServer|LiveClient|ChecksStore|AppSettings)\b/
@@ -103,6 +103,15 @@ function markdownFiles(dir = ''): string[] {
 }
 
 describe('the retired client documents', () => {
+  it('the document of the legacy WebSocket message set is gone: it described messages the server no longer sends', () => {
+    expect(existsSync(path.join(ROOT, 'docs/C123-PROTOCOL.md'))).toBe(false)
+  })
+
+  it('no current document links it: a reader is sent to the contract instead', () => {
+    const linking = markdownFiles().filter((doc) => /C123-PROTOCOL\.md/.test(read(doc)))
+    expect(linking).toEqual([])
+  })
+
   it('the two documents that told clients how to interpret the data are gone', () => {
     expect(existsSync(path.join(ROOT, 'docs/INTEGRATION.md'))).toBe(false)
     expect(existsSync(path.join(ROOT, 'docs/SCOREBOARD-REQUIREMENTS.md'))).toBe(false)

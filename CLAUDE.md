@@ -4,17 +4,18 @@
 
 C123 Server — smart middleware layer between Canoe123 and web clients for canoe slalom races. Provides WebSocket bridge, REST API, and Admin UI on a single port.
 
-**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** Rebuild 2026/27 on `main` (0.x); venues run `legacy-2026`
+**GitHub:** OpenCanoeTiming/c123-server | **License:** MIT | **Status:** 2.x on `main`; the legacy line (0.12.x) is the tag `legacy-2026`
 
 ---
 
-## Rebuild 2026/27 — read first
+## Read first
 
 - **Design (normative):** c123-server `main`, `docs/arch/` — start at `README.md` (reading order, implementation sequence); then `CONTRACTS.md`, `DECISIONS/ADR-*`, `TEST-ARCHITECTURE.md`. Point to it, never restate it. A default for a case nobody recorded gets no rule; a maintainer ruling is one row in `docs/arch/RULINGS.md`.
-- **Legacy line:** venues run tag `legacy-2026`; branch `legacy/2026` takes `fix:` commits only. `main` is the rebuild, in place: replaced code is deleted, never kept beside the new.
-- **Releases:** the new line's version is 2.0.0 in `package.json` (#550: the installer and `/api/discover` carry it); the release PR (#223) stays unmerged until the maintainer decides (M6), and merging it mints `v2.0.0`. No venue installs the new line before that.
-- **Target:** the Jarní slalom, early April 2027, slalom only. Everything runs on the new line, the new live included: no shadow run, the legacy line is the fallback. Order of work: server shell → scoreboard → penalty-check → live-mini.
-- **Work items:** one issue each in project "Rebuild 2026/27" (https://github.com/orgs/OpenCanoeTiming/projects/3), milestones M2 Server shell · M3 Scoreboard · M4 Penalty-check · M5 Live · M6 Release 1.0 (Jarní slalom). The milestone `Hardening (after Jarní slalom)` is a parking place: nobody works on it before the race.
+- **Legacy line:** tag `legacy-2026`, server 0.12.x; the branch `legacy/2026` takes `fix:` commits only, from the maintainer. `main` is the current line: replaced code is deleted, never kept beside the new.
+- **Compatible versions:** server 2.x works with scoreboard 4.x, penalty-check 2.x and live-mini 1.x. The legacy line is server 0.12.x, scoreboard up to 3.5.x, penalty-check up to 1.6.0, live-mini up to 0.13.0.
+- **Releases:** Release Please owns versions (see Versioning & Releases). The one version in `package.json` is carried by the installer and by `/api/discover`.
+- **Scope:** slalom only; Kayak Cross is a later goal.
+- **Work items:** one issue each; milestones at https://github.com/OpenCanoeTiming/c123-server/milestones. The milestone `Hardening (after Jarní slalom)` is a parking place, not planned work.
 - **How a change is made:** `CONTRIBUTING.md`. The failing test is its own commit before the code that passes it; a review blocks only for a defect; no rule or test for a situation nobody recorded. Tiers and the `Clock` rule: `TEST-ARCHITECTURE.md` §3, §5.
 - **Upstream provenance** stays in the private c123-protocol-docs repo; public repos state behaviour only, never how it was established.
 - **Gates:** the maintainers' gate runner runs `npm run gates` on every new `main` commit and writes the commit status `gates/recordings`. A PR touching `src/core`, `src/ingest`, `scripts/replay-direct.ts` or the checker pin runs two recordings before it merges (`npm run gates -- --only cp3-cross,jarni-ne-odp`). The pin and how to bump it: `scripts/gates/README.md`.
@@ -67,10 +68,10 @@ Port 27123 is mnemonic (C-1-2-3) and IANA unassigned.
 | Purpose | Path |
 |---------|------|
 | **Architecture design (normative)** | `./docs/arch/README.md` → CONTRACTS, ADRs, TEST-ARCHITECTURE |
-| **Protocol documentation** | `../c123-protocol-docs/c123-protocol.md` |
-| **XML format reference** | `../c123-protocol-docs/c123-xml-format.md` |
-| **Recordings for testing** | `../c123-protocol-docs/recordings/` |
-| **Replay tools** | `../c123-protocol-docs/tools/` |
+| **Protocol documentation** (private repository) | `../c123-protocol-docs/c123-protocol.md` |
+| **XML format reference** (private) | `../c123-protocol-docs/c123-xml-format.md` |
+| **Recordings for testing** (private) | `../c123-protocol-docs/recordings/` |
+| **Replay tools** (private) | `../c123-protocol-docs/tools/` |
 | **Design system** | `../timing-design-system/` |
 
 ---
@@ -139,7 +140,7 @@ npm start -- --host 127.0.0.1 --xml /tmp/c123-replay.xml --no-discovery
 
 Player emulates TCP, UDP, CIS HTTP and writes the XML snapshot file. For
 Control API (programmatic seek/speed from tests) and other recipes see
-[`../c123-protocol-docs/recordings/README.md`](../c123-protocol-docs/recordings/README.md#quick-start).
+`../c123-protocol-docs/recordings/README.md` (private repository, section Quick start).
 
 ---
 
@@ -172,7 +173,7 @@ The on-site process keeps its settings and durable state in its data dir (`src/o
 4. Consider contributing missing components back to design system
 
 ```
-node_modules/@opencanoetiming/timing-design-system/dist/  # Source (devDependency, ^1.1)
+node_modules/@opencanoetiming/timing-design-system/dist/  # Source (devDependency, ^1.2)
 src/admin-ui/vendor/                                      # timing.css + fonts, copied by scripts/sync-design-system.js on postinstall, prebuild and dev start (predev, preonsite, dev:env); gitignored
 ```
 
@@ -180,7 +181,7 @@ src/admin-ui/vendor/                                      # timing.css + fonts, 
 
 ## Workflow
 
-Rebuild rules: see "Rebuild 2026/27 — read first" above. Every change starts with a GitHub issue.
+Rebuild rules: see "Read first" above. Every change starts with a GitHub issue.
 
 ### 1. Rozbor (Analysis)
 - Comment on issue: restate problem, challenge the idea, define scope, identify risks
@@ -249,7 +250,7 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
    - A git tag `vX.Y.Z`
    - A GitHub Release with generated CHANGELOG
    - Builds the Windows installer (`build-stable-installer` in `release-please.yml`) → attaches `c123-server-setup-X.Y.Z.exe` ("C123 Server X.Y.Z") to the stable release
-4. `release.yml` produces a rolling `preview` pre-release on every push to `main`: `c123-server-setup-X.Y.Z-preview.<commit>.exe` ("C123 Server X.Y.Z preview"). During the rebuild `preview` is the new line: no venue installs it; venues use the legacy release `v0.12.2`.
+4. `release.yml` produces a rolling `preview` pre-release on every push to `main`: `c123-server-setup-X.Y.Z-preview.<commit>.exe` ("C123 Server X.Y.Z preview"). `preview` is the current line built from `main`: for testing, not for races.
 
 ### Commit types and bump rules
 
@@ -268,12 +269,8 @@ This project uses **Release Please** (commit-based) for automatic versioning. **
 ### Rules for agents preparing PRs
 
 1. **Always use conventional commits** (`feat:`, `fix:`, `chore:`...). Release Please reads commit prefixes to decide bumps.
-2. **Don't edit `package.json` version or `CHANGELOG.md`** in regular PRs — Release Please owns those (the one exception was #550, setting 2.0.0).
+2. **Don't edit `package.json` version or `CHANGELOG.md`** in regular PRs — Release Please owns those.
 3. **Don't merge the release PR together with feature PRs** — it must be the last to merge in a release cycle.
 4. **PR title should keep the commit prefix** (squash merges — ensure the final merged commit stays conventional).
 5. **Never commit skill state** — `.superpowers/` and `.claude/` are local per-session tool state. Prefer `git add <file>` over `git add -A`.
 6. **Dependency bumps on `@opencanoetiming/timing-design-system`** are a separate `chore:` commit, not bundled with feature work. Let Release Please decide whether it matters for the release.
-
-### The 2.0.0 release
-
-The squash-merge commit of #552 carries the footer `Release-As: 2.0.0`, so the release PR (#223) proposes 2.0.0 instead of 0.13.0. It applies once: after #223 merges, the `v2.0.0` tag lies after that commit. Merging #223 is the maintainer's decision (M6).

@@ -5,7 +5,7 @@ End-user installation, upgrade, uninstall and troubleshooting for C123 Server on
 ## Quick install
 
 1. Go to [Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest).
-2. Download `c123-server-setup-2.0.0.exe` (a tagged release; the rolling `preview` release has `c123-server-setup-2.0.0-preview.<commit>.exe`). The legacy line's installer is named in [RUNBOOK.md](RUNBOOK.md) section 8.
+2. Download `c123-server-setup-X.Y.Z.exe` (a tagged release; the rolling `preview` release, for testing only, has `c123-server-setup-X.Y.Z-preview.<commit>.exe`). The legacy line's installer is named in [RUNBOOK.md](RUNBOOK.md) section 8.
 3. Double-click the installer. Windows will show a UAC prompt — accept it.
 4. Walk through the wizard (defaults are fine).
 5. On the last page you can tick **Open dashboard** (unchecked by default); the admin dashboard is at <http://localhost:27123>.
@@ -16,11 +16,24 @@ The installer does the following automatically:
 - Adds a Windows Firewall rule for incoming TCP connections on port 27123 so scoreboards on the local network can connect.
 - Creates a Start Menu shortcut with a system tray icon.
 
+The installer does **not** install the scoreboard or the penalty tablet; see the next section.
+
+## Scoreboard and penalty tablet
+
+Each client release carries a ready zip of static files: `c123-scoreboard-vX.Y.Z.zip` on the [scoreboard releases](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` on the [penalty-check releases](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). Use the versions that belong to this server: server 2.x with scoreboard 4.x and penalty-check 2.x.
+
+1. Download the zip, on a computer with internet, **before** the race day: the venue network has none.
+2. Unpack it and serve the folder with any static web server on the venue network.
+3. Open the address of that web server on the board or the tablet, adding `?server=<laptop>:27123` (the laptop is the one that runs C123 Server), for example `http://<web server>/?server=192.168.1.5:27123`. A board without `?server=` looks for the server by itself.
+
+The clients do not need the server's installer, and the server does not serve them.
+
 ## What gets installed where
 
 | Path | Contents |
 |---|---|
-| `C:\Program Files\C123 Server\runtime\node.exe` | Portable Node.js 20 runtime. Bundled with the installer so the app never depends on the user's own Node.js installation. |
+| `C:\Program Files\C123 Server\runtime\` | `node.exe`, a portable Node.js runtime bundled so the app never depends on the user's own Node.js installation, and its `LICENSE`. |
+| `C:\Program Files\C123 Server\docs\` | The operator runbook, `RUNBOOK.md` (English) and `RUNBOOK.cs.md` (Czech): the venue network has no internet. |
 | `C:\Program Files\C123 Server\app\` | Compiled c123-server application + production `node_modules`. |
 | `C:\Program Files\C123 Server\launcher.vbs` | Hidden launcher — starts the server without a console window. |
 | `C:\Program Files\C123 Server\unins000.exe` | Uninstaller. |
@@ -32,10 +45,10 @@ The installer does the following automatically:
 
 | File | Contents |
 |---|---|
-| `settings.json` | Saved settings: the XML source (mode and path) |
+| `settings.json` | Saved settings: the XML source (mode and path) and, per event, the live address and key (**the key is in clear: never post this file publicly as it is**) |
 | `event.json` | The current event (id, name) |
 | `seq.json` | The sequence counter of the live stream |
-| `clients.json` | Scoreboard client records and the default assets |
+| `clients.json` | Scoreboard client records and the default assets (penalty tablets are not recorded) |
 | `checks-<eventId>.json` | Penalty checks and flags of an event |
 | `writes-<eventId>.json` | Penalty writes of an event and their confirmation state |
 | `onsite.log` | The on-site process log |
@@ -75,7 +88,8 @@ The tray icon shows the status at a glance. The tooltip is the fixed text "C123 
 | Icon | Status line | Meaning |
 |------|-------------|---------|
 | 🟢 Green | Connected to C123 | The TCP source to Canoe123 is `connected` |
-| 🟡 Yellow | Disconnected from C123 | Anything else, including Canoe123 not running yet |
+| 🟢 Green | No C123 TCP source configured | Started with `--no-discovery` and no `--host`: there is nothing to connect to, nothing is wrong |
+| 🟡 Yellow | Disconnected from C123 | Anything else: Canoe123 is not running yet, or it runs but its UDP broadcast on port 27333 does not reach the laptop (see Troubleshooting) |
 | 🔴 Red | Server restarting | Only while the on-site process is down; it clears when the process listens again |
 
 The XML file does not change the colour; an XML problem shows on the admin page and as a notification.
@@ -102,9 +116,13 @@ No need to uninstall first. There is no update check; look at the [Releases](htt
 
 > **Upgrading from the service-based version (pre-v0.2):** The installer automatically detects and removes the old Windows service. No manual steps needed.
 
-### Back to the legacy release
+### Upgrading from the legacy line (0.12.x)
 
-Venues that ran the legacy line use its newest release, `v0.12.2` (the git tag `legacy-2026` marks the legacy source; no release carries that name). Quit the server, uninstall it (the data directory stays), and install the `c123-server-setup-0.12.2.exe` asset of the `v0.12.2` release from the Releases page; it reads its own `settings.json` and is unaffected. The rehearsed checklist is the runbook's, not this page's.
+This is not an ordinary upgrade. Version 2.x is a rebuilt server and is installed over the legacy one, which it replaces: the installer stops the old server and takes its place.
+
+- **Not taken over:** the legacy settings, the board configurations and images, the XML source and the live settings. The new line reads only `%APPDATA%\c123-server\onsite`; the legacy `settings.json` and `server.log` in `%APPDATA%\c123-server` stay untouched and unread. Enter the XML source, the board configurations and images, and the live address and key (per event) again on the admin page.
+- **Clients:** the legacy scoreboards and penalty tablets stop working with the new server. It needs scoreboard 4.x and penalty-check 2.x (see above), and the live service needs c123-live-mini 1.x.
+- **The way back:** the new installer leaves no legacy server on the laptop. Before the race day keep the legacy installer (`c123-server-setup-0.12.2.exe` of release `v0.12.2`) and the legacy clients (scoreboard up to 3.5.x, penalty-check up to 1.6.0) on the laptop as files. The steps are in [RUNBOOK.md](RUNBOOK.md) section 8; the legacy source is the tag `legacy-2026`.
 
 ## Uninstalling
 
@@ -117,7 +135,7 @@ The uninstaller:
 
 **Your data in `%APPDATA%\c123-server\` is NOT deleted.** If you really want a clean wipe, remove that folder manually after uninstall.
 
-> **Tip:** Quit the server before uninstalling. The installer will try to close it automatically, but quitting first avoids any file-in-use prompts.
+> **Tip:** Quit the server before uninstalling; the uninstaller does not stop it.
 
 ## Troubleshooting
 
@@ -132,6 +150,14 @@ Common causes:
 
 - Port 27123 already in use by another process (`netstat -ano | findstr :27123`).
 - Firewall or antivirus blocking `node.exe`.
+
+### The icon stays yellow although Canoe123 is running
+
+The server finds Canoe123 by the UDP broadcast Canoe123 sends on port 27333. Check that both computers are on the same network and that Windows Firewall lets UDP 27333 in for `node.exe`. Or give the address of the Canoe123 computer and turn discovery off by starting from a command prompt:
+
+```cmd
+"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <Canoe123 IP>
+```
 
 ### SmartScreen warning "Windows protected your PC"
 
@@ -169,4 +195,4 @@ The bundled installer is Windows-only. For Linux or macOS deployments, build fro
 - When reporting installer problems, include:
   - Installer version (visible in the filename)
   - Recent entries of `onsite.log` and `supervisor.log` from the data directory
-  - Content of `settings.json` from the data directory
+  - `settings.json` from the data directory with every `apiKey` value removed. It holds the live service key in clear: never attach it to a public issue as it is.

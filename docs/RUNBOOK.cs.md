@@ -2,11 +2,11 @@ English version: [RUNBOOK.md](RUNBOOK.md)
 
 # Provozní příručka (runbook) c123-server
 
-První verze pro operátora na notebooku v areálu. Každá situace má tři věci: **co vidíte**, **co uděláte**, **jak poznáte, že to zabralo**. Názvy tlačítek a polí zůstávají anglicky, jak je ukazuje admin stránka (dashboard).
+Pro operátora na notebooku v areálu. Každá situace má tři věci: **co vidíte**, **co uděláte**, **jak poznáte, že to zabralo**. Názvy tlačítek a polí zůstávají anglicky, jak je ukazuje admin stránka (dashboard).
 
 Adresa dashboardu: `http://localhost:27123` (na jiném zařízení `http://<IP notebooku>:27123`).
 
-Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tabule a tablety · 6 Když něco vypadá špatně · 7 Přijatá rizika · 8 Zpět na starou řadu · 9 Záznam dne · 10 Co v první verzi není.
+Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tabule a tablety · 6 Když něco vypadá špatně · 7 Přijatá rizika · 8 Zpět na starou řadu · 9 Záznam dne · 10 Co v této verzi není.
 
 ---
 
@@ -19,6 +19,8 @@ Obsah: 1 Instalace a start · 2 Kde co leží · 3 Event · 4 XML zdroj · 5 Tab
 - vytvoří v nabídce Start zástupce **C123 Server**, **C123 Server Dashboard** a **C123 Server README**.
 
 Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení starého serveru se nepřebírá**: nová řada čte jen `%APPDATA%\c123-server\onsite` (viz 2 a 5).
+
+**Instalátor neinstaluje tabuli ani tablet pro penalizace**; jak se dostanou do areálu, je v 5. Tuto příručku v obou jazycích dává do složky `docs` instalace, protože síť v areálu nemá internet.
 
 **Verze `preview`** na GitHubu (`releases/tag/preview`) je poslední `main`, tedy nová řada. Není to cesta zpět na starou řadu (viz 8).
 
@@ -33,7 +35,8 @@ Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení s
 | Barva ikony | Text | Význam |
 |---|---|---|
 | zelená | Connected to C123 | TCP spojení s Canoe123 běží |
-| žlutá | Disconnected from C123 | server běží, Canoe123 ne (také hned po startu, než se spojí) |
+| zelená | No C123 TCP source configured | spuštěno s `--no-discovery` a bez `--host`: není k čemu se spojit a nic není špatně |
+| žlutá | Disconnected from C123 | spojení s Canoe123 není: Canoe123 neběží (také hned po startu, než se spojí), nebo běží a jeho vysílání UDP na portu 27333 se k notebooku nedostane (6) |
 | červená | Server restarting | proces serveru spadl a dohlížeč ho za chvíli spustí znovu (6) |
 
 Nabídka ikony (pravé tlačítko): **Open Dashboard**, **Quit**. Windows k tomu ukazuje oznámení (spojení, odpojení tabule, XML nesedí, restart serveru); po restartu se může „Connected to C123" ohlásit znovu.
@@ -57,8 +60,8 @@ Datový adresář: `%APPDATA%\c123-server\onsite` (do Průzkumníka vložte tuto
 | Soubor | Co v něm je |
 |---|---|
 | `event.json` | aktuální event (`eventId`, případně jméno zadané operátorem) |
-| `settings.json` | uložený zdroj XML (**Sources**, 4) |
-| `clients.json` | tabule a tablety: popisky, konfigurace, výchozí a vlastní obrázky (5) |
+| `settings.json` | uložený zdroj XML (**Sources**, 4) a pro každý event adresa a klíč live (**klíč je v něm čitelně**) |
+| `clients.json` | tabule: popisky, konfigurace, výchozí a vlastní obrázky (5); tablety pro penalizace se nezapisují |
 | `checks-<eventId>.json` | kontroly a příznaky (checks, flags) jednoho eventu |
 | `writes-<eventId>.json` | zápisy penalizací a jejich klíče, jeden soubor na event |
 | `seq.json` | pojistka pořadí zpráv, nemazat |
@@ -68,7 +71,7 @@ Datový adresář: `%APPDATA%\c123-server\onsite` (do Průzkumníka vložte tuto
 
 `<eventId>` je v názvu souboru zakódované (znaky jako `:` se přepíšou na `%3A`); běžné UUID se nemění.
 
-**Když se po hlášení ptají**: zkopírujte celý adresář `onsite` (nebo aspoň `onsite.log*`, `supervisor.log*`, `event.json`, `settings.json`) a napište, co jste dělali a v kolik hodin.
+**Když se po hlášení ptají**: zkopírujte adresář `onsite` (nebo aspoň `onsite.log*`, `supervisor.log*`, `event.json`, `settings.json`) a napište, co jste dělali a v kolik hodin. **`settings.json` obsahuje klíč live čitelně: před odesláním z něj odstraňte každou hodnotu `apiKey` a nikdy ho nezveřejňujte tak, jak je.**
 
 ---
 
@@ -85,7 +88,7 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 **Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
 **Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
 
-**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč.
+**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Adresu live služby a klíč eventu dává ten, kdo live službu provozuje: držitel jejího hlavního hesla (master credential) založí živý event a klíč předá (viz [příručka c123-live-mini](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md), anglicky). Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč. Live potřebuje, aby notebook dosáhl na veřejnou live službu, což síť areálu neposkytuje: použijte pro notebook samostatné připojení k internetu; bez něj zůstane `State` na `unreachable` a nic jiného to neovlivní.
 Nový soubor měření pro další den závodu potřebuje nový živý event a jeho klíč (viz „Další den závodu" níže): založte je na live službě předem, ať je máte po ruce, když zakládáte nový event.
 
 ### Další den závodu (nový soubor)
@@ -161,21 +164,23 @@ Známý limit: po přepnutí na nečitelný soubor zůstane banner, dokud se nen
 
 ## 5. Tabule a tablety
 
+**Jak se klienti dostanou do areálu.** Instalátor je neinstaluje. Každé vydání klienta nese hotový zip statických souborů: `c123-scoreboard-vX.Y.Z.zip` na [vydáních tabule](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` na [vydáních penalty-check](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). Tento server (2.x) potřebuje tabuli 4.x a penalty-check 2.x. Před dnem závodu, na počítači s internetem: stáhněte zip, rozbalte ho, složku zpřístupněte libovolným statickým webovým serverem v síti areálu a jeho adresu otevřete na tabuli nebo tabletu s přidaným `?server=<notebook>:27123` (notebook je ten, na kterém běží C123 Server). Síť v areálu internet nemá, v areálu to udělat nejde.
+
 Při **prvním** spuštění nové řady jsou konfigurace tabulí a obrázky prázdné: starý `settings.json` se nepřebírá. Zadají se jednou a uloží do `clients.json`.
 
-**Co vidíte.** Karta **Clients**: `N online`, `N total` a dlaždice: popisek (nebo `(unnamed)`), `Online`/`Offline`, IP (nebo ID), případně Layout, Rows, Title. Klient se objeví, když se připojí.
+**Co vidíte.** Karta **Clients**: `N online`, `N total` a dlaždice: popisek (nebo `(unnamed)`), `Online`/`Offline`, IP (nebo ID), případně Layout, Rows, Title. Tabule se objeví, když se připojí. **Tablety pro penalizace se tu nevypisují**: tablet se na této kartě nikdy neukáže, jeho nepřítomnost proto nepovažujte za odpojený tablet; ověřte ho na tabletu samotném (níže).
 
-**Nastavení klienta.** **Edit** na dlaždici: **Label** (např. „Cíl"), **Client ID** (prázdné = podle IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, dvě volby chování, **Assets** (Logo, Partner logo, Footer banner: obrázek, **Clear**, **Use default**). **Save Configuration**. **Jak poznáte:** `Config saved and pushed to N session(s)`; tabule se přenastaví. **Delete** klienta odstraní.
+**Nastavení klienta.** **Edit** na dlaždici: **Label** (např. „Cíl"), **Client ID** (prázdné = podle IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, čtyři volby (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: obrázek, **Clear**, **Use default**). **Save Configuration**. **Jak poznáte:** `Config saved and pushed to N session(s)`; tabule se přenastaví. **Delete** klienta odstraní.
 
 **Výchozí obrázky** pro všechny tabule: karta **Default assets** (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Přetáhněte obrázek, vložte ho (Ctrl+V na zaostřené ploše) nebo klikněte; nahrání se uloží hned. **Clear** výchozí smaže. Vlastní obrázek klienta má přednost; **Use default** se vrátí k výchozímu.
 
 Doporučení: obrázky **nahrávejte souborem**. Adresa (**Load**) se ověřuje jen v prohlížeči a cizí server musí povolit CORS; nesprávná adresa se na serveru nezkontroluje.
 
-Na **LED Wall** nenastavujte **Rows** 10: přetéká. Snižte.
+Na **LED Wall** je **Rows** (3 až 20) počet řádků výsledků, na který se rozložení přizpůsobí; tabule se přizpůsobí sama podle změřené výšky, vejde se tedy každé povolené číslo.
 
 **Refresh.** Na dlaždici (jen online klient) **Refresh** přenačte jednu tabuli; **Refresh all** (hlavička karty) všechny. **Jak poznáte:** tabule se na okamžik přenačte a vrátí se (tabule zůstane `Online`).
 
-Tabule bez `?server=` v adrese, jejíž hledání serveru selhalo, zůstane na chybové obrazovce, dokud ji nepřenačtete (F5 na zařízení).
+Tabule bez `?server=` v adrese, která server nenajde, hledá znovu sama, s pauzami rostoucími z 5 s nejvýše na minutu; nikdo ji nemusí přenačítat. Přenačtení (F5 na zařízení) nebo `?server=` to jen urychlí.
 
 Tablet s penalizacemi: pokud se točí `connecting`, ověřte adresu serveru a že notebook běží (zelená ikona), potom stránku přenačtěte. Odeslání „send again", které nic neudělá, nebo příznak, který se po neúspěšném odeslání vrací jako dřívější: přenačtěte tablet.
 
@@ -192,6 +197,7 @@ Vždy od nejlehčího.
 | tabule ukazuje něco jiného než ostatní, nebo nereaguje | **reload** tabule |
 | dashboard nenabízí nový závod ve volbě **Scope** | **reload** dashboardu (F5) nebo scope **The whole event** |
 | server nereaguje, `Sources` nic neukazuje, nebo ikona červená déle než minutu | **restart** |
+| Canoe123 běží, ale ikona zůstává žlutá | ověřte, že oba počítače jsou ve stejné síti a že Windows Firewall pouští UDP 27333 pro `node.exe`; nebo server ukončete a spusťte z příkazového řádku s adresou Canoe123: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <IP Canoe123>` |
 
 ### Re-baseline
 
@@ -227,18 +233,15 @@ Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nov
 - **Pořadí jízdy (`run`) po restartu.** Neukládá se, server ho odvodí znovu z Canoe123 (položka 25). Opakovaná jízda (re-run) může po restartu ukazovat jízdu `1`. Nerestartujte uprostřed opakované jízdy.
 - **Odložený soubor `*.invalid-<číslo>`.** Soubor store, který neprošel kontrolou, se odloží a server začne s prázdným (položka 33). Server klientům nic neposílá. Kontroly a příznaky z toho souboru jsou pryč a čekající zápisy penalizací se řeší ručně (v Canoe123); soubor uschovejte pro hlášení.
 - **Zdvojená oprava penalizace.** Při ztraceném klíči se oprava může odeslat podruhé (položka 44 (a)). Zkontrolujte penalizaci v Canoe123 a opravte ručně.
-- **Odstranění závodu (Phase), který se přitom ještě čte** (#392): hrana při odstranění závodu (Phase) z rozvrhu v Canoe123; tabule může ukázat nesprávný stav závodu. Pomůže **reload** tabule.
 - **Jméno eventu po návratu** a **nabídka závodů ve Scope**: viz 3 a 6.
-- **Dohlížeč a špatné parametry.** Instalovaný zástupce žádné nepředává; kdo spouští ručně se špatnými parametry, uvidí jen výpis nápovědy v `supervisor.log` a restarty po 30 s. Spusťte znovu bez nich.
+- **Dohlížeč a špatné parametry.** Instalovaný zástupce žádné nepředává. Neznámý parametr skončí hlášením v konzoli a nic se nespustí. Špatná hodnota (například port, který není číslo) způsobí restart procesu serveru, důvod je v `supervisor.log`, a znovu a znovu po 30 s. Spusťte znovu bez nich.
 - **Osiřelý proces drží port** po tvrdém ukončení: viz 6, Restart.
-- **Tabule bez `?server=`**: chybová obrazovka, dokud ji nepřenačtete (5).
-- **LED Wall s Rows 10 přetéká**: snižte Rows (5).
 - **Zápis penalizace, který na tabletu při založení nového eventu ještě čeká,** se bez hlášení zahodí. Nový event zakládejte před závodem, ne za jízdy; stalo-li se to, tablet **přenačtěte** (reload) a penalizaci zkontrolujte v Canoe123.
 - **Živá aktualizace odmítnutá s 400** (nahrazení poslané po re-baseline) už nenese změny Attempt, které pohltila; na živém webu mohou chybět. Udělejte **Re-baseline** téhož rozsahu.
 - **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace klientovi se záznamem. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
 - **Dlouhý výpadek Canoe123 zaplní log.** Zapisuje tři řádky na pokus o spojení a soubor 512 KB se přetočí zhruba za den; `onsite.log.1` drží jen předchozí část. Po dlouhém výpadku logy zkopírujte dřív, než se přetočí (2).
 
-Ostatní poznámky z #394 a z milníku `Hardening (after Jarní slalom)` se operátora netýkají (seznam v popisu PR).
+Ostatní poznámky z milníku `Hardening (after Jarní slalom)` se operátora netýkají.
 
 ---
 
@@ -257,6 +260,7 @@ Kontrolní listina pro případ, že nová řada při závodě selže a správce
 3. Spusťte `c123-server-setup-0.12.2.exe` (práva správce). Nahradí novou řadu.
 4. **Jak poznáte:** Nastavení → Aplikace ukazuje **C123 Server 0.12.2**.
 5. Spusťte starý server a staré klienty, jak říkají dokumenty staré řady, a na nich otevřete tabule a tablet pro penalizace.
+   **Ignorujte upozornění na novou verzi na admin stránce staré řady.** Po návratu nabízí znovu novou řadu (2.0.0); během závodu ji neinstalujte. Upozornění se vypíná pomocí `"updateCheck": false` ve starém `settings.json`; nastavte to před spuštěním starého serveru, který soubor čte jen při startu.
 6. **Jak poznáte, že to zabralo:** tabule ukazují aktuální závod a výsledky ze stejného Canoe123.
 7. V Canoe123 zkontrolujte penalizace zapsané v posledních minutách před přepnutím.
 
@@ -268,7 +272,7 @@ Nový datový adresář zůstane; stará řada ho nečte a nic v něm nemění.
 
 ## 9. Záznam dne
 
-Rekordér běží vedle nové řady na stejném notebooku: drží vlastní spojení s Canoe123 a oba čtou stejný soubor XML. Je v `c123-protocol-docs` (adresář `tools`; jednou tam spusťte `npm ci`, nástroj potřebuje `ws`). Z `c123-protocol-docs/`:
+Rekordér běží vedle nové řady na stejném notebooku: drží vlastní spojení s Canoe123 a oba čtou stejný soubor XML. Je v `c123-protocol-docs` (soukromý repozitář, jen pro správce; ostatní areály tuto část přeskočí; adresář `tools`; jednou tam spusťte `npm ci`, nástroj potřebuje `ws`). Z `c123-protocol-docs/`:
 
 ```bash
 node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<cesta k souboru eventu .xml>"
@@ -283,8 +287,8 @@ node tools/recorder.js <canoe123-host> --name "<event>" --xml-path "<cesta k sou
 
 ---
 
-## 10. V první verzi není
+## 10. Co v této verzi není
 
-- **Upozornění na novou verzi (update banner)**: přijde s vydáním.
+- **Upozornění na novou verzi (update banner)**: v této verzi není. Před akcí se podívejte na [stránku Releases](https://github.com/OpenCanoeTiming/c123-server/releases/latest).
 - **Návrat k dřívějšímu eventu na admin stránce**: je jen příkaz ze 3.
 - **Log přes WebSocket**: karta **Logs** se obnovuje čtením každých pár sekund.
