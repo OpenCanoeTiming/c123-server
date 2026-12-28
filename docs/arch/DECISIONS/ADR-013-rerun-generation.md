@@ -4,7 +4,7 @@
 
 Canoe123 lets the operator put a bib back on course in a race where it already has a result. It
 flags this with a localised "overwriting results" warning on the on-course row. This is observed
-upstream behaviour (E1, source). The maintainer's answer describes what follows. A re-run deletes the
+upstream behaviour (E1). The maintainer's answer describes what follows. A re-run deletes the
 recorded result, and the run is raced again. Until the re-run finishes, it looks as if the athlete
 never did that run. The display must not keep showing the old result.
 

@@ -183,8 +183,8 @@ format (`[Boat][Gender]-[Age]`, and for Cross `[Boat][X][Gender]-[Age][-Type]`).
 
 ## 7. Status vocabularies are larger than practice
 
-`RaceStatus` has 14 values: 0 Scheduled, 1 StartList,
-2 Delayed, 3 InProgress, 4 Unofficial, 5 Official, 6 Revised, 7 Cancelled, 8 GettingReady,
+`RaceStatus` has 14 values: 0 Scheduled, 1 Start list,
+2 Delayed, 3 In progress, 4 Unofficial, 5 Official, 6 Revised, 7 Cancelled, 8 Getting ready,
 9 Unconfirmed, 10 Protested, 11 Interrupted, 12 Rescheduled, 13 Postponed. Only 0, 3, 4 and 5
 are common in practice — so any consumer that has only ever seen those four may be silently
 wrong about the rest.

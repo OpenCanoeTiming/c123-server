@@ -1717,7 +1717,7 @@ but no recording ever filled it.
 | `Results.CheckList*` and further print, order, sector, previous-run gate and split, and TV-routing fields | Internal: print copies, paper check-list workflow, TV routing |
 | `Events.Description`, `Country`, `NOC`, `TimeMode`, `TimingProvider`, `StartListsLocked`, report and logo fields, `ReportLanguage*`, `RankingOrderMode`, `AssignBibsReverse`, ODF codes, a category handling mode | Free text, print layout, or never filled. Logos could brand a live page later. **Caution: `CanoeDiscipline` reads `Slalom` for a Cross event** |
 | `GateStatistics` (all) | Derivable from `gates`. Always zero for two-run formats in recordings |
-| Team results and team members, race participations, race-to-class assignments, event assignments, medal tables, gate statistics and clubs | Never present in any sample. A race-to-class assignment, if ever used, would break "one race = one class" and would need a new ADR |
+| Team results and team members, race participations, race-to-class assignments, event assignments, medal tables, a second gate statistics table and clubs | Never present in any sample. A race-to-class assignment, if ever used, would break "one race = one class" and would need a new ADR |
 
 **CIS.** Not consumed (`DECISIONS/ADR-011`). Its unique items were:
 - live judge-entry gate stamps;
