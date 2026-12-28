@@ -88,7 +88,7 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 **Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
 **Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
 
-**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Adresu live služby a klíč eventu dává ten, kdo live službu provozuje: držitel jejího hlavního hesla (master credential) založí živý event a klíč předá (viz [příručka c123-live-mini](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md), anglicky). Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč.
+**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Adresu live služby a klíč eventu dává ten, kdo live službu provozuje: držitel jejího hlavního hesla (master credential) založí živý event a klíč předá (viz [příručka c123-live-mini](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md), anglicky). Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč. Live potřebuje, aby notebook dosáhl na veřejnou live službu, což síť areálu neposkytuje: použijte pro notebook samostatné připojení k internetu; bez něj zůstane `State` na `unreachable` a nic jiného to neovlivní.
 Nový soubor měření pro další den závodu potřebuje nový živý event a jeho klíč (viz „Další den závodu" níže): založte je na live službě předem, ať je máte po ruce, když zakládáte nový event.
 
 ### Další den závodu (nový soubor)
@@ -165,7 +165,6 @@ Známý limit: po přepnutí na nečitelný soubor zůstane banner, dokud se nen
 ## 5. Tabule a tablety
 
 **Jak se klienti dostanou do areálu.** Instalátor je neinstaluje. Každé vydání klienta nese hotový zip statických souborů: `c123-scoreboard-vX.Y.Z.zip` na [vydáních tabule](https://github.com/OpenCanoeTiming/c123-scoreboard/releases), `c123-penalty-check-vX.Y.Z.zip` na [vydáních penalty-check](https://github.com/OpenCanoeTiming/c123-penalty-check/releases). Tento server (2.x) potřebuje tabuli 4.x a penalty-check 2.x. Před dnem závodu, na počítači s internetem: stáhněte zip, rozbalte ho, složku zpřístupněte libovolným statickým webovým serverem v síti areálu a jeho adresu otevřete na tabuli nebo tabletu s přidaným `?server=<notebook>:27123` (notebook je ten, na kterém běží C123 Server). Síť v areálu internet nemá, v areálu to udělat nejde.
-
 
 Při **prvním** spuštění nové řady jsou konfigurace tabulí a obrázky prázdné: starý `settings.json` se nepřebírá. Zadají se jednou a uloží do `clients.json`.
 
@@ -261,7 +260,7 @@ Kontrolní listina pro případ, že nová řada při závodě selže a správce
 3. Spusťte `c123-server-setup-0.12.2.exe` (práva správce). Nahradí novou řadu.
 4. **Jak poznáte:** Nastavení → Aplikace ukazuje **C123 Server 0.12.2**.
 5. Spusťte starý server a staré klienty, jak říkají dokumenty staré řady, a na nich otevřete tabule a tablet pro penalizace.
-   **Ignorujte upozornění na novou verzi na admin stránce staré řady.** Po návratu nabízí znovu novou řadu (2.0.0); během závodu ji neinstalujte. Ve starém `settings.json` se upozornění vypíná pomocí `"updateCheck": false`.
+   **Ignorujte upozornění na novou verzi na admin stránce staré řady.** Po návratu nabízí znovu novou řadu (2.0.0); během závodu ji neinstalujte. Upozornění se vypíná pomocí `"updateCheck": false` ve starém `settings.json`; nastavte to před spuštěním starého serveru, který soubor čte jen při startu.
 6. **Jak poznáte, že to zabralo:** tabule ukazují aktuální závod a výsledky ze stejného Canoe123.
 7. V Canoe123 zkontrolujte penalizace zapsané v posledních minutách před přepnutím.
 

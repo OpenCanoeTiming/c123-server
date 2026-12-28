@@ -4,7 +4,7 @@
 
 This page covers what is **outside the contract**: routes for the operator and the admin page. Each is **operator-only, outside the contract (R-26, R-29)**; no client may depend on one, and the contract never changes because of them. Rulings: [`docs/arch/RULINGS.md`](arch/RULINGS.md) R-26 (client configuration), R-30 (the admin page).
 
-All routes are on port 27123, carry no authentication (the venue LAN is trusted) and answer JSON. Only `GET /api/discover` and `GET /health` on this page answer a page from another origin; every other route answers the server's own origin only and refuses another with `403 forbidden` (CONTRACTS section 7). The routes of the Event, XML mismatch and Live sections report errors in the contract's error envelope; the other routes on this page report `{ "error": "<text>" }`, except that `403`, `413` and an invalid JSON body (`400`) use the envelope on every route.
+All routes are on port 27123, carry no authentication (the venue LAN is trusted) and answer JSON. Only `GET /api/discover` and `GET /health` on this page answer a page from another origin; every other HTTP route answers the server's own origin only and refuses another with `403 forbidden` (CONTRACTS section 7). The routes of the Event, XML mismatch and Live sections report errors in the contract's error envelope; the other routes on this page report `{ "error": "<text>" }`, except that `403`, `413` and an invalid JSON body (`400`) use the envelope on every route.
 
 | Route | What | Section |
 |-------|------|---------|

@@ -6,7 +6,7 @@ For the operator on the laptop at the venue. Every situation has three parts: **
 
 Dashboard address: `http://localhost:27123` (from another device `http://<laptop IP>:27123`).
 
-Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML source · 5 Boards and tablets · 6 When something looks wrong · 7 Accepted risks · 8 Back to the legacy line · 9 Recording the day · 10 Not in the first version.
+Contents: 1 Installation and start · 2 Where things are · 3 Event · 4 XML source · 5 Boards and tablets · 6 When something looks wrong · 7 Accepted risks · 8 Back to the legacy line · 9 Recording the day · 10 Not in this version.
 
 ---
 
@@ -88,7 +88,7 @@ It is never created by itself. A change of the XML file, of the day or of the ra
 **What you do.** Type a name into the *Name of the new event* field, **Start a new event**.
 **How you know:** the message `New event started: <name>` with a new **Event id**; the **Event** card shows the new event. The server rebuilds its state from Canoe123; the checks and flags of the old event stay in its files, nothing is merged.
 
-**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. The address of the live service and the event's key come from whoever runs the live service: the holder of its master credential creates the live event and hands them out (see the [c123-live-mini runbook](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md)). On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back.
+**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. The address of the live service and the event's key come from whoever runs the live service: the holder of its master credential creates the live event and hands them out (see the [c123-live-mini runbook](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md)). On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back. Live needs the laptop to reach the public live service, which the venue network cannot provide: use a separate internet connection for the laptop; without one `State` stays `unreachable` and nothing else is affected.
 A new timing file for the next race day needs a new live event and its key (see "Next race day" below): create them on the live service ahead, so that they are at hand when you start the new event.
 
 ### Next race day (new file)
@@ -260,7 +260,7 @@ A checklist for when the new line fails during the race and the maintainer decid
 3. Run `c123-server-setup-0.12.2.exe` (administrator rights). It replaces the new line.
 4. **How you know:** Settings → Apps lists **C123 Server 0.12.2**.
 5. Start the legacy server and the legacy clients as the legacy documents say, and open the boards and the penalty tablet on them.
-   **Ignore the new-version banner of the legacy admin page.** After a fallback it offers the new line (2.0.0) again; do not install it during the race. In the legacy `settings.json` the banner is switched off with `"updateCheck": false`.
+   **Ignore the new-version banner of the legacy admin page.** After a fallback it offers the new line (2.0.0) again; do not install it during the race. The banner is switched off with `"updateCheck": false` in the legacy `settings.json`; set it before starting the legacy server, which reads the file only at start.
 6. **How you know it worked:** the boards show the current race and results from the same Canoe123.
 7. Check in Canoe123 the penalties written in the last minutes before the switch.
 

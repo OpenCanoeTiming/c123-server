@@ -181,7 +181,7 @@ src/admin-ui/vendor/                                      # timing.css + fonts, 
 
 ## Workflow
 
-Rebuild rules: see "Rebuild 2026/27 — read first" above. Every change starts with a GitHub issue.
+Rebuild rules: see "Read first" above. Every change starts with a GitHub issue.
 
 ### 1. Rozbor (Analysis)
 - Comment on issue: restate problem, challenge the idea, define scope, identify risks
