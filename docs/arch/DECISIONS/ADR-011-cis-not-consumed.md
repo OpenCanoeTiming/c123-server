@@ -35,21 +35,14 @@ Canoe123's UDP broadcast stays discovery-only (`ADR-004`, closing addendum). `So
 column, and INV-2b loses its re-query clause (§4). The derivability ledger becomes a single column
 (§6).
 
-**Never call.** If anything in this ecosystem ever touches the CIS port again, for any reason, these
-operations stay off-limits:
-- `Upload`: it replaces what CIS serves, and it is accepted without authentication.
-- `SetScores`: it applies only to a bib currently on course, silently does nothing otherwise, always
-  answers `OK`, and cannot target a closed phase.
-- `SetStop`.
-- `SetRaceConfig`, `SetOnCourse` and `SetOfficialTime`: each overwrites the state the status query
-  serves.
-- `GetVideos`: it makes the timing PC fetch whatever URL the caller supplies.
-- The status query with a non-zero sector number: it marks a scoring sector online in Canoe123's own
-  UI as a side effect.
+**Never call.** If anything in this ecosystem ever touches the CIS port again, for any reason, it
+reads only. No operation of that interface that changes state or makes the timing PC reach out is
+used.
 
-**Security note.** Any host on the venue LAN can overwrite what CIS serves, without authentication.
-CIS data is therefore only as trustworthy as the least trustworthy device on that network. This alone
-disqualifies it from outranking the other sources, and the previous merge table ranked it highest.
+**Security note.** The CIS interface asks for no authentication, so any host on the venue LAN can
+influence what CIS serves. CIS data is therefore only as trustworthy as the least trustworthy device
+on that network. This alone disqualifies it from outranking the other sources, and the previous merge
+table ranked it highest.
 
 ## Why
 

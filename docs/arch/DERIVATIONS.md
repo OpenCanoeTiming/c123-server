@@ -1678,7 +1678,7 @@ What the consolidated revision of 2026-09-24 and the later reviews changed here 
 
 Every upstream field the reverse pass found and the contract does not carry. "Internal" means print,
 finance, UI or start-list-generation scratch. "Never filled" means the field is in upstream's schema,
-but no code path or recording ever filled it.
+but no recording ever filled it.
 
 **TCP**
 
@@ -1700,13 +1700,13 @@ but no code path or recording ever filled it.
 |---|---|
 | `Participants.Ranking`, `RankingPoints`, `Results.RacePoints`, `Schedule.PointTableNr`, `WorldRanking*`, `IsICFTopEvent` | Federation seeding and points. The design relays no federation numbers today. Revisit on demand |
 | `Participants.Year`, `Classes/Categories.FirstYear`/`LastYear` | Inputs to upstream's age-category rule. The resulting `CatId` is relayed. `Year` is only the on-site birth-year fallback |
-| `Participants.Gender` | Never filled |
+| A participant gender field | Never filled |
 | `Participants._Bib` | **Caution: it is not a bib.** An organiser-imported value (performance class) under a misleading name |
-| `Participants.Draw`, `_Participations`, `_EntryFee`, `ArchiveData` | Internal |
-| `Classes.LongTitle`, `EntryFee`, `BibDeposit`, `EventId`, `ICFEventCode` | A second title, finance, never filled |
+| `Participants.Draw`, `ArchiveData` and two further internal participant fields | Internal bookkeeping |
+| `Classes.LongTitle`, `EntryFee`, a deposit field, `EventId` and an event-code field | A second title, finance, never filled |
 | `CompOfficials` (all) | Officials and free-text misuse. No consumer asked. Revisit on demand |
-| `Schedule.Time`, `FirstBib`, `StartInterval`, `JuryNr`, `MaxStarters`, `Progression`, `EndTime`, `ForeRunners`, `ForeStart`, `QualificationInfo`, `RSCCode`, video fields | Start-list generation, internal, or never filled. `MaxStarters` is a Cross quota; progression is relayed through `qualified` |
-| `Results.TeamId`, `Forerunner`, `ForerunnerNOC`, `ExtraStartInt`, `IsRanked`, `Selected`, `SelRnk*`, `meta_tag`, `ArchiveData` | Never filled. **Caution: `IsRanked` looks meaningful and is never set** |
+| `Schedule.Time`, `FirstBib`, `StartInterval`, `JuryNr`, `MaxStarters`, video fields and further end-time, forerunner, qualification and code fields | Start-list generation, internal, or never filled. `MaxStarters` is a Cross quota; progression is relayed through `qualified` |
+| `Results.ExtraStartInt`, `IsRanked`, `Selected`, `ArchiveData` and further team, forerunner and selection fields | Never filled. **Caution: `IsRanked` looks meaningful and is never set** |
 | `Results.Rnk` on a second-run row | The run-2-only rank, XML only, ~35 s late. Not needed for any standing. Revisit if a "run-2 rank" column is wanted |
 | `Results.TotalBehind`, `catTotalBehind`, `TotalTotalBehind`, `catTotalTotalBehind` | Formatted gaps. Derived instead |
 | `Results.CatRnk`, `CatRnkOrder`, `TotalCatRnk*`, `PrevCatRnk*` | Used only as the check against assembled category ranks (`CONTRACTS.md` §5 step 4) |
@@ -1714,10 +1714,10 @@ but no code path or recording ever filled it.
 | `Results.GateTimes` | **Not gate passages.** Each stamp is the official time at which a judge first entered a penalty for the gate, minus 2 s. Gaps are back-filled in 2 s steps, and the order along the course is only approximately monotonic. If ever needed: `Gate.judgedAt`, `confidence: 'inferred'`, never an `eventTime` |
 | `Results.PrevRnk` (Cross meaning), `RoundNr`, `HasWildcard`, `Tag` | Cross ladder bookkeeping. Progression is relayed through `qualified` and the classification |
 | `Results.PrevTime`, `PrevPen`, `PrevTotal`, `PrevStatus`, `PrevRnk` (slalom meaning), `PrevRnkOrder` | Run 1's figures restated on the second-run row. Run 1 is its own Attempt, whose row is frozen and complete (§4.5); `PrevCatRnk*` stays the §5 step 4 check |
-| `Results.CheckList*`, `_*Order`, `Print*`, `Sector*`, `PrevGates`, `PrevSplit1`, `ForceTVSChannel`, `TVSStream*` | Internal: print copies, paper check-list workflow, TV routing |
-| `Events.Description`, `Country`, `NOC`, `TimeMode`, `TimingProvider`, `StartListsLocked`, report and logo fields, `ReportLanguage*`, `RankingOrderMode`, `AssignBibsReverse`, ODF codes, `CatHandling` | Free text, print layout, or never filled. Logos could brand a live page later. **Caution: `CanoeDiscipline` reads `Slalom` for a Cross event** |
+| `Results.CheckList*` and further print, order, sector, previous-run gate and split, and TV-routing fields | Internal: print copies, paper check-list workflow, TV routing |
+| `Events.Description`, `Country`, `NOC`, `TimeMode`, `TimingProvider`, `StartListsLocked`, report and logo fields, `ReportLanguage*`, `RankingOrderMode`, `AssignBibsReverse`, ODF codes, a category handling mode | Free text, print layout, or never filled. Logos could brand a live page later. **Caution: `CanoeDiscipline` reads `Slalom` for a Cross event** |
 | `GateStatistics` (all) | Derivable from `gates`. Always zero for two-run formats in recordings |
-| `TeamResults`, `TeamResultsMembers`, `TeamResult`, `RaceParticipations`, `RaceClasses`, `ICFEventAssignment`, `MedalStandings`, `MedalsByEvent`, `GateStats`, `Clubs` | Never present in any sample. `RaceClasses`, if ever used, would break "one race = one class" and would need a new ADR |
+| Team results and team members, race participations, race-to-class assignments, event assignments, medal tables, gate statistics and clubs | Never present in any sample. A race-to-class assignment, if ever used, would break "one race = one class" and would need a new ADR |
 
 **CIS.** Not consumed (`DECISIONS/ADR-011`). Its unique items were:
 - live judge-entry gate stamps;
