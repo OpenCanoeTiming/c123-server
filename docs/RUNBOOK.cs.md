@@ -28,7 +28,7 @@ Nastavení v `%APPDATA%\c123-server\` instalátor nikdy nemění. **Nastavení s
 
 **Instalace přes běžící starý server ho nahradí.** Instalátor starý server zastaví a zaujme jeho místo; potom na notebooku žádný starý server nezůstane. Cesta zpět (8) proto potřebuje instalátor staré řady a staré klienty na notebooku **před** dnem závodu, jako soubory.
 
-**Která řada je nainstalovaná:** Nastavení Windows → Aplikace ukazuje u nové řady **C123 Server 2.0.0** (vydání) nebo **C123 Server 2.0.0 preview** (sestavení `preview`), u staré řady **C123 Server 0.12.2**. Stejné číslo nese název souboru instalátoru. `http://localhost:27123/api/discover` odpoví stejným číslem verze.
+**Která řada je nainstalovaná:** Nastavení Windows → Aplikace ukazuje u nové řady **C123 Server 2.0.0** (vydání) nebo **C123 Server 2.0.0 preview** (sestavení `preview`), u staré řady **C123 Server 0.12.2**. Stejné číslo nese název souboru instalátoru. `/api/discover` nové řady odpoví stejným číslem verze, ale i starý server 0.12.2 tam odpovídá 2.0.0, takže adresa řady nerozliší; rozliší je Nastavení → Aplikace nebo název souboru instalátoru.
 
 **Start.** Nabídka Start, **C123 Server**. Okno se neotevře, objeví se ikona v oznamovací oblasti (tray).
 
