@@ -12,7 +12,7 @@ All routes are on port 27123, carry no authentication (the venue LAN is trusted)
 | `GET /api/logs` | Last lines of the on-site log | [Log](#log) |
 | `GET /api/clients`, `PUT /api/clients/:ip/config`, `PUT /api/clients/:ip/label`, `DELETE /api/clients/:ip`, `POST /api/clients/:ip/refresh` | Scoreboard client records | [Client configuration](CLIENT-CONFIG.md#rest-routes) |
 | `POST /api/broadcast/refresh` | Force every client to reload | [Client configuration](CLIENT-CONFIG.md#rest-routes) |
-| `GET /api/config/assets`, `PUT /api/config/assets`, `DELETE /api/config/assets/:key` | Default logo and banner images | [Client configuration](CLIENT-CONFIG.md#default-assets) |
+| `GET /api/config/assets`, `PUT /api/config/assets`, `DELETE /api/config/assets/:key` | Default logo and banner images; `"none"` shows nothing in that place, not set shows the default graphic | [Client configuration](CLIENT-CONFIG.md#default-assets) |
 | `GET /api/config/xml`, `POST /api/config/xml` | The XML source | [XML source](#xml-source) |
 | `GET /api/admin/events/current`, `PATCH /api/admin/events/current`, `POST /api/admin/events` | Name, rename, start an event | [Event](#event) |
 | `GET /api/admin/xml-mismatch` | XML file of another event than Canoe123 runs | [XML mismatch](#xml-mismatch) |
