@@ -170,9 +170,9 @@ Při **prvním** spuštění nové řady jsou konfigurace tabulí a obrázky pr�
 
 **Co vidíte.** Karta **Clients**: `N online`, `N total` a dlaždice: popisek (nebo `(unnamed)`), `Online`/`Offline`, IP (nebo ID), případně Layout, Rows, Title. Tabule se objeví, když se připojí. **Tablety pro penalizace se tu nevypisují**: tablet se na této kartě nikdy neukáže, jeho nepřítomnost proto nepovažujte za odpojený tablet; ověřte ho na tabletu samotném (níže).
 
-**Nastavení klienta.** **Edit** na dlaždici: **Label** (např. „Cíl"), **Client ID** (prázdné = podle IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, čtyři volby (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: obrázek, **Clear**, **Use default**). **Save Configuration**. **Jak poznáte:** `Config saved and pushed to N session(s)`; tabule se přenastaví. **Delete** klienta odstraní.
+**Nastavení klienta.** **Edit** na dlaždici: **Label** (např. „Cíl"), **Client ID** (prázdné = podle IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, čtyři volby (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: obrázek, **Clear** = na této tabuli nic, **Use default** = celoserverové nastavení). **Save Configuration**. **Jak poznáte:** `Config saved and pushed to N session(s)`; tabule se přenastaví. **Delete** klienta odstraní.
 
-**Výchozí obrázky** pro všechny tabule: karta **Default assets** (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Přetáhněte obrázek, vložte ho (Ctrl+V na zaostřené ploše) nebo klikněte; nahrání se uloží hned. **Clear** výchozí smaže. Vlastní obrázek klienta má přednost; **Use default** se vrátí k výchozímu.
+**Výchozí obrázky** pro všechny tabule: karta **Default assets** (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Přetáhněte obrázek, vložte ho (Ctrl+V na zaostřené ploše) nebo klikněte; nahrání se uloží hned. Místo, které není nastavené, ukazuje neutrální výchozí grafiku. **Clear** nechá místo na tabulích prázdné: použijte ho, když pro dané místo nemáte logo. **Use default** výchozí grafiku vrátí. Vlastní obrázek klienta, nebo jeho vlastní **Clear**, má přednost.
 
 Doporučení: obrázky **nahrávejte souborem**. Adresa (**Load**) se ověřuje jen v prohlížeči a cizí server musí povolit CORS; nesprávná adresa se na serveru nezkontroluje.
 
@@ -238,7 +238,8 @@ Každý řádek: **známý limit, jak se zotavit.** Nic se nepřidává jako nov
 - **Osiřelý proces drží port** po tvrdém ukončení: viz 6, Restart.
 - **Zápis penalizace, který na tabletu při založení nového eventu ještě čeká,** se bez hlášení zahodí. Nový event zakládejte před závodem, ne za jízdy; stalo-li se to, tablet **přenačtěte** (reload) a penalizaci zkontrolujte v Canoe123.
 - **Živá aktualizace odmítnutá s 400** (nahrazení poslané po re-baseline) už nenese změny Attempt, které pohltila; na živém webu mohou chybět. Udělejte **Re-baseline** téhož rozsahu.
-- **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace klientovi se záznamem. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
+- **Titulek vepsaný ručně do adresy tabule** (`?customTitle=`) zmizí při dalším poslání konfigurace, která nese i jiná nastavení (klient se záznamem, nebo **Save** v dialogu klienta). Poslání jen se třemi obrázky, které dostane každá tabule při připojení, ji nechá být. Titulek nastavte v **Custom Title** na dlaždici klienta (5).
+- **Ztracený nebo nečitelný `clients.json`, nebo nový datový adresář** vrátí obrázky uložené v tabulích při připojení na výchozí grafiku. Výchozí obrázky i vlastní obrázky klientů zadejte znovu (5).
 - **Dlouhý výpadek Canoe123 zaplní log.** Zapisuje tři řádky na pokus o spojení a soubor 512 KB se přetočí zhruba za den; `onsite.log.1` drží jen předchozí část. Po dlouhém výpadku logy zkopírujte dřív, než se přetočí (2).
 
 Ostatní poznámky z milníku `Hardening (after Jarní slalom)` se operátora netýkají.

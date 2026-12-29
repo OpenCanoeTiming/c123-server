@@ -170,9 +170,9 @@ At the **first** start of the new line the board configurations and images are e
 
 **What you see.** The **Clients** card: `N online`, `N total` and tiles: label (or `(unnamed)`), `Online`/`Offline`, IP (or ID), and Layout, Rows, Title where set. A board appears when it connects. **Penalty tablets are not listed here**: a tablet never shows on this card, so do not take its absence for an offline tablet; check it on the tablet itself (below).
 
-**Client settings.** **Edit** on the tile: **Label** (e.g. "Finish"), **Client ID** (empty = by IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, four options (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: image, **Clear**, **Use default**). **Save Configuration**. **How you know:** `Config saved and pushed to N session(s)`; the board reconfigures. **Delete** removes the client.
+**Client settings.** **Edit** on the tile: **Label** (e.g. "Finish"), **Client ID** (empty = by IP), **Layout Type** (auto / Vertical / LED Wall), **Rows**, **Custom Title**, four options (**Scroll to finished competitor**, **Browse results after highlight**, **Show club**, **Show nation**), **Assets** (Logo, Partner logo, Footer banner: image, **Clear** = nothing on this board, **Use default** = the server-wide setting). **Save Configuration**. **How you know:** `Config saved and pushed to N session(s)`; the board reconfigures. **Delete** removes the client.
 
-**Default images** for all boards: the **Default assets** card (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Drag an image in, paste it (Ctrl+V on the focused area) or click; the upload is saved at once. **Clear** deletes the default. A client's own image takes precedence; **Use default** returns to the default.
+**Default images** for all boards: the **Default assets** card (Logo max 200×80, Partner logo max 300×80, Footer banner max 1920×200). Drag an image in, paste it (Ctrl+V on the focused area) or click; the upload is saved at once. A place that is not set shows the neutral default graphic. **Clear** leaves the place empty on the boards: use it when you have no logo for that place. **Use default** brings the default graphic back. A client's own image, or its own **Clear**, takes precedence.
 
 Recommendation: **upload images as files**. An address (**Load**) is checked only in the browser and a foreign server must allow CORS; a wrong address is not checked on the server.
 
@@ -238,7 +238,8 @@ Each line: **a known limit, how to recover.** Nothing is added as a new rule.
 - **An orphaned process holds the port** after a hard kill: see 6, Restart.
 - **A penalty write still pending on a tablet when a new event starts** is dropped without a message. Start the new event before the race, not during a run; if it happened, **reload** the tablet and check the penalty in Canoe123.
 - **A live update refused with a 400** (a replace sent after a re-baseline) no longer carries the Attempt changes it had absorbed; live may miss them. **Re-baseline** the same scope.
-- **A title typed by hand into a board's address** (`?customTitle=`) disappears at the next configuration push to a client with a record. Set the title in **Custom Title** on the client's tile (5).
+- **A title typed by hand into a board's address** (`?customTitle=`) disappears at the next configuration push that carries other settings (a client with a record, or **Save** in the client dialog). A push that carries only the three images, which every board gets when it connects, leaves it alone. Set the title in **Custom Title** on the client's tile (5).
+- **A lost or unreadable `clients.json`, or a new data directory,** sets the images kept in the boards back to the default graphics when they connect. Enter the default images and the clients' own images again (5).
 - **A long Canoe123 outage fills the log.** It writes three lines per connection attempt and the 512 KB file rotates in about a day; `onsite.log.1` keeps only the one before. After a long outage copy the logs before they rotate (2).
 
 The other notes from the milestone `Hardening (after Jarní slalom)` do not concern the operator.
