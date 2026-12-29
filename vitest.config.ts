@@ -114,6 +114,8 @@ export default defineConfig({
           exclude: SKIP_LINUX_ONLY ? [...EXCLUDE, ...LINUX_ONLY] : EXCLUDE,
           sequence: { groupOrder: 2 },
           fileParallelism: false,
+          // They start real processes with a spawn limit of up to 120 s; vitest's 5 s would end the test first on a loaded machine.
+          testTimeout: 120_000,
         },
       },
       {
