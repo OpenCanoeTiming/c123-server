@@ -182,7 +182,7 @@ Na **LED Wall** je **Rows** (3 až 20) počet řádků výsledků, na který se 
 
 Tabule bez `?server=` v adrese hledá jen v podsíti adresy, ze které byla stránka otevřena; stránka otevřená jménem počítače nehledá nic (`localhost` hledá jen na samotném počítači). Je-li server v té podsíti, ale ještě neběží, tabule hledá znovu sama, s pauzami rostoucími z 5 s nejvýše na minutu; nikdo ji nemusí přenačítat a přenačtení (F5 na zařízení) nebo `?server=` to jen urychlí. Byla-li stránka otevřena jménem počítače, nebo je server v jiné podsíti, hledáním ho tabule nikdy nenajde: přidejte do její adresy `?server=`.
 
-Tablet s penalizacemi: pokud se točí `connecting`, ověřte adresu serveru a že notebook běží (zelená ikona), potom stránku přenačtěte. Odeslání „send again", které nic neudělá, nebo příznak, který se po neúspěšném odeslání vrací jako dřívější: přenačtěte tablet.
+Tablet s penalizacemi: pokud se točí `connecting`, ověřte adresu serveru a že notebook běží (zelená ikona), potom stránku přenačtěte. Uloženou adresu opravíte v Settings na tabletu (záložka Server, pak Save & Reconnect); je-li nějaká uložena, `?server=` v adrese stránky se ignoruje. Odeslání „send again", které nic neudělá, nebo příznak, který se po neúspěšném odeslání vrací jako dřívější: přenačtěte tablet.
 
 ---
 

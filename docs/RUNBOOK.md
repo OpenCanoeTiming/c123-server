@@ -182,7 +182,7 @@ On **LED Wall**, **Rows** (3 to 20) is the number of result rows the layout is s
 
 A board without `?server=` in its address searches only the subnet of the address its page was opened from; a page opened by a host name searches nothing (`localhost` searches only the machine itself). If the server is in that subnet but not yet running, the board looks again by itself, with pauses growing from 5 s to at most a minute; nobody has to reload it, and a reload (F5 on the device) or `?server=` only speeds it up. If the page was opened by a host name, or the server is in another subnet, the board never finds it by searching: add `?server=` to its address.
 
-Penalty tablet: if it keeps showing `connecting`, check the server address and that the laptop is running (green icon), then reload the page. A "send again" that does nothing, or a flag that returns as the earlier one after a failed send: reload the tablet.
+Penalty tablet: if it keeps showing `connecting`, check the server address and that the laptop is running (green icon), then reload the page. A saved address is corrected in the tablet's Settings (Server tab, then Save & Reconnect); once one is saved, `?server=` in the page address is ignored. A "send again" that does nothing, or a flag that returns as the earlier one after a failed send: reload the tablet.
 
 ---
 
