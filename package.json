@@ -34,7 +34,7 @@
   ],
   "dependencies": {
     "express": "^5.2.1",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "^5.12.2",
     "ws": "^8.21.3"
   },
   "optionalDependencies": {
