@@ -93,3 +93,30 @@ describe('every clearing of the restated fields (DERIVATIONS §11.2 "A retractio
     expect(both(c)).toEqual([true, true]);
   });
 });
+
+describe('a second run that finished, then its row comes without time and a new start follows', () => {
+  it('the row without time carries run 1\'s rank as provisional, the new start is the Attempt\'s run 2 without the old time, the new result replaces it', () => {
+    const { k, c } = fresh();
+    c.applyUnit(k.listing(at(1), at(0)));
+    c.applyUnit(k.listing(at(81), at(0), at(80)));
+    c.applyUnit([k.snap('tcp', at(90), { placement: { rank: 1, order: 1 }, outcome: dur(80), pairTotal: 160 })]);
+    expect(JSON.stringify(c.presented(A)['outcome']), 'precondition: the second run has its time').toContain('80');
+    expect(c.presented(A)['run'], 'precondition: run 1 of the Attempt').toMatchObject({ value: 1 });
+
+    c.applyUnit([k.snap('tcp', at(100), { ...RUN1, timeEmpty: true })]);
+    expect(JSON.stringify(c.presented(A)['outcome']), 'the old time is gone').not.toContain('"runSeconds":80');
+    expect(prov(c, 'placement'), 'the carried rank is provisional').toBe(true);
+
+    c.applyUnit(k.listing(at(200), at(195)));
+    const started = c.presented(A);
+    expect(started['run'], 'the new start after a recorded finish is the Attempt\'s run 2').toMatchObject({ value: 2 });
+    expect(JSON.stringify(started['outcome']), 'no old time').not.toContain('"runSeconds":80');
+
+    c.applyUnit(k.listing(at(280), at(195), at(279)));
+    c.applyUnit([k.snap('tcp', at(290), { placement: { rank: 2, order: 2 }, outcome: dur(84), pairTotal: 164 })]);
+    const done = c.presented(A);
+    expect(JSON.stringify(done['outcome'])).toContain('"runSeconds":84');
+    expect(done['placement']).toMatchObject({ value: { rank: 2 } });
+    expect(prov(c, 'placement')).toBe(false);
+  });
+});

@@ -40,6 +40,7 @@ describe('§3 Entry', () => {
     expect(m).toHaveLength(2);
     expect(m[0]).toMatchObject({ familyName: 'AAA', externalId: { value: '11' } });
     expect(m[1]).toMatchObject({ givenName: 'Carl', familyName: 'BBB', birthDate: '2001-01-01', externalId: { value: '22' } });
+    expect(en(parseXmlSnapshot(x, ctx()), 'displayName', '1.C2M')?.value, 'both members, family name first, joined by a slash').toBe('AAA Bob/BBB Carl');
   });
   it('§3 isTeam false for a C2 double (synthetic crew)', () => {
     const x = mini(person('1.C2M', { fam2: 'BBB', giv2: 'Carl' }));
@@ -54,6 +55,7 @@ describe('§3 Entry', () => {
     expect(m.map((p) => p.externalId?.value)).toEqual(['1', '2', '3']);
     expect(en(els, 'isTeam', 'T.K1MT')?.value).toBe(true);
     expect(JSON.stringify(m)).not.toContain('999');
+    expect(en(els, 'displayName', 'T.K1MT')?.value, 'the team is shown by its own name, not by its members').toBe('Team Klub');
   });
   it('§3 member references are matched whole, never parsed: ids "10.K1M" and "110.K1M" are different people', () => {
     const team = person('T.K1MT', { cls: 'K1MT', team: 'true', members: '<Member1>110.K1M</Member1>' });
