@@ -71,6 +71,22 @@ describe('the XML source, manual mode and the settings file', () => {
     expect(g).toMatchObject({ path: SECOND, source: 'manual', mode: 'manual' });
   });
 
+  it('a second file read for the first time leaves the first file\'s races served; they go when that file is saved again (removal needs a known change, CONTRACTS §9.10 and DERIVATIONS §4.12)', async () => {
+    const env = await fromSettings();
+    await feed(env, ODP.emptyAt(env.clock.now() + 1000)); // the run is closed: off upstream's on-course list
+    expect((await attemptsOf(env, ODP.phaseId)).length, 'precondition: the first file\'s race is served').toBeGreaterThan(0);
+    expect((await post(env, '/api/config/xml', { mode: 'manual', path: SECOND })).status).toBe(200);
+
+    await feedXml(env, jneXml(), SECOND);
+    expect((await attemptsOf(env, JNE.phaseId)).length, 'the second file is read').toBeGreaterThan(0);
+    expect((await attemptsOf(env, ODP.phaseId)).length, 'the first file\'s race is still served after the first read').toBeGreaterThan(0);
+
+    const later = { observedAt: new Date(Date.parse(jneXml().observedAt) + 60_000).toISOString(), data: jneXml().data };
+    await feedXml(env, later, SECOND);
+    expect((await attemptsOf(env, JNE.phaseId)).length, 'the second file\'s race stays').toBeGreaterThan(0);
+    expect((await attemptsOf(env, ODP.phaseId)).length, 'the first file\'s race is gone after the second save').toBe(0);
+  });
+
   it('CONTRACTS §2.2: the event id, a stored check and a pending write are unchanged across the switch; a re-baseline reads the new path', async () => {
     const env = await fromSettings();
     await feed(env, ODP.emptyAt(env.clock.now() + 1000)); // the run is closed: off upstream's on-course list
