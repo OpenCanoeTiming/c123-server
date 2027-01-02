@@ -71,7 +71,7 @@ describe('the XML source, manual mode and the settings file', () => {
     expect(g).toMatchObject({ path: SECOND, source: 'manual', mode: 'manual' });
   });
 
-  it('a second file read for the first time leaves the first file\'s races served; they go when that file is saved again (removal needs a known change, CONTRACTS §4.12)', async () => {
+  it('a second file read for the first time leaves the first file\'s races served; they go when that file is saved again (removal needs a known change, CONTRACTS §9.10 and DERIVATIONS §4.12)', async () => {
     const env = await fromSettings();
     await feed(env, ODP.emptyAt(env.clock.now() + 1000)); // the run is closed: off upstream's on-course list
     expect((await attemptsOf(env, ODP.phaseId)).length, 'precondition: the first file\'s race is served').toBeGreaterThan(0);
