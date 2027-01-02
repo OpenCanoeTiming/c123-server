@@ -194,3 +194,39 @@ describe('the page is served by the on-site process', () => {
     for (const m of src.matchAll(/\/api\/config\/[\w/-]*/g)) expect(m[0], m[0]).toMatch(/^\/api\/config\/(assets(\/|$)|xml$)/);
   });
 });
+
+describe('a silent server and a scope list that is reloaded', () => {
+  const at = (h: number, m: number, s: number) => new Date(2026, 8, 19, h, m, s).getTime();
+
+  it('a poll waiting for less than 10 s is no alarm: two missed polls and some slack', () => {
+    expect(ui.silentText(null, at(10, 0, 0), at(10, 5, 0))).toBeNull();
+    expect(ui.silentText(at(10, 0, 5), at(10, 0, 0), at(10, 0, 14))).toBeNull();
+  });
+
+  it('after 10 s without a good answer the line says since when the data is', () => {
+    expect(ui.silentText(at(10, 0, 5), at(10, 0, 3), at(10, 0, 15))).toBe('Server does not answer, data from 10:00:03');
+  });
+
+  it('with no answer ever received there is no time to state', () => {
+    expect(ui.silentText(at(10, 0, 0), null, at(10, 0, 30))).toBe('Server does not answer');
+  });
+
+  it('the list option value is the phaseId, so a choice survives a list that changed; the whole event has an empty value', () => {
+    expect(ui.scopeValue({ kind: 'event' })).toBe('');
+    expect(ui.scopeValue({ kind: 'phase', phaseId: 'K1W_BR1_19' })).toBe('K1W_BR1_19');
+  });
+
+  it('a chosen race that left the event stays in the list, marked, and never falls back to the whole event', () => {
+    const options = [{ scope: { kind: 'event' }, label: 'The whole event' }];
+    const chosen = { scope: { kind: 'phase', phaseId: 'R-1' }, label: 'K1 men (R-1)' };
+    const kept = ui.keepChosen(options, chosen);
+    expect(kept.map((o: { scope: unknown }) => o.scope)).toEqual([{ kind: 'event' }, { kind: 'phase', phaseId: 'R-1' }]);
+    expect(kept[1].label).toBe('K1 men (R-1) - not in the event');
+    expect(ui.keepChosen(kept, kept[1])[1].label).toBe('K1 men (R-1) - not in the event');
+  });
+
+  it('a chosen race still in the event is not added twice', () => {
+    const chosen = { scope: { kind: 'phase', phaseId: 'R-1' }, label: 'K1 men (R-1)' };
+    expect(ui.keepChosen([{ scope: { kind: 'event' }, label: 'The whole event' }, chosen], chosen)).toHaveLength(2);
+  });
+});
