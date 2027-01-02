@@ -88,7 +88,7 @@ Nikdy nevzniká sám. Změna XML souboru, dalšího dne ani nového závodu nov�
 **Co uděláte.** Do pole *Name of the new event* napište jméno, **Start a new event**.
 **Jak poznáte:** zpráva `New event started: <jméno>` s novým **Event id**; karta **Event** ukazuje nový event. Server sestaví stav znovu z Canoe123; kontroly a příznaky starého eventu zůstávají v jeho souborech, nic se nesloučí.
 
-**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Adresu live služby a klíč eventu dává ten, kdo live službu provozuje: držitel jejího hlavního hesla (master credential) založí živý event a klíč předá (viz [příručka c123-live-mini](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md), anglicky). Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč. Live potřebuje, aby notebook dosáhl na veřejnou live službu, což síť areálu neposkytuje: použijte pro notebook samostatné připojení k internetu; bez něj zůstane `State` na `unreachable` a nic jiného to neovlivní.
+**Potom pro live: zadejte adresu live a klíč eventu.** Nový event začíná bez nastavení live; dokud ho nemá, na live nic neodchází. Adresu live služby a klíč eventu dává ten, kdo live službu provozuje: držitel jejího hlavního hesla (master credential) založí živý event a klíč předá (viz [příručka c123-live-mini](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md), anglicky). Na kartě **Live** napište *Address of the live service* a *Key* tohoto eventu, **Save**, pak zaškrtněte **Send to live**. **Jak poznáte:** `Key` ukazuje `set`, `State` přejde na `connected` a `Pending resources` na 0; `rejected` znamená odmítnutý klíč nebo špatnou adresu: opravte ji a znovu **Save**. Po restartu se na live pošle znovu celý event, což může trvat minuty; nerestartujte znovu a nezadávejte klíč znovu (viz 6, Restart). Návrat k dřívějšímu eventu vrátí jeho vlastní adresu a klíč. Live potřebuje, aby notebook dosáhl na veřejnou live službu, což síť areálu neposkytuje: použijte pro notebook samostatné připojení k internetu; bez něj zůstane `State` na `unreachable` a nic jiného to neovlivní.
 Nový soubor měření pro další den závodu potřebuje nový živý event a jeho klíč (viz „Další den závodu" níže): založte je na live službě předem, ať je máte po ruce, když zakládáte nový event.
 
 ### Další den závodu (nový soubor)
@@ -196,7 +196,7 @@ Vždy od nejlehčího.
 | po opravě v Canoe123 je víc závodů nebo celý event divný | **re-baseline** celého eventu |
 | tabule ukazuje něco jiného než ostatní, nebo nereaguje | **reload** tabule |
 | dashboard nenabízí nový závod ve volbě **Scope** | **reload** dashboardu (F5) nebo scope **The whole event** |
-| server nereaguje, `Sources` nic neukazuje, nebo ikona červená déle než minutu | **restart** |
+| server nereaguje (stránka admina ponechá poslední zobrazené hodnoty a její obnovení selže), nebo ikona červená déle než minutu | **restart** |
 | Canoe123 běží, ale ikona zůstává žlutá | ověřte, že oba počítače jsou ve stejné síti a že Windows Firewall pouští UDP 27333 pro `node.exe`; nebo server ukončete a spusťte z příkazového řádku s adresou Canoe123: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <IP Canoe123>` |
 
 ### Re-baseline
@@ -212,6 +212,8 @@ Selhání: `The XML snapshot is not available, nothing was changed` a `Reason`: 
 Po pádu ho udělá dohlížeč sám: po 1, 2, 5, 10 s a pak každých 30 s, bez vzdání; ikona je přitom červená a po návratu `listening` zase žlutá/zelená. Stav kontrol, příznaků, zápisů, event a pořadí zpráv zůstává. Důvody v `supervisor.log`.
 
 **Ručně:** pravé tlačítko na ikoně, **Quit**, počkejte, až ikona zmizí (do 10 s), pak nabídka Start, **C123 Server**. **Jak poznáte:** ikona je zelená a `Sources` ukazuje `connected`.
+
+**Live po restartu.** Server pošle na live znovu celý event; může to trvat minuty. Klesající `Pending resources` na kartě **Live** znamená, že to funguje. Nerestartujte znovu a nezadávejte klíč znovu.
 
 Pokud po tvrdém ukončení (Správce úloh) start hlásí obsazený port 27123: ukončete zbylý `node.exe` v adresáři instalace (Správce úloh, `runtime\node.exe`) nebo restartujte notebook.
 

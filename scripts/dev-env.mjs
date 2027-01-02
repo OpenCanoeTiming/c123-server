@@ -326,7 +326,8 @@ async function up(o) {
   logs:     ${playerLog}
             ${serverLog}
   state:    ${stateFile}
-  stop:     node scripts/dev-env.mjs --down${o.stateDir ? ` --state-dir ${stateDir}` : ''}`)
+  stop:     node scripts/dev-env.mjs --down${o.stateDir ? ` --state-dir ${stateDir}` : ''}
+  speed:    fixed at start; change it by restarting with --speed N, not in the player`)
   process.exit(0)
 }
 

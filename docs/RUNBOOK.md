@@ -88,7 +88,7 @@ It is never created by itself. A change of the XML file, of the day or of the ra
 **What you do.** Type a name into the *Name of the new event* field, **Start a new event**.
 **How you know:** the message `New event started: <name>` with a new **Event id**; the **Event** card shows the new event. The server rebuilds its state from Canoe123; the checks and flags of the old event stay in its files, nothing is merged.
 
-**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. The address of the live service and the event's key come from whoever runs the live service: the holder of its master credential creates the live event and hands them out (see the [c123-live-mini runbook](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md)). On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. Going back to an earlier event brings its own address and key back. Live needs the laptop to reach the public live service, which the venue network cannot provide: use a separate internet connection for the laptop; without one `State` stays `unreachable` and nothing else is affected.
+**Then, for live: enter the live address and the event's key.** A new event starts without a live entry; nothing goes to live until it has one. The address of the live service and the event's key come from whoever runs the live service: the holder of its master credential creates the live event and hands them out (see the [c123-live-mini runbook](https://github.com/OpenCanoeTiming/c123-live-mini/blob/main/docs/RUNBOOK.md)). On the **Live** card, type the *Address of the live service* and the *Key* of this event, **Save**, then tick **Send to live**. **How you know:** `Key` shows `set`, `State` goes to `connected` and `Pending resources` to 0; `rejected` means the key was refused or the address is wrong: correct it and **Save** again. After a restart the whole event is sent to live again, which can take minutes; do not restart again and do not enter the key again (see 6, Restart). Going back to an earlier event brings its own address and key back. Live needs the laptop to reach the public live service, which the venue network cannot provide: use a separate internet connection for the laptop; without one `State` stays `unreachable` and nothing else is affected.
 A new timing file for the next race day needs a new live event and its key (see "Next race day" below): create them on the live service ahead, so that they are at hand when you start the new event.
 
 ### Next race day (new file)
@@ -196,7 +196,7 @@ Always from the lightest.
 | after a correction in Canoe123 several races or the whole event look odd | **re-baseline** the whole event |
 | a board shows something different from the others, or does not respond | **reload** the board |
 | the dashboard does not offer a new race in the **Scope** choice | **reload** the dashboard (F5) or scope **The whole event** |
-| the server does not respond, `Sources` shows nothing, or the icon is red for more than a minute | **restart** |
+| the server does not respond (the admin page keeps the last values it showed, and reloading the page fails), or the icon is red for more than a minute | **restart** |
 | Canoe123 runs but the icon stays yellow | check that both computers are on the same network and that Windows Firewall lets UDP 27333 in for `node.exe`; or quit the server and start it from a command prompt with the Canoe123 address: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <Canoe123 IP>` |
 
 ### Re-baseline
@@ -212,6 +212,8 @@ Failure: `The XML snapshot is not available, nothing was changed` and `Reason`: 
 After a crash the supervisor does it itself: after 1, 2, 5, 10 s and then every 30 s, never giving up; the icon is red meanwhile and after `listening` returns it is yellow/green again. The state of checks, flags, writes, the event and the message order stays. The reasons are in `supervisor.log`.
 
 **By hand:** right click the icon, **Quit**, wait until the icon disappears (up to 10 s), then Start Menu, **C123 Server**. **How you know:** the icon is green and `Sources` shows `connected`.
+
+**Live after a restart.** The server sends the whole event to live again; this can take minutes. A falling `Pending resources` on the **Live** card means it works. Do not restart again and do not enter the key again.
 
 If after a hard kill (Task Manager) the start reports port 27123 in use: end the leftover `node.exe` in the installation directory (Task Manager, `runtime\node.exe`) or restart the laptop.
 
