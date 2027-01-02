@@ -131,6 +131,9 @@ are the lines below.
 - [ ] Own the assertions and thresholds in the client's repository; share only the fixture format (TEST-ARCHITECTURE §3.3).
 - [ ] Retire bespoke mock-WebSocket servers and fixture loaders; do not port penalty-check's mock server into live-mini (TEST-ARCHITECTURE §9).
 - [ ] Write no tier-1 tests: a rendering client implements no merge rule (TEST-ARCHITECTURE §3.1).
+- [ ] Feed tier-3 tests the client's own synthetic domain-state fixtures (`RULINGS.md` R-27), never recordings or raw Canoe123 traffic (TEST-ARCHITECTURE §3.3, §6).
+- [ ] Write threshold cases as hand-authored `source.kind: "synthetic"` fixtures with a `reason`, in the same format (TEST-ARCHITECTURE §3.3, §4).
+- [ ] Fail, loudly, on a mismatch between a fixture's `domainLayerVersion.contract` and the `version` of the client's pinned contract package; re-pin deliberately instead of warning (TEST-ARCHITECTURE §4).
 
 ### On-site clients — c123-scoreboard, c123-penalty-check
 
@@ -344,26 +347,3 @@ are the lines below.
 ## Gaps and conflicts
 
 None open.
-
----
-
-## Parked: needs machinery that is not built
-
-These obligations need the fixture capture, admission and catalogue that are not built (TEST-ARCHITECTURE §3.2, §6); they return to their sections above when that machinery exists.
-
-Until then a rendering client's CI may run on its own hand-authored synthetic fixtures (`RULINGS.md` R-27). It validates them and fails on a `domainLayerVersion.contract` mismatch with the version of its pinned contract package, as TEST-ARCHITECTURE §4 says for a client's own synthetic fixtures.
-
-### From Common — All four deployables
-
-- [ ] Pin a specific domain-state fixture set by id and version in a committed reference; never a floating "latest" (TEST-ARCHITECTURE §6).
-- [ ] Consume only fixtures whose `admitted.status` is `admitted`, which `schemas/fixture-admitted.schema.json` allows only with gate 1 and gate 2 true, a window spanning whole races checked against published results with no mismatch, and a `human-checked-<date> by <name>` line certifying the fixture; read `evidence.gate2.exercised` for the properties the window evaluated zero times, for which the fixture is no evidence (TEST-ARCHITECTURE §3.2, §4, §6; ADR-017).
-- [ ] Fail, loudly, on a `domainLayerVersion.contract` mismatch between a fixture and the consumer (for a client's own synthetic fixtures until the admission machinery exists, the `version` of its pinned contract package); re-pin deliberately instead of warning; a `generator` change is re-admitted upstream, never re-pinned here (TEST-ARCHITECTURE §4, §6).
-
-### From Common — Rendering clients, Tests
-
-- [ ] Feed tier-3 tests domain-state fixtures, from tier 2 or synthetic, never recordings or raw Canoe123 traffic (TEST-ARCHITECTURE §3.3).
-- [ ] Write threshold cases as hand-authored `source.kind: "synthetic"` fixtures with a `reason`, in the same format (TEST-ARCHITECTURE §3.3, §4).
-
-### From live-mini-server, Tests
-
-- [ ] Replay each admitted domain-state fixture's deltas as the §8.3 pushes they correspond to, check that values read back over the public reads match, and run the deltas-only gate-2 properties (those marked **D**) on the resulting public stream (TEST-ARCHITECTURE §3.2, §7).

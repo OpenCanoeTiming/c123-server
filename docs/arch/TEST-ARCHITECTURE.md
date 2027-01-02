@@ -1,8 +1,7 @@
 # Test Architecture — c123 Ecosystem
 
-How the rebuild is tested: what each tier proves, what exists today and what is not built. It
-states the shape tests take and the rules they follow, not the tests themselves. The reasoning
-that led here is in git under the tag `contract-archive-2026-11`.
+How the rebuild is tested: what each tier proves and what exists for it. It states the shape tests
+take and the rules they follow, not the tests themselves. The reasoning that led here is in git under the tag `contract-archive-2026-11`.
 
 ---
 
@@ -10,12 +9,9 @@ that led here is in git under the tag `contract-archive-2026-11`.
 
 §2 is the split everything follows from. §3 is the four tiers; §3.2 holds the gate-2 checker's
 properties and §3.6 the checker conditions moved from `CONTRACTS.md`. §4–§6 are the fixture
-format, the clock requirement and fixture distribution. §7 says which component a failing test
-names, §8 what is deliberately not tested, §9 what exists and what is not built, §10 what is left
+format, the clock requirement and who keeps the fixtures. §7 says which component a failing test
+names, §8 what is deliberately not tested, §9 what exists and what it replaced, §10 what is left
 open.
-
-A piece marked **Not built** names the issue that parks it. c123-protocol-docs#15, #16 and #20 and
-c123-server#336 are in the milestone "Hardening (after Jarní slalom)".
 
 ---
 
@@ -77,15 +73,15 @@ to it (116 and 24; 18 are in both) into its own merge function and asserts the r
 satisfy the same data-defined contract without either depending on the other's code.
 `c123-server`'s adapter runs its 116 against the real core in CI on every PR
 (`src/__tests__/conformance/`), with the expected-red ledger for test-first work
-(`CONFORMANCE-VECTORS.md` §2). `live-mini-server`'s runner is part of its migration and does not
-exist yet.
+(`CONFORMANCE-VECTORS.md` §2). `live-mini-server` runs its 24 against the live merge in
+its own CI.
 
 **Time-windowed reads: a second class of vector.** The calendar `receiving` is not a merge decision,
 but it is as isolable: given fixed push timestamps and an injected "now", assert the derived
 `receiving` just under, exactly at and just over the 5-minute boundary, with no real clock and no
 recording. `live-mini-server`'s calendar computation reads "now" through an injected `Clock` (§5),
-never `Date.now()`. These vectors belong in this tier, beside the merge vectors. None is written
-yet; they are part of `live-mini-server`'s migration.
+never `Date.now()`. These cases belong in this tier, beside the merge vectors, and
+`live-mini-server`'s own tests hold them.
 
 ### 3.2 Tier 2 — Replay determinism, and the correctness gate it is not a substitute for
 
@@ -122,8 +118,8 @@ everything `CONTRACTS.md` §4's determinism paragraph names:** every message wit
 `observedAt`, the TCP connect and disconnect events, the detection time of every XML rewrite, and
 any re-baseline, in recorded order; the domain layer reads no clock of its own while replaying.
 Without the events, INV-2 rule 2 and INV-7's write-time guard are never exercised. Where the
-recording lacks them (§9), a stated outage or re-baseline is given to the replay (`--events`; in a
-fixture, its `source.events`, each with its instant, scope and reason): the replay drops every TCP
+recording lacks them (§9), a stated outage or re-baseline is given to the replay (`--events`, each
+with its instant, scope and reason): the replay drops every TCP
 record inside a stated outage and plays a stated re-baseline as `CONTRACTS.md` §4's unit, the
 `rebaseline` event with the last snapshot read. **The raw stream the gate-2 checker reads omits the
 same records**, the interval taken from the log's `tcp-disconnected`/`tcp-connected` pair, so no
@@ -142,7 +138,7 @@ before any point it judges. A window is never a cold start at a later instant of
 checker reads from its beginning, since closure, content age and the carry (properties 5, 8, 11)
 would then be read over records the core never saw. A cold start at a chosen instant is an excerpt
 cut there, log and raw stream alike. A step log or `/ws` capture of a player-driven process is a
-tier-4 artefact (§3.4), never a fixture candidate: its `observedAt` values are the server's clock
+tier-4 artefact (§3.4): its `observedAt` values are the server's clock
 during playback.
 
 **Gate 1 — determinism (necessary, not sufficient).** The same ingest input, replayed twice
@@ -152,11 +148,8 @@ otherwise poison every later check; passing proves only self-consistency. What e
 test replays a window twice and compares the logs byte for byte; `npm run gates` replays each
 recording once.
 
-**Capture and admission of fixtures.** Projecting a replay onto the §4 format, and admitting the
-result through gates 1–3 as pinned ground truth for other repositories. **Not built:**
-c123-protocol-docs#15, with the human half of gate 3 in c123-server#336. Once built, a capture
-window inside a longer replay opens with a hydration step holding the core's state at that instant,
-and that step and the window bound the fixture's steps and its `violations` and `exercised` counts.
+**No fixture is made from a recording** (`RULINGS.md` R-41). A replay is judged here, whole, and is
+not stored as pinned truth for another repository; §6 says what does that job.
 
 **Gate 2 — invariant conformance, checked as a property of the replay, not against a known answer.**
 
@@ -173,9 +166,9 @@ vocabulary, which the direct-injection path emits beside each step's deltas: an 
 (`attemptId`, `source`, `kind: inference | result-row | operator | fragment`, the fields it carries,
 `run`, `observedAt`, optional `eventTime`); an **event** (`tcp-connected`, `tcp-disconnected`,
 `xml-rewrite-detected` with its `changedAfter`, `oncourse-empty`, `oncourse-left`, `rebaseline` with `scope`); a **scope
-snapshot** (`source`, `phaseId`, `mode`, `rows`); an **on-course listing** of one Attempt. A §4
-fixture is the deltas alone. Gate 2 runs on the replay's step log; the properties marked **D** read
-deltas only and can be re-run by any consumer on deltas alone, a published fixture's included.
+snapshot** (`source`, `phaseId`, `mode`, `rows`); an **on-course listing** of one Attempt. Gate 2
+runs on the replay's step log; the properties marked **D** read deltas only, so they can also be
+checked on deltas alone.
 
 *The properties.* Each is a check on consecutive presented states, S<sub>i−1</sub> and S<sub>i</sub>,
 and the element e<sub>i</sub> between them. "Regression" means a field's `state` going from `known`
@@ -382,8 +375,8 @@ the step index, the Attempt, the field and the property number.
    (property 7) or after a retraction (property 5). (b) `gates` is merged cell by cell: while
    upstream still lists the Attempt (no `oncourse-left` for it in this generation that a later
    `oncourse.updated` of the generation has not undone by listing it again, as property 11 reads it;
-   read from the raw stream at admission; "still in the latest `oncourse.updated`" is the **D**
-   reading, for a re-run on the published fixture only; before any row of the generation the
+   read from the raw stream; "still in the latest `oncourse.updated`" is the **D**
+   reading, for a run on deltas alone; before any row of the generation the
    stream's vector is an inference, `confidence: 'inferred'`, and once a row is presented the merged
    vector carries the row's envelope, `CONTRACTS.md` §1.2), a judged cell (`0`, `2`, `50`) never becomes
    `null` at a results-table step — and at the listing that increments `run` the vector is the new
@@ -423,7 +416,7 @@ the step index, the Attempt, the field and the property number.
    `finished` is a stream inference and no results-table finish is presented — no row has recorded
    the generation, or the row that did has been retracted since, the generation staying recorded
    (`DERIVATIONS.md` §4.1, §4.11: the stream withdraws its own finish, in slalom and the Cross time
-   trial alike; `at-start` where the listing has no start; no diagnostic; raw stream at admission);
+   trial alike; `at-start` where the listing has no start; no diagnostic; read from the raw stream);
    a listing that starts a new generation
    (property 10, `at-start` being the other target there); a retraction (property 5); or a
    `rebaseline` of its scope (property 13), which ingests a scope snapshot. In the first
@@ -494,7 +487,7 @@ the step index, the Attempt, the field and the property number.
     - **(a) Inference.** It is an inference (`kind: inference`, or `outcome.kind: 'running'`).
     - **(b) Judging open.** The run is not closed, and its judging is incomplete or cannot be
       judged.
-      - *Not closed* (`DERIVATIONS.md` §4.4, read from the raw stream at admission): no
+      - *Not closed* (`DERIVATIONS.md` §4.4, read from the raw stream): no
         `Completed="Y"` listing of it carrying a `dtFinish`; no `oncourse-left` for it in this
         generation that a later `oncourse.updated` of the generation has not undone by listing it
         again (§4.1's false leave) — in a **D** re-run, listed in an earlier `oncourse.updated`
@@ -639,52 +632,27 @@ reported to the design authority, never relaxed in the checker.
 **Who writes the checker, and what it reads** (`DECISIONS/ADR-017` Revision 4). The gate-2 checker
 is written by a different author than the merge core, from this section's text alone, and
 **mutation-tested per property**: each property must fail on a replay deliberately broken for it,
-and a property that no replay exercises is not evidence until one does. **A fixture says which:**
-`evidence.gate2.exercised` records, per property, the number of steps that evaluated it
-(`schemas/fixture-admitted.schema.json`); a zero does not block admission, it tells every consumer
-that the fixture is no evidence for that property, and `violations` lists only what was evaluated.
-A count under properties 8 and 13 may rest on a stated outage or re-baseline, an input the
-recording lacked: the fixture's own `source.events` says so, and the count itself carries no mark
-(a default, `DERIVATIONS.md` §10 item 46 (b)). Properties that judge membership, element
+and a property that no replay exercises is not evidence until one does. **The checker's report says
+which:** `exercised` counts, per property, the steps that evaluated it; a zero means the replay is
+no evidence for that property. A count under properties 8 and 13 may rest on a stated outage or
+re-baseline, an input the recording lacked, and carries no mark of it (a default,
+`DERIVATIONS.md` §10 item 46 (b)). Properties that judge membership, element
 classification or attribution — 3, 6, 10, 11, 13 and 14 — **read upstream's raw stream**, not the
 ingest's own elements: a checker that trusts the `oncourse-left` the code under test emitted cannot
 see a wrong leave. The checker therefore runs with the recording (`--recording`); without it only
 the properties marked **D**, and the **D** readings of 6(b) and 11, can be evaluated, and such a
-run admits nothing. A checker failure has three possible verdicts — contract conflict,
+run is no gates pass. A checker failure has three possible verdicts — contract conflict,
 implementation bug, checker bug — and the design authority assigns it; "the reading that makes the
 vectors pass" is not a verdict.
 
-**Gate 3 — against Canoe123's own results.**
-- **What exists: the final state against the last XML.** Step 3 of `npm run gates` compares, for
-  each recording, every Attempt's final presented state with the recording's last XML snapshot,
-  field by field, in `DERIVATIONS.md`'s units. A difference fails the step unless
-  `scripts/gates/known-differences.json` lists it. **A known difference pins its values:** each
-  entry names the recording, the Attempt, the field (and the gate for `Gates`), the two values it
-  tolerates, `xml` and `presented`, and the issue tracking it; a listed difference with other values
-  fails, and an entry that no longer differs fails as stale. A failure is triaged as a server bug, a
-  checker bug or a known upstream difference.
-- **The admission form. Not built** (c123-server#336). A window that **spans whole races** — every
-  race whose Attempts the fixture asserts has its full on-course span inside the window — compared,
-  for every finisher, on `outcome`, `gates`, `pairTotal` and `placement` with the **published
-  results** (the day's final XML stands in for them once the human line certifies it), a difference
-  being a mismatch unless a listed, dated protest correction explains it; and a person certifying
-  the fixture once, at admission, by signing the comparison report: `human-checked-<date> by
-  <name>`. A window that cuts a race can only be checked against upstream's XML at its last
-  snapshot (`against: window-end-xml`), and such a check never admits. Where a fixture exercises a
-  shape a tier-1 vector has (a two-run BR2 case, a Cross ordinal outcome), its result for that
-  shape must agree with the vector's `expect`.
-
-**Regression against an admitted fixture.** A later ingest of the same input diffed against the
-stored, admitted fixture, which two fresh runs of regressed but deterministic code cannot do.
-**Not built:** it needs admitted fixtures (c123-protocol-docs#15).
-
-**Cross-check of `live-mini-server` against an admitted fixture.** The fixture's deltas replayed as
-§8.3 `PUT` calls against a `live-mini-server` test instance, the values read back over §8.4
-compared, and the **D** properties run on the public stream. The pairing can only implicate
-`live-mini-server`, and only once the fixture has cleared gates 1–3. **Not built:** it needs
-admitted fixtures (c123-protocol-docs#15).
-
-**Fixture catalogue.** **Not built** (c123-protocol-docs#16; §6).
+**Gate 3 — against Canoe123's own results.** Step 3 of `npm run gates` compares, for
+each recording, every Attempt's final presented state with the recording's last XML snapshot,
+field by field, in `DERIVATIONS.md`'s units. A difference fails the step unless
+`scripts/gates/known-differences.json` lists it. **A known difference pins its values:** each
+entry names the recording, the Attempt, the field (and the gate for `Gates`), the two values it
+tolerates, `xml` and `presented`, and the issue tracking it; a listed difference with other values
+fails, and an entry that no longer differs fails as stale. A failure is triaged as a server bug, a
+checker bug or a known upstream difference.
 
 ### 3.3 Tier 3 — Presentation rendering
 
@@ -694,10 +662,9 @@ only at the moment a step arrives.
 
 **Its input is domain states, never a recording and never raw Canoe123 traffic:** the domain layer
 resolves every value before it reaches a client (`ARCHITECTURE.md` §2), so no client needs a replay
-pipeline or a mock WebSocket server of its own. The input is in the §4 format, captured from a
-replay or hand-authored to land exactly on a threshold; both feed the same harness. Captured,
-admitted fixtures and a shared set of synthetic ones are not built (§3.2; c123-protocol-docs#15,
-#20). c123-scoreboard has the harness since c123-scoreboard#151, fed by its own synthetic fixtures (§4, `RULINGS.md` R-27).
+pipeline or a mock WebSocket server of its own. The input is the client's own synthetic fixtures in
+the §4 format, hand-authored to land exactly on a threshold (`RULINGS.md` R-27). c123-scoreboard,
+c123-penalty-check and `c123-live-mini`'s client each have the harness.
 
 **What is not shared, and must not be:** the *assertions*. Display-lifetime policy is correctly
 different per client and audience (`ARCHITECTURE.md` §2: two correctly implemented clients may
@@ -856,23 +823,19 @@ the target cell.
 
 ## 4. The fixture format
 
-**One format for a domain-state fixture and for every tier-3 input:** a sequence of the `{seq, type,
+**One format for every tier-3 input:** a sequence of the `{seq, type,
 …}` deltas `CONTRACTS.md` §7.2/§8.4 define — `attempt.updated`, `attempt.deleted`, `phase.updated`,
 `phase.deleted`, `entry.updated`, `class.updated`, `course.updated`, `standing.updated`,
 `oncourse.updated`, `scope.replaced`, `event.changed`, `write.updated`, `sources.updated`,
 `diagnostics.updated`, `check.updated`, `flag.updated`, each with the payload keys those sections
 give — after a hydration step, with a file-level header. A fixture is a file-based instance of
 exactly what a real client consumes live: no second data model, so the tier-3 harness is, to the
-client code under test, indistinguishable from a slow subscription. The capture that would produce
-fixtures and the catalogue that would distribute them are not built (§3.2, §6). The `admitted`
-block is fixed by `schemas/fixture-admitted.schema.json`, which the contract package ships.
+client code under test, indistinguishable from a slow subscription.
 
 ```json
-{ "fixtureId": "slalom-br2-finale",
-  "source": { "kind": "recording", "excerpt": "2026-04-19-jarni-ne-odp#003", "sha256": "…" },
-  "domainLayerVersion": { "contract": "3.0.0", "generator": "c123-server 1.0.0 (a1b2c3d)" },
-  "admitted": { "status": "admitted", "gate1": true, "gate2": true, "gate3": { "…": "…" },
-                "evidence": { "…": "…" } },
+{ "fixtureId": "slalom-finish",
+  "source": { "kind": "synthetic", "reason": "Hand-authored from CONTRACTS §2.6 and §7.1: …" },
+  "domainLayerVersion": { "contract": "0.6.0" },
   "asOfSeq": 0,
   "steps": [
     { "kind": "hydration", "observedAt": "2026-09-15T10:13:50.000Z", "asOfSeq": 1040,
@@ -882,49 +845,25 @@ block is fixed by `schemas/fixture-admitted.schema.json`, which the contract pac
   ] }
 ```
 
-`source.kind` is `"recording"` (traceable to an excerpt's checksum, tier 2's natural output) or
-`"synthetic"` (hand-authored, with a `reason` string instead of an excerpt reference — written
-directly from a `CONTRACTS.md` clause or an invariant, the same way tier 1's vectors are).
-`source.excerpt` is `<recording>#<chunk>` or `<recording>#<fromMs>-<toMs>` for a time window;
-`source.sha256` is the excerpt's `data.jsonl` checksum, which must not include free text such as a
-label. Where the replay began before the window (§3.2), `source.input` names the stream replayed,
-`<recording>#<fromMs>-<toMs>` from the recording's first record to the window's end, with its own
-`sha256`; like `events` (§3.2), prose only until the schema names it.
+**`source`** is `"synthetic"` with a `reason`: what the fixture is written from, a `CONTRACTS.md`
+clause or an invariant, the same way tier 1's vectors are. A fixture is evidence for the client's
+own rules and for nothing about upstream behaviour (`RULINGS.md` R-27).
 
-**`domainLayerVersion` has two axes** (`DECISIONS/ADR-017` D5). `contract` is the version of the
-§7/§8 wire shapes: the server's wire-protocol `VERSION` once the new contract is implemented (it
-leaves today's 2.0.0, since every client renegotiates), and until then a `docs/arch@<commit>` ref.
-`generator` is the c123-server release and commit that produced the deltas. **A `contract`
-mismatch fails, loudly**: a warning would let a stale fixture keep passing; a consumer that wants
-the older fixture re-pins deliberately. A `generator` change is not a consumer's concern: it
-requires re-admission through gates 1–3 and a new fixture revision (§6).
+**`domainLayerVersion.contract`** is the `version` of the contract package the client pins
+(`@opencanoetiming/c123-contract/package.json`). **A mismatch fails, loudly**: a warning would let a
+stale fixture keep passing; the client re-pins its fixtures deliberately. A `generator` beside it is
+optional and nobody compares it.
 
-**A client's own synthetic fixtures, until the admission machinery exists** (`RULINGS.md` R-27). A
-client's contract is the contract package it pins, which carries neither a wire-protocol `VERSION`
-nor a `docs/arch` commit. So a client's synthetic fixture states the pinned package's version as
-`domainLayerVersion.contract`, and the client's harness compares it with the `version` in
-`@opencanoetiming/c123-contract/package.json`; a mismatch fails. The package ships no schema for
-the whole file yet, only `fixture-admitted.schema.json`. Until it does, the harness checks the
-header and the steps itself: `fixtureId`, `source.kind: "synthetic"` with a `reason`,
-`domainLayerVersion.contract`, a first step of `kind: "hydration"`, and each delta step against the
-package's delta types. An `admitted` block, where one is present, is validated against
-`fixture-admitted.schema.json`.
+**The hydration step** holds the §7.1 (or §8.4) GET bodies the client hydrates from, at one
+`asOfSeq`; its `observedAt` is the time of the last element those bodies reflect. A delta step's
+`observedAt` is the time of the element that produced it.
 
-**The hydration step** holds every §7.1 (or §8.4) GET body of the event at one `asOfSeq`, taken at
-the step that completes the cold-start snapshot read or, for a window inside a longer replay
-(§3.2), at the window's opening step; its `observedAt` is the recorded time of the last element
-those bodies reflect. The file-level `asOfSeq` is the counter when capture began, 0 for a cold
-replay. A delta step's `observedAt` is the recorded `observedAt` of the element that produced it.
-
-**`admitted` is what distinguishes a candidate from a golden baseline** (§3.2), and its schema
-enforces it: `schemas/fixture-admitted.schema.json`. The block carries `status`, `candidate` or
-`admitted`, and the schema's `if/then` allows `admitted` **only** with `gate1` and `gate2` true,
-`gate3.mechanical.against: "published-results"`, `windowSpansWholeRaces: true`, `mismatch` 0 and
-`gate3.human` matching `human-checked-<date> by <name>`; the `evidence` block carries the two
-step-log, final-state and candidate hashes of gate 1 and the checker's violation counts and, per
-property, how many steps evaluated it (`exercised`; §3.2). A candidate is never something a
-consumer pins to; only an admitted fixture is published (§6). Gate 2 is never relaxed to admit: a
-candidate waits for the contract amendment and the pipeline is re-run.
+**The harness checks the file itself**, since the package ships no schema for a whole fixture:
+`fixtureId`, `source`, `domainLayerVersion.contract`, a first step of `kind: "hydration"`, and each
+delta step against the package's delta types. The package also ships
+`schemas/fixture-admitted.schema.json`, the schema of an optional `admitted` block that was meant for
+captured fixtures; no fixture carries the block, and the schema stays because two clients' harnesses
+import it.
 
 ---
 
@@ -983,16 +922,19 @@ computation depends on this `Clock`, not on `Date.now()`.
 
 ---
 
-## 6. Ownership and distribution
+## 6. Who keeps the fixtures, and what stands for real data
 
-**Not built** (c123-protocol-docs#16). What it is for: `c123-protocol-docs` stores admitted
-domain-state fixtures beside the recordings, through `recordings-cli.js`'s catalogue
-(`push <event> --release <tag>`, `fetch`/`list`/`path`), and `c123-server`, the only on-site domain
-layer, is the only repository that generates them. **Each consuming repository pulls a specific,
-pinned fixture set — never a floating "latest"** — through a committed reference naming fixture id
-and version, advanced deliberately, as with `@opencanoetiming/timing-design-system`. A fixture has
-three identities, and the catalogue key carries them: `<fixtureId>@<contract>+<generator>` (§4;
-`DECISIONS/ADR-017` D5). Fixtures are published gzipped, and only admitted ones (§3.2).
+Each client writes its own synthetic fixtures (§4) and keeps them in its own repository. Nothing
+else is built (maintainer, 2027-01-02, `RULINGS.md` R-41): no capture of recordings into fixtures, no
+admission, no catalogue, no shared synthetic set, no converter and no golden log of view-models.
+Three things do the job:
+- **the server on real data:** the gates on the seven whole recordings (§3.2);
+- **a client's own rules:** its synthetic fixtures at tier 3 (§3.3);
+- **a client on real data:** its real-race check, `npm run check:race` in each client's repository.
+  It runs the built client against the real server replaying a recording and compares what the
+  client shows with the server's own reads. `c123-live-mini`'s `npm run check:live` compares the
+  live service's public reads with the on-site ones in the same way. They run locally, because the
+  recordings are not public.
 
 ---
 
@@ -1013,9 +955,8 @@ fails names the component at fault.
   prose.
 - A client's tier 3 fails on correct domain states → that client: it received the correct state
   and rendered it wrong.
-- With admitted fixtures (not built, §3.2): a `live-mini-server` cross-check failure names
-  `live-mini-server`; an admitted fixture's regression failure names whichever implementation
-  changed since admission.
+- A real-race check (§6) fails while the gates and the client's tier 3 pass → that client, or
+  on live also the bridge or `live-mini-server`; the case is missing from its own tests.
 - **All relevant tiers pass, and two deployed clients still visibly disagree:** first check that
   both are on the same contract version (§4); a stale one reproducing an already-fixed disagreement
   is not a new bug. If they match, the live case is covered by no test yet — that is the finding,
@@ -1029,11 +970,10 @@ fails names the component at fault.
 
 ## 8. What is deliberately not tested
 
-- **Ground-truth validation against official result sheets, as a repeated assertion.** Whether a
-  fixture's numbers match what officials published is a one-time human judgement at admission
-  (§3.2, gate 3), not an automated, repeated assertion.
+- **Validation against official result sheets.** Gate 3 compares with Canoe123's own last XML
+  (§3.2), and the printed results come from Canoe123 (`RULINGS.md` R-1).
 - **Whole recordings in CI.** CI replays no recording; `npm run gates` does, on demand and on the
-  maintainers' runner (§3.2), and whether CI runs it is c123-server#324.
+  maintainers' runner (§3.2; c123-server#324).
 - **Cross-client visual or pixel-identical comparison.** Two clients are not required to look
   alike, only each to satisfy its own stated policy (§7).
 - **Visual regression within one client, as a tier.** Screenshot suites, such as today's Playwright
@@ -1052,7 +992,7 @@ fails names the component at fault.
 
 ---
 
-## 9. What survives, what's obsoleted, what needs rework
+## 9. What exists, and what it replaced
 
 **Exists and is used:**
 - `player.js`, with its Control API: drives tier 4 and the dev environment. Only its TCP and XML
@@ -1064,33 +1004,20 @@ fails names the component at fault.
 - `extract-excerpt.js`, for excerpts (`manifest.json`, `excerpt.json`, `data.jsonl`), and
   `recordings-cli.js`, for recordings.
 
-**Inputs the recordings lack.** The recordings hold no connection records: `recorder.js` writes TCP
-connection changes only to the console, and must write them as records, since INV-2 rule 2 and
-INV-7's guard are decided by them. A replay therefore states one `tcp-connected` at the first TCP
-record unless `--events` or the recording states its own (§3.2), and rule 2's outage path is tested
-on recordings only through a stated outage. No recording holds a re-baseline; one is stated the
-same way.
+**Inputs the recordings lack.** The seven recordings hold no connection records, though INV-2
+rule 2 and INV-7's guard are decided by them; `recorder.js` writes them in newer ones. A replay
+therefore states one `tcp-connected` at the first TCP record unless `--events` or the recording
+states its own (§3.2), and rule 2's outage path is tested on recordings only through a stated
+outage. No recording holds a re-baseline; one is stated the same way.
 
 **Obsoleted:**
-- The per-project verification matrix and the "baselines live in each project's repo" policy of the
-  earlier QA-layer spec: one authorial location replaces them (§6).
+- The per-project verification matrix and the per-project baselines of the earlier QA-layer spec:
+  the gates and each client's own tests replace them (§6).
 - Each repository's own mock-WebSocket server and fixture loader, and the plan to port
   `c123-penalty-check`'s mock server into `c123-live-mini`: tier 3's harness on the shared format
   (§3.3, §4) replaces them, and nothing is left to port.
 - `replay-server.js`, deprecated in favour of `player.js`.
 - The QA-layer spec and plan themselves: superseded, not amended.
-
-**Needs rework, or does not yet exist:**
-- Capture and admission tooling (c123-protocol-docs#15; the human half of gate 3, c123-server#336),
-  the fixture catalogue with two-axis versioning in `recordings-cli.js` (c123-protocol-docs#16) and
-  synthetic fixtures (c123-protocol-docs#20): parked, "Hardening (after Jarní slalom)".
-- `extract-excerpt.js` writing an absolute start time instead of an epoch offset, and keeping the
-  free-text label out of the checksum (c123-protocol-docs#18).
-- The gates in CI (c123-server#324).
-- `live-mini-server`'s tier-1 runner and calendar vectors (§3.1), and each client's tier-3 harness
-  (§3.3; c123-scoreboard#151), in their migrations.
-- `test-utils.js` stands up a player and reads raw TCP off it; loading domain states into a tier-3
-  harness is not there.
 
 ---
 
@@ -1098,10 +1025,6 @@ same way.
 
 - Which test runner each repository uses for tier 3 is its own choice; this document requires the
   clock-injection discipline (§5) and the format (§4), not a library.
-- CI wiring and schedule of the gates: c123-server#324.
-- **Answered:** `recordings-cli.js`'s versioning needs the second axis: a fixture has three
-  identities, catalogue key `<fixtureId>@<contract>+<generator>`, with gzip (§4, §6; not built,
-  c123-protocol-docs#16).
 - **Answered:** re-implementing the tier-3 harness driver per client relocates the cost of the
   mock-server port rather than removing it, in a deterministic form that can assert what the port
   could not; the spike's driver took 249 infrastructure and 94 test lines.

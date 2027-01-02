@@ -1,9 +1,8 @@
 # Tier-1 Conformance Vectors
 
 `TEST-ARCHITECTURE.md` §3.1 names these vectors as the minimum that proves the contract implementable
-before any server code exists. They are also the outside authority that Tier 2's admission gate 3
-checks a captured fixture against. The data lives in `vectors/tier1-conformance.json`. It is
-hand-authored, with no shared runtime code (`DECISIONS/ADR-002`/`ADR-003`).
+before any server code exists. They are also test authority from outside every implementation.
+The data lives in `vectors/tier1-conformance.json`. It is hand-authored, with no shared runtime code (`DECISIONS/ADR-002`/`ADR-003`).
 
 **122 vectors:** 108 merge vectors, 9 standing-assembly vectors and 5 workflow-state vectors. The number is what the coverage
 needed, not a target. **c123-server runs 116 of them, live-mini-server 24** (§1, "Which vectors each
