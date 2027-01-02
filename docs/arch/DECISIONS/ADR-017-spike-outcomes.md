@@ -102,6 +102,9 @@ day-final differences as "changed after the window", and the human line confirms
 final XML equals the published results. Hydration-step fields and `source.excerpt` forms are fixed.
 Gaps S2-1, S2-4, S2-5, S2-6, S2-7.
 
+*2027-01-02:* capture, admission and the catalogue are not built (`RULINGS.md` R-41); of D5 the loud
+failure on `contract` and the hydration step stand, for the clients' own synthetic fixtures.
+
 ## The gap table
 
 | id | kind | verdict | where it landed |
