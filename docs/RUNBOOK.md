@@ -195,8 +195,8 @@ Always from the lightest.
 | one race has an old or stuck result that Canoe123 has already corrected | **re-baseline** the same race |
 | after a correction in Canoe123 several races or the whole event look odd | **re-baseline** the whole event |
 | a board shows something different from the others, or does not respond | **reload** the board |
-| the dashboard does not offer a new race in the **Scope** choice | **reload** the dashboard (F5) or scope **The whole event** |
-| the server does not respond (the admin page keeps the last values it showed, and reloading the page fails), or the icon is red for more than a minute | **restart** |
+| the dashboard does not offer a new race in the **Scope** choice | wait up to 20 s: the list reloads by itself (a list that is open is redrawn later); or scope **The whole event** |
+| the server does not respond (a red line at the top of the admin page says "Server does not answer, data from HH:MM:SS", in the time of the computer the page is open on; the values under it stay as they were, and reloading the page fails), or the icon is red for more than a minute | **restart** |
 | Canoe123 runs but the icon stays yellow | check that both computers are on the same network and that Windows Firewall lets UDP 27333 in for `node.exe`; or quit the server and start it from a command prompt with the Canoe123 address: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <Canoe123 IP>` |
 
 ### Re-baseline
