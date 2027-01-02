@@ -195,8 +195,8 @@ Vždy od nejlehčího.
 | jeden závod má starý nebo zaseknutý výsledek, který Canoe123 už opravil | **re-baseline** téhož závodu |
 | po opravě v Canoe123 je víc závodů nebo celý event divný | **re-baseline** celého eventu |
 | tabule ukazuje něco jiného než ostatní, nebo nereaguje | **reload** tabule |
-| dashboard nenabízí nový závod ve volbě **Scope** | **reload** dashboardu (F5) nebo scope **The whole event** |
-| server nereaguje (stránka admina ponechá poslední zobrazené hodnoty a její obnovení selže), nebo ikona červená déle než minutu | **restart** |
+| dashboard nenabízí nový závod ve volbě **Scope** | počkejte do 20 s: nabídka se obnovuje sama (otevřená nabídka se překreslí později); nebo scope **The whole event** |
+| server nereaguje (nahoře na stránce admina je červený řádek „Server does not answer, data from HH:MM:SS“ s časem počítače, na kterém je stránka otevřená; hodnoty pod ním zůstávají, jak byly, a obnovení stránky selže), nebo ikona červená déle než minutu | **restart** |
 | Canoe123 běží, ale ikona zůstává žlutá | ověřte, že oba počítače jsou ve stejné síti a že Windows Firewall pouští UDP 27333 pro `node.exe`; nebo server ukončete a spusťte z příkazového řádku s adresou Canoe123: `"C:\Program Files\C123 Server\runtime\node.exe" "C:\Program Files\C123 Server\app\dist\cli.js" --host <IP Canoe123>` |
 
 ### Re-baseline

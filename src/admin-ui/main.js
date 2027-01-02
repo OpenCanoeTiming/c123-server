@@ -55,6 +55,20 @@ export function scopeOptions(classes, phasesByClass) {
   return options;
 }
 
+/** The option value: the phaseId itself, so the choice survives a list that changed; empty for the whole event. */
+export function scopeValue(scope) {
+  return scope.kind === 'phase' ? scope.phaseId : '';
+}
+
+/** The chosen Phase stays in the list when it is gone from the event: the choice must never fall back to the whole event by itself. */
+export function keepChosen(options, chosen) {
+  if (!chosen || options.some((o) => scopeValue(o.scope) === scopeValue(chosen.scope))) return options;
+  return [...options, { scope: chosen.scope, label: chosen.label.replace(/( - not in the event)?$/, ' - not in the event') }];
+}
+
+/** The choice after the event changed: no Scope, until the operator chooses again. */
+export const NO_SCOPE = '?';
+
 export function scopeLabel(scope) {
   return scope && scope.kind === 'phase' ? `Phase ${scope.phaseId}` : 'the whole event';
 }
@@ -286,6 +300,20 @@ export function renderMismatch(view) {
   return `<div class="alert alert-warning flex items-center gap-4" role="alert"><span>${escapeHtml(view.message)}</span>${action}</div>`;
 }
 
+// ---- server silent ---------------------------------------------------------------------------------------------------
+
+/** How long a poll may stay without an answer before the page says so: two missed polls and some slack. */
+export const SILENT_AFTER_MS = 10_000;
+
+/** Null while the server answers. `waitingSince` is when the first poll after the last good answer was sent, so a sleeping tab raises no alarm. */
+export function silentText(waitingSince, lastAnswerAt, now) {
+  if (waitingSince === null || now - waitingSince < SILENT_AFTER_MS) return null;
+  if (lastAnswerAt === null) return 'Server does not answer';
+  const d = new Date(lastAnswerAt);
+  const time = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+  return `Server does not answer, data from ${time}`;
+}
+
 // ---- current event, new event ---------------------------------------------------------------------------------------
 
 export function eventView(status, body) {
@@ -515,13 +543,23 @@ export function renderLogs(lines, search) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 const POLL_MS = 4000;
+const POLL_TIMEOUT_MS = 8000;
+/** The event, its name and the races: every fifth poll, because it takes one request per class. */
+const EVENT_EVERY_TICKS = 5;
+
+let waitingSince = null;
+let lastAnswerAt = null;
 
 async function call(req) {
   const init = { method: req.method ?? 'GET' };
   if (req.body !== undefined) { init.headers = { 'Content-Type': 'application/json' }; init.body = JSON.stringify(req.body); }
+  // A hanging poll counts as no answer; a change the operator sent is never cut short.
+  const poll = init.method === 'GET';
+  if (poll) { init.signal = AbortSignal.timeout(POLL_TIMEOUT_MS); waitingSince ??= Date.now(); }
   const res = await fetch(req.path, init);
   let body = null;
-  try { body = await res.json(); } catch { /* not JSON */ }
+  try { body = await res.json(); } catch (e) { if (init.signal?.aborted) throw e; /* else: not JSON */ }
+  if (res.status < 500) { lastAnswerAt = Date.now(); waitingSince = null; }
   return { status: res.status, body };
 }
 
@@ -534,32 +572,73 @@ function startPage() {
 
   const toast = (html, el) => { el.innerHTML = html; };
 
+  function drawSilent() {
+    const text = silentText(waitingSince, lastAnswerAt, Date.now());
+    if ($('serverSilentText').textContent !== (text ?? '')) $('serverSilentText').textContent = text ?? '';
+    $('serverSilent').classList.toggle('hidden', text === null);
+  }
+  setInterval(drawSilent, 1000);
+
+  const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  const answered = (r) => { if (r.status >= 500) throw new Error(`status ${r.status}`); return r; };
+
   async function loadEventName() {
-    const { status, body } = await call({ path: EVENT_NAME_PATH });
+    const { status, body } = answered(await call({ path: EVENT_NAME_PATH }));
     const ev = eventView(status, body);
-    $('eventName').textContent = ev.hasEvent ? ev.name : 'No event';
-    $('eventNameSource').textContent = ev.hasEvent ? eventNameSource(body.nameFrom) : '';
+    setText('eventName', ev.hasEvent ? ev.name : 'No event');
+    setText('eventNameSource', ev.hasEvent ? eventNameSource(body.nameFrom) : '');
     $('eventNameEdit').disabled = !ev.hasEvent;
   }
 
-  async function loadEvent() {
-    const { status, body } = await call({ path: '/api/events/current' });
-    const ev = eventView(status, body);
-    $('eventId').textContent = ev.hasEvent ? ev.eventId : '';
-    await loadEventName();
-    classes = status === 200 ? body.classes : [];
-    phasesByClass = {};
-    await Promise.all(classes.map(async (c) => {
-      const r = await call({ path: `/api/classes/${encodeURIComponent(c.classId)}/phases` });
-      phasesByClass[c.classId] = r.status === 200 ? r.body.phases : [];
-    }));
+  let eventLoads = 0;
+  let scopes = []; // what the list shows now
+  let shownEventId = null;
+  let scopesDrawnFor = null;
+  let rebaselining = false;
+  // `:open` tells an open list from one that only has the focus; a browser without it leaves the list alone while it has the focus.
+  const scopeListOpen = () => {
+    try { return $('scopeSelect').matches(':open'); } catch { return document.activeElement === $('scopeSelect'); }
+  };
+  function drawRebaselineBtn() {
+    $('rebaselineBtn').disabled = rebaselining || shownEventId === null || scopesDrawnFor !== shownEventId || $('scopeSelect').value === NO_SCOPE;
+  }
+  function drawScopes() {
     const select = $('scopeSelect');
-    const previous = select.value;
-    const options = scopeOptions(classes, phasesByClass);
-    select.innerHTML = options.map((o, i) => `<option value="${i}">${escapeHtml(o.label)}</option>`).join('');
-    if (previous && Number(previous) < options.length) select.value = previous;
+    if (scopeListOpen()) return; // drawn at the next refresh
+    const sameEvent = scopesDrawnFor === shownEventId;
+    const current = scopes.find((o) => scopeValue(o.scope) === select.value) ?? null;
+    // A race of the event before is no longer the choice, and the whole new event is not either: the operator chooses again.
+    const unchosen = Boolean(select.dataset.ready) && (current === null || (!sameEvent && current.scope.kind === 'phase'));
+    const next = keepChosen(scopeOptions(classes, phasesByClass), sameEvent ? current : null);
+    scopesDrawnFor = shownEventId;
+    if (select.dataset.ready && unchosen === (select.value === NO_SCOPE) && JSON.stringify(next) === JSON.stringify(scopes)) return;
+    scopes = next;
+    select.innerHTML = (unchosen ? `<option value="${NO_SCOPE}" disabled hidden>The event changed, choose the scope again</option>` : '')
+      + scopes.map((o) => `<option value="${escapeHtml(scopeValue(o.scope))}">${escapeHtml(o.label)}</option>`).join('');
+    select.value = unchosen ? NO_SCOPE : current ? scopeValue(current.scope) : '';
     select.dataset.ready = '1';
-    $('rebaselineBtn').disabled = !ev.hasEvent;
+  }
+  // A choice made in a list that was open while the event changed belongs to the event before.
+  $('scopeSelect').addEventListener('change', () => { if (scopesDrawnFor !== shownEventId) drawScopes(); drawRebaselineBtn(); });
+
+  async function loadEvent() {
+    const load = ++eventLoads;
+    const { status, body } = answered(await call({ path: '/api/events/current' }));
+    const ev = eventView(status, body);
+    const nextClasses = status === 200 ? body.classes : [];
+    const nextPhases = {};
+    await Promise.all(nextClasses.map(async (c) => {
+      const r = answered(await call({ path: `/api/classes/${encodeURIComponent(c.classId)}/phases` }));
+      nextPhases[c.classId] = r.status === 200 ? r.body.phases : [];
+    }));
+    if (load !== eventLoads) return; // a newer load is under way
+    setText('eventId', ev.hasEvent ? ev.eventId : '');
+    await loadEventName();
+    classes = nextClasses;
+    phasesByClass = nextPhases;
+    shownEventId = ev.eventId;
+    drawScopes();
+    drawRebaselineBtn();
   }
 
   async function pollSources() {
@@ -706,16 +785,17 @@ function startPage() {
   }
 
   $('rebaselineBtn').addEventListener('click', async () => {
-    const option = scopeOptions(classes, phasesByClass)[Number($('scopeSelect').value)];
+    const option = scopes.find((o) => scopeValue(o.scope) === $('scopeSelect').value);
     if (!option || !window.confirm(`Re-baseline ${scopeLabel(option.scope)}? Retained upstream results of the scope are discarded and rebuilt from the XML snapshot.`)) return;
     const button = $('rebaselineBtn');
+    rebaselining = true;
     button.disabled = true;
     try {
       const { status, body } = await call(rebaselineRequest(option.scope));
       toast(renderRebaselineResult(rebaselineView(status, body)), $('rebaselineResult'));
     } catch (e) {
       toast(renderRebaselineResult(rebaselineView(0, null)).replace('Unexpected response 0', `Request failed: ${escapeHtml(e.message)}`), $('rebaselineResult'));
-    } finally { button.disabled = false; }
+    } finally { rebaselining = false; drawRebaselineBtn(); }
     pollSources();
     pollDiagnostics();
   });
@@ -1024,8 +1104,11 @@ function startPage() {
   $('assetLightboxClose').addEventListener('click', () => $('assetLightbox').close());
   $('assetLightbox').addEventListener('click', (e) => { if (e.target === $('assetLightbox')) $('assetLightbox').close(); });
 
-  const tick = () => { pollSources(); pollDiagnostics(); pollLogs(); loadClients(); };
-  loadEvent().catch(() => undefined);
+  let ticks = 0;
+  const tick = () => {
+    if (ticks++ % EVENT_EVERY_TICKS === 0) loadEvent().catch(() => undefined); // retried at its next turn
+    pollSources(); pollDiagnostics(); pollLogs(); loadClients();
+  };
   loadAssets();
   tick();
   setInterval(tick, POLL_MS);
